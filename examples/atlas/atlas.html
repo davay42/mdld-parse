@@ -8,7 +8,7 @@ button,select,input{background:#1a2438;color:#d8e1f0;border:1px solid #2a3850;bo
 button.pri{background:#f2b134;color:#111;border-color:#f2b134;font-weight:600}button.on{background:#2a3850}.seg{display:flex;gap:2px;align-items:center}.seg span{color:#7d8ba3;margin-right:4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.chip{background:#1a2438;border-radius:12px;padding:2px 10px}.chip i{color:#7d8ba3;font-style:normal;margin-right:6px}.chip.amber{color:#f2b134}.chip.green,.ok{color:#5fd38d}.red,.bad{color:#ff6b81}.amber{color:#f2b134}
 main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);gap:12px;padding:12px}.cv{position:relative}canvas{width:100%;display:block;border-radius:8px;border:1px solid #1f2a3d}
-#tip{position:absolute;left:8px;bottom:8px;background:#0a0e16cc;padding:2px 8px;border-radius:4px}.legend{display:flex;gap:16px;color:#7d8ba3;margin:6px 2px;flex-wrap:wrap}.ring{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid;margin-right:4px}.ring.amber{border-color:#f2b134}.ring.green{border-color:#5fd38d}.dashed{display:inline-block;width:16px;border-top:2px dashed #aaa;margin-right:4px;vertical-align:middle}.gold{display:inline-block;width:16px;border-top:2px solid #ffe082;margin-right:4px;vertical-align:middle}
+#banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:999px;font-weight:700;background:#0a0e16ee;border:2px solid}#banner.ok{border-color:#5fd38d;color:#5fd38d}#banner.bad{border-color:#e0555a;color:#ff8a8f}#banner small{font-weight:400;opacity:.7}#score{padding-top:0}.bad{color:#ff8a8f}#tip{position:absolute;left:8px;bottom:8px;background:#0a0e16cc;padding:2px 8px;border-radius:4px}.legend{display:flex;gap:16px;color:#7d8ba3;margin:6px 2px;flex-wrap:wrap}.ring{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid;margin-right:4px}.ring.amber{border-color:#f2b134}.ring.green{border-color:#5fd38d}.dashed{display:inline-block;width:16px;border-top:2px dashed #aaa;margin-right:4px;vertical-align:middle}.gold{display:inline-block;width:16px;border-top:2px solid #ffe082;margin-right:4px;vertical-align:middle}
 .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.ag{text-align:left;display:block;border-left:4px solid var(--c)}.ag.on{background:#24324b}.ag em{color:#7d8ba3;font-style:normal;margin-left:6px}.ag small{display:block;color:#9fb0c9}.ag u{text-decoration:none;color:#f2b134;margin-left:4px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px}
 .pips{float:right}.pips i{display:inline-block;width:8px;height:8px;margin-left:3px;border:1px solid #556;border-radius:2px}.pips i.f{background:var(--c);border-color:var(--c)}
 .right{background:#111826;border:1px solid #1f2a3d;border-radius:8px;padding:8px;min-width:0}nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.tab{max-height:calc(100vh - 110px);overflow:auto}
@@ -39,9 +39,12 @@ This document is the whole design. Four explorers walk a world they cannot see. 
 | 2 — Depth | per role: vitality / grade / age, or wider extent (≥ 12 places) | *properties* that only a specialist has a word for | the shared view |
 | 3 — Trails | every Feature knows ≥ 1 trail; atlas holds ≥ 20 places | *relations*: which places connect, revealing places never yet seen | the human's turn |
 
+| 4 — Living | thirst and hunger within tolerance; never exposed at night | *a body*: needs that deplete the shared land | the daily rhythm |
 | Commons | the Charter: each viewpoint's standard for a shared place | *joins* — facts no one explorer can hold at once | a settlement: the world changes, and asks for new words |
 
 **Beside the ladder runs the Commons.** It is a mind of its own, reading the union of everyone's memory through the Charter below. A *Site* is a living place with an ore and a relic nearby; the Charter says what each role needs before it will settle there. A site that lacks a measurement sends a *request* to whoever owns the word for it; a site that fails a standard is *unfit*; a site that satisfies everyone is *viable*, and the explorers gather to found it. A founding is a **shared consequence**: a Settlement appears in the world, so the ontology grows (new words to define) and explorers who share its market exchange memories.
+
+**The Goal.** The Charter's second half asks for a *network*: every settlement fed (no deficit) and joined by road. The explorers spend materials from nearby ore to build roads and tend springs, and their own drinking draws on the same springs. After a fixed number of days the whole run is judged by one **loss function** — unmet demand, isolation and collapses — and the seed is declared sustained or failed.
 
 **After stage 3 the shapes are yours.** Write a new shape in any worldview — say, every tile needs an `elevation`, or every Ruin must be near a Spring — and watch the explorer turn toward the work. A shape the world cannot answer shows up as a *blocked* task: the signal to tighten or loosen the shape, never to bypass the gate.
 
@@ -265,12 +268,43 @@ Every [Feature] {+w:Feature ?sh:targetClass} must know at least one **trail** {+
 [holds] {+w:holds ?sh:path}
 ~~~~~~
 
+## Stage 4 — Living {=w:stage4 .w:Step label}
+[4] {w:rank ^^xsd:integer}
+[BodyShape] {+w:BodyShape ?w:gate}
+[1] {w:gateRecords ^^xsd:integer}
+
+~~~~~~md {=w:stage4 w:payload}
+# Stage 4 — Living
+
+A mapped world is not a finished one: days pass, bodies tire, and springs run dry. The worldview now gains a **body** — a node that carries thirst, hunger and exposure, which the shapes may judge like anything else. A body outside its tolerance is a *violation*, and the world answers each kind with the same verb every time: drink, eat, take shelter. Change a threshold and you change how needy the explorer is — and how hard it leans on the shared springs.
+
+## Body {=w:BodyShape .sh:NodeShape label}
+Every [Body] {+w:Body ?sh:targetClass} must keep its **thirst** {+#bdT ?sh:property sh:name} and its **hunger** {+#bdH ?sh:property sh:name} below six, and must not be **exposed** {+#bdE ?sh:property sh:name} to the night.
+[Thirst is rising — {$focusNode}] {=#bdT .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[5] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[thirst] {+w:thirst ?sh:path}
+[Hunger is rising — {$focusNode}] {=#bdH .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[5] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[hunger] {+w:hunger ?sh:path}
+[Caught out in the dark — {$focusNode}] {=#bdE .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[0] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[exposed] {+w:exposed ?sh:path}
+~~~~~~
+
 ---
 
 ## The Charter {=w:charter .w:Charter label}
 [6] {w:spacing ^^xsd:integer}
 [3] {w:quorum ^^xsd:integer}
 [3] {w:maxSettlements ^^xsd:integer}
+[24] {w:horizonDays ^^xsd:integer}
+[20] {w:maxLossPercent ^^xsd:integer}
 
 ~~~~~~md {=w:charter w:payload}
 # The Charter — what four viewpoints need from one place
@@ -305,6 +339,19 @@ Every [Site] {+w:Site ?sh:targetClass} needs an **ore** {+#siO ?sh:property sh:n
 [3] {sh:minInclusive ^^xsd:integer}
 [xsd:integer] {+xsd:integer ?sh:datatype}
 [trails] {+w:trails ?sh:path}
+
+## Provisions {=w:ProvisionShape .sh:NodeShape label}
+The second half of the Charter is the **goal**: a network of settlements that feeds itself from the land. Every [Settlement] {+w:Settlement ?sh:targetClass} must report no **deficit** {+#prD ?sh:property sh:name} — yesterday's unmet need — and must be joined to the network by at least one road: **links** {+#prL ?sh:property sh:name}. A deficit sends explorers to *tend* a spring; a missing road sends them to *build* one, from the commons' shared materials.
+[A settlement went hungry — {$focusNode}] {=#prD .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[0] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[deficit] {+w:deficit ?sh:path}
+[A settlement is cut off — {$focusNode}] {=#prL .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[1] {sh:minInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[links] {+w:links ?sh:path}
 ~~~~~~
 
 ---
@@ -496,7 +543,7 @@ function makeWorld(seed = 7, W = 44, H = 30) {
     const i = idx(f.x, f.y); feats.push(f); at.set(i, f); byId.set(f.id, f); cache.delete(i)
     for (const gid of f.links) { const g = byId.get(gid); if (!g.links.includes(f.id)) { g.links.push(f.id); g.links.sort() } cache.delete(idx(g.x, g.y)) }
   }
-  return { seed, W, H, N, terr, elev, moist, camp, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
+  return { road: new Uint8Array(N), seed, W, H, N, terr, elev, moist, camp, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
 }
 
 // ───────── workbench: the ladder of dormant stage modules ─────────
@@ -511,7 +558,7 @@ function loadWorkbench(text) {
   for (const [s, qs] of [...by].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
     if (isA(qs, 'Step')) steps.push({ iri: s, label: lab(qs), rank: +get(qs, 'rank'), forRole: get(qs, 'forRole') || null, gate: get(qs, 'gate'), gateRecords: +(get(qs, 'gateRecords') || 1),
       text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim() })
-    if (isA(qs, 'Charter')) charter = { text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim(), spacing: +(get(qs, 'spacing') || 8), quorum: +(get(qs, 'quorum') || 3), max: +(get(qs, 'maxSettlements') || 3) }
+    if (isA(qs, 'Charter')) charter = { text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim(), spacing: +(get(qs, 'spacing') || 8), quorum: +(get(qs, 'quorum') || 3), max: +(get(qs, 'maxSettlements') || 3), horizon: +(get(qs, 'horizonDays') || 16), maxLoss: +(get(qs, 'maxLossPercent') || 20) }
     if (isA(qs, 'Role')) roles.set(s, lab(qs))
     if (isA(qs, 'Agent')) agents.push({ iri: s, id: s.slice(NS.length + 'agent-'.length), name: lab(qs), role: get(qs, 'role'), color: get(qs, 'color') })
   }
@@ -554,7 +601,7 @@ function newAgent(sim, def, i) {
     x: 0, y: 0, know: new Int8Array(sim.world.N).fill(-1), seenAt: new Map(),
     mem: [], keys: new Set(), types: new Map(), instances: new Map(), atOf: new Map(),
     stage: 0, stageGate: st0, worldview: HEADER + '\n\n' + (st0?.text || ''), sh: null, shError: null,
-    report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, request: null, reqDone: new Set() }
+    report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, doing: '', request: null, reqDone: new Set() }
   setWorldview(sim, a, a.worldview)
   // the atlas starts as a bare node: a thing that can be asked about
   addFact(a, mk(ATLAS, TYPE, nodeO(w('Atlas')), 0, []), true)
@@ -631,7 +678,7 @@ function dijkstra(world, know, sx, sy) {
     const cx = c % W, cy = (c / W) | 0
     for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) {
       const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
-      const j = ny * W + nx, k = know[j], cost = k < 0 ? 2 : TERRAINS[k].cost; if (cost === Infinity) continue
+      const j = ny * W + nx, k = know[j], cost = k < 0 ? 2 : world.road[j] ? 0.5 : TERRAINS[k].cost; if (cost === Infinity) continue
       if (d + cost < dist[j]) { dist[j] = d + cost; prev[j] = c; push([d + cost, j]) }
     }
   }
@@ -662,7 +709,7 @@ function anchorsOf(sim, a, focus) {
 const tv = x => (x && x.value !== undefined ? x.value : x)
 const normalize = raw => ({ conforms: raw.conforms, records: raw.records, violations: raw.violations.map(v => ({ focusNode: tv(v.focusNode), path: tv(v.path), component: tv(v.component), shape: String(tv(v.shape) || ''), message: tv(v.message), value: tv(v.value), severity: tv(v.severity) })) })
 function evaluateAgent(sim, a) {
-  a.report = normalize(evaluate({ quads: [...a.sh.quads, ...a.mem] }))
+  a.report = normalize(evaluate({ quads: [...a.sh.quads, ...a.mem, ...bodyQuads(a)] }))
   a.dirty = false
   const seen = new Set(); a.findings = []
   for (const v of a.report.violations) if (v.component !== MIN_CHECK) { const k = v.focusNode + '|' + v.path + '|' + v.component; if (!seen.has(k)) { seen.add(k); a.findings.push(v) } }
@@ -701,6 +748,7 @@ function decide(sim, a, log) {
   }
   // the commons speaks first: a measurement only this lens can make, or a founding everyone is called to
   if (a.request && !a.reqDone.has(a.request.key) && dist[a.request.target] < Infinity) { const r = a.request; cands.push({ key: r.key, rank: -1, cost: dist[r.target], target: r.target, claim: r.key, focus: r.focus, path: r.path, message: r.message, request: true }) }
+  cands.push(...needCands(sim, a, dist), ...jobCands(sim, a, dist, claimed))
   const pr = sim.commons?.proposal
   if (pr) { const t = pr.at[1] * W + pr.at[0]; if (dist[t] < Infinity) cands.push({ key: 'found|' + pr.site.id, rank: -0.5, cost: dist[t], target: t, claim: null, focus: pr.site.water.id, path: null, message: 'Gather to found a settlement', found: true }) }
   // frontier fallback: unanchored obligations (and idleness) mean "go and see"
@@ -718,17 +766,18 @@ function decide(sim, a, log) {
     }
     if (best) cands.push({ key: 'explore', explore: true, rank: explore ?? 99, target: best.i, cost: dist[best.i] + 6, claim: 'x:' + best.i, focus: null, path: null, message: 'No anchor for this obligation yet — go and see.' })
   }
+  if (!cands.length) cands.push(wanderCand(sim, a, dist))
   cands.sort((p, q) => p.rank - q.rank || p.cost - q.cost || (p.key < q.key ? -1 : 1))
   let pick = cands[0] || null
   const keep = a.task && cands.find(c => c.key === a.task.key && c.rank === (pick?.rank))
   if (keep && pick && keep.cost <= pick.cost + 3) pick = keep
   // arrived, and the world still has no answer: the shape is asking for something it does not offer
-  while (pick && !pick.explore && !pick.found && pick.target === cur) {
+  while (pick && !pick.explore && !pick.found && !pick.act && pick.target === cur) {
     if (pick.request) { a.reqDone.add(pick.key); a.request = null; log(`${a.name} answered the council's request at ${short(pick.focus)}`, 'task'); cands.splice(cands.indexOf(pick), 1); pick = cands[0] || null; continue }
     a.blocked.add(pick.key); log(`${a.name} is blocked: ${short(pick.focus)} has no ${short(pick.path)} to give — the shape asks for what the world does not offer`, 'blocked')
     cands.splice(cands.indexOf(pick), 1); pick = cands[0] || null
   }
-  a.task = pick; a.path = []
+  a.task = pick; a.path = []; a.doing = !pick ? '' : pick.doing || (pick.explore ? '🔭' : pick.found ? '🏘️' : '🧭')
   if (pick && pick.target !== cur) { a.path = pathTo(prev, cur, pick.target); a.next = firstStep(prev, cur, pick.target) } else a.next = cur
   return pick
 }
@@ -825,11 +874,147 @@ function found(sim, here, lg) {
   lg(`${here.map(a => a.name).join(', ')} founded a settlement at ${spot[0]},${spot[1]} beside ${short(x.water.id)} (population ${f.population}). The world has new words to define: Settlement, Civic.`, 'council')
 }
 
+// ───────── the living world: days, bodies, shared stocks, roads, and the goal ─────────
+// The shapes decide WHEN something is a task (a body outside tolerance, a settlement with a
+// deficit or without a link). A small fixed verb table decides WHAT is done about it.
+const DAY = 40, NIGHT_AT = 28, RANGE = 6                       // ticks per day, dusk tick, how far a settlement can draw from
+const isNight = t => t % DAY >= NIGHT_AT
+const BODY = w('Body'), selfIri = a => w('self-' + a.id)
+const bodyOn = a => a.sh.targetClasses.has(BODY)                      // only a worldview that names Body has one
+const bodyQuads = a => !bodyOn(a) ? [] : [mk(selfIri(a), TYPE, nodeO(BODY), 0, []), ...['thirst', 'hunger', 'exposed'].map(k => mk(selfIri(a), w(k), litO(a.body[k], XSD + 'integer'), 0, []))].map(quadOf)
+const settlements = sim => sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead)
+const homes = sim => [[sim.world.camp % sim.world.W, (sim.world.camp / sim.world.W) | 0], ...settlements(sim).map(f => [f.x, f.y])]
+const sheltered = (sim, p) => homes(sim).some(h => cheb(h, p) <= 3)
+
+function bodyTick(sim, a) {
+  if (!bodyOn(a)) return
+  const b = a.body, t = sim.tick, was = '' + b.thirst + b.hunger + b.exposed
+  if (t % 5 === 0) b.thirst = Math.min(9, b.thirst + 1)
+  if (t % 7 === 0) b.hunger = Math.min(9, b.hunger + 1)
+  b.exposed = isNight(t) && !sheltered(sim, [a.x, a.y]) ? 1 : 0
+  if (was !== '' + b.thirst + b.hunger + b.exposed) a.dirty = true
+}
+// body violations → the verbs: drink, eat, shelter
+function needCands(sim, a, dist) {
+  const W = sim.world.W, me = selfIri(a), out = []
+  const nearest = ok => { let best = null; for (const f of sim.world.feats) { const i = f.y * W + f.x; if (ok(f) && a.know[i] >= 0 && dist[i] < (best === null ? Infinity : dist[best])) best = i } return best }
+  for (const v of a.findings || []) {
+    if (v.focusNode !== me) continue
+    const p = short(v.path), c = { rank: -0.8, claim: null, focus: me, path: v.path, key: 'need|' + p }
+    if (p === 'w:exposed') { let best = null; for (const h of homes(sim)) { const i = h[1] * W + h[0]; if (dist[i] < (best === null ? Infinity : dist[best])) best = i }
+      if (best !== null) out.push({ ...c, rank: -0.9, target: best, cost: dist[best], act: 'shelter', doing: '🌙', message: 'Take shelter for the night' }) }
+    else { const thirst = p === 'w:thirst', t = nearest(f => (thirst ? f.kind === 'Spring' : f.kind === 'Grove' || f.kind === 'Herd') && f.stock > 0)
+      if (t !== null) out.push({ ...c, target: t, cost: dist[t], act: thirst ? 'drink' : 'eat', doing: thirst ? '💧' : '🍎', message: thirst ? 'Find water' : 'Find food' }) }
+  }
+  return out
+}
+// charter violations (see dawn) → jobs that explorers with a Living worldview will carry out
+function jobCands(sim, a, dist, claimed) {
+  const cm = sim.commons, W = sim.world.W, out = []; if (!cm || !bodyOn(a)) return out
+  for (const j of cm.jobs) {
+    if (j.done) continue
+    if (j.type === 'road') { while (j.lo <= j.hi && sim.world.road[j.tiles[j.lo]]) j.lo++; while (j.hi >= j.lo && sim.world.road[j.tiles[j.hi]]) j.hi--; if (j.lo > j.hi) { j.done = true; continue } }
+    if (cm.materials < (j.type === 'tend' ? 4 : 1)) continue
+    const end = a.order % 2, t = j.type === 'road' ? j.tiles[end ? j.hi : j.lo] : j.feat.y * W + j.feat.x   // two crews work a road from both ends
+    const claim = 'job:' + j.id + (j.type === 'road' ? ':' + end : '')
+    if (dist[t] === Infinity || claimed(claim)) continue
+    out.push({ key: 'job|' + j.id, rank: -0.3, cost: dist[t], target: t, act: j.type, job: j, claim, focus: j.focus, path: null, doing: j.type === 'road' ? '🧱' : '🌱', message: j.label })
+  }
+  return out
+}
+function wanderCand(sim, a, dist) {
+  const W = sim.world.W, [hx, hy] = homes(sim).sort((p, q) => cheb(p, [a.x, a.y]) - cheb(q, [a.x, a.y]))[0], cur = a.y * W + a.x
+  for (let k = 0; k < 16; k++) {
+    const x = hx + Math.floor((hash(a.order + 1, Math.floor(sim.tick / 8), sim.world.seed + k) - 0.5) * 9), y = hy + Math.floor((hash(k, Math.floor(sim.tick / 8), a.order + 5) - 0.5) * 9)
+    if (x < 0 || y < 0 || x >= W || y >= sim.world.H) continue
+    const i = y * W + x; if (dist[i] < Infinity && a.know[i] >= 0 && i !== cur) return { key: 'wander', rank: 99, cost: dist[i], target: i, act: 'wander', doing: '🚶', claim: null, focus: null, path: null, message: 'Rest and look around' }
+  }
+  return { key: 'wander', rank: 99, cost: 0, target: cur, act: 'wander', doing: '💤', claim: null, focus: null, path: null, message: 'Rest' }
+}
+// the verbs, performed on arrival
+function act(sim, a, lg) {
+  const t = a.task, cm = sim.commons, i = a.y * sim.world.W + a.x; if (!t?.act || i !== t.target) return
+  const f = sim.world.featAt(i), j = t.job
+  if ((t.act === 'drink' || t.act === 'eat') && f?.stock > 0) { f.stock--; a.body[t.act === 'drink' ? 'thirst' : 'hunger'] = 0; a.dirty = true }
+  else if (t.act === 'road' && cm.materials >= 1 && !j.done && !sim.world.road[i]) {
+    sim.world.road[i] = 1; cm.materials--; if (i === j.tiles[j.lo]) j.lo++; else if (i === j.tiles[j.hi]) j.hi--
+    if (j.lo > j.hi) { j.done = true; cm.comp = netComps(sim); lg(`${a.name} laid the last stone of the ${j.label}. The settlements are joined.`, 'council') }
+  } else if (t.act === 'tend' && cm.materials >= 4 && !j.done) {
+    f.vitality++; f.cap = 2 * f.vitality; cm.materials -= 4; j.done = true
+    lg(`${a.name} tended ${short(f.id)} with shared materials — vitality now ${f.vitality}.`, 'council')
+  }
+}
+// road-connected components of settlements (roads and settlement tiles form the network)
+function netComps(sim) {
+  const { world } = sim, { W, H } = world, S = settlements(sim), at = new Map(S.map(s => [s.y * W + s.x, s])), lab = new Map(), comp = new Map()
+  S.forEach((s, n) => { const st = [s.y * W + s.x]; if (lab.has(st[0])) { comp.set(s.id, lab.get(st[0])); return }
+    lab.set(st[0], n); while (st.length) { const c = st.pop(), x = c % W, y = (c / W) | 0
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
+        const k = ny * W + nx; if (!lab.has(k) && (world.road[k] || at.has(k))) { lab.set(k, n); st.push(k) } } }
+    comp.set(s.id, n) })
+  return comp
+}
+function settlementQuads(sim, s, comp) {
+  const size = [...comp.values()].filter(c => c === comp.get(s.id)).length
+  return [mk(s.id, TYPE, nodeO(w('Settlement')), 0, []), mk(s.id, w('deficit'), litO(s.deficit || 0, XSD + 'integer'), 0, []), mk(s.id, w('links'), litO(size - 1, XSD + 'integer'), 0, [])].map(quadOf)
+}
+// each dawn: land regrows, settlements draw their share, the loss is scored, the Charter assigns jobs
+function dawn(sim, lg) {
+  const cm = sim.commons, world = sim.world, S = settlements(sim), day = sim.day
+  for (const f of world.feats) if (f.stock !== undefined) f.stock = Math.min(f.cap, f.stock + f.vitality)
+  cm.comp = netComps(sim)
+  for (const s of S) { const ore = s.links.map(id => world.byId.get(id)).find(f => f?.group === 'Mineral'); cm.materials = Math.min(40, cm.materials + (ore ? ore.grade : 1)) }
+  let demand = 0, unmet = 0; const groups = new Map()
+  for (const s of S) (groups.get(cm.comp.get(s.id)) || groups.set(cm.comp.get(s.id), []).get(cm.comp.get(s.id))).push(s)
+  for (const members of groups.values()) {            // a road joins the supply of everyone on it
+    const pool = world.feats.filter(f => f.stock !== undefined && members.some(s => cheb([s.x, s.y], [f.x, f.y]) <= RANGE))
+    for (const s of members) {
+      let need = Math.ceil(s.population / 8); demand += need
+      for (const f of pool.slice().sort((p, q) => cheb([s.x, s.y], [p.x, p.y]) - cheb([s.x, s.y], [q.x, q.y]) || (p.id < q.id ? -1 : 1))) { const take = Math.min(need, f.stock); f.stock -= take; need -= take }
+      s.deficit = need; unmet += need
+      s.population = need > 0 ? Math.floor(s.population * 0.9) : Math.min(s.cap0 || (s.cap0 = Math.ceil(s.population * 1.5)), Math.ceil(s.population * 1.03))
+      if (s.population < 20) { s.dead = true; cm.collapses++; lg(`The settlement at ${s.x},${s.y} has collapsed — too many days without enough.`, 'council') }
+    }
+  }
+  cm.ledger.push({ day, demand, unmet }); cm.demand = demand; cm.unmet = unmet
+  const live = settlements(sim), win = cm.ledger.slice(-4), dm = win.reduce((n, d) => n + d.demand, 0), um = win.reduce((n, d) => n + d.unmet, 0)
+  const sizes = new Map(); for (const c of cm.comp.values()) sizes.set(c, (sizes.get(c) || 0) + 1)
+  const parts = { unmet: S.length ? (dm ? um / dm : 0) : 1, isolation: live.length >= 2 ? 1 - Math.max(...sizes.values()) / live.length : 1, collapse: cm.settlements.length ? cm.collapses / cm.settlements.length : 0 }
+  cm.parts = parts; cm.loss = Math.round(100 * (0.5 * parts.unmet + 0.3 * parts.isolation + 0.2 * parts.collapse))
+  if (S.length) lg(`Day ${day}: demand ${demand}, unmet ${unmet}, materials ${cm.materials} — loss ${cm.loss}%`, 'day')
+  if (!cm.verdict && day >= cm.horizon) {
+    const ok = cm.loss <= cm.maxLoss && live.length >= 2
+    cm.verdict = { ok, day, loss: cm.loss, parts }
+    lg(`Verdict on day ${day}: ${ok ? 'the network is SUSTAINED' : 'the network FAILED'} — loss ${cm.loss}% (limit ${cm.maxLoss}%).`, 'council')
+  }
+  assignJobs(sim, normalize(evaluate({ quads: [...cm.sh.quads, ...settlements(sim).flatMap(s => settlementQuads(sim, s, cm.comp))] })))
+}
+function assignJobs(sim, rep) {
+  if (sim.commons.idle) return                       // test switch: an unaided world
+  const cm = sim.commons, world = sim.world, W = world.W; cm.jobs = cm.jobs.filter(j => !j.done); let road = cm.jobs.some(j => j.type === 'road')
+  cm.status = []
+  for (const v of rep.violations) {
+    const s = world.byId.get(v.focusNode); if (!s || s.kind !== 'Settlement') continue
+    cm.status.push({ id: s.id, text: v.message.replace(/ — .*$/, ''), path: short(v.path) })
+    if (short(v.path) === 'w:deficit' && !cm.jobs.some(j => j.type === 'tend' && j.settle === s.id)) {
+      const f = world.feats.filter(g => g.group === 'Natural' && cheb([s.x, s.y], [g.x, g.y]) <= RANGE).sort((p, q) => p.vitality - q.vitality || (p.id < q.id ? -1 : 1))[0]
+      if (f) cm.jobs.push({ id: 'j' + ++cm.jobN, type: 'tend', feat: f, settle: s.id, focus: f.id, label: `Tend ${short(f.id)} for the hungry settlement` })
+    } else if (short(v.path) === 'w:links' && !road) {
+      let best = null; const S = settlements(sim)
+      for (const a of S) { const { dist, prev } = dijkstra(world, world.terr, a.x, a.y); for (const b of S) { if (cm.comp.get(a.id) === cm.comp.get(b.id)) continue
+        const d = dist[b.y * W + b.x]; if (d < Infinity && (!best || d < best.d)) best = { d, a, b, prev } } }
+      if (best) { const at = new Set(S.map(x => x.y * W + x.x)), tiles = pathTo(best.prev, best.a.y * W + best.a.x, best.b.y * W + best.b.x).filter(i => !world.road[i] && !at.has(i))
+        if (tiles.length) { cm.jobs.push({ id: 'j' + ++cm.jobN, type: 'road', tiles, lo: 0, hi: tiles.length - 1, focus: best.b.id, label: `Build the road (${tiles.length} stones)` }); road = true } }
+    }
+  }
+}
+
 // ───────── the simulation ─────────
 function createSim({ workbench, seed = 7, W = 44, H = 30 }) {
   const wb = loadWorkbench(workbench), world = makeWorld(seed, W, H)
-  const sim = { wb, world, tick: 0, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
-  if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max }
+  const sim = { wb, world, tick: 0, day: 0, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
+  if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, materials: 6, jobs: [], jobN: 0, ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
+  for (const f of world.feats) if (f.group === 'Natural') f.stock = f.cap = 2 * f.vitality
   // start beside camp: first N land tiles by spiral order
   const spawn = []; for (let r = 0; r < 6 && spawn.length < wb.agents.length; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
@@ -842,7 +1027,7 @@ function createSim({ workbench, seed = 7, W = 44, H = 30 }) {
 const log = (sim) => (text, kind = 'info') => { sim.events.push({ tick: sim.tick, text, kind }); if (sim.events.length > 400) sim.events.shift() }
 
 function step(sim) {
-  sim.tick++; const lg = log(sim)
+  sim.tick++; sim.day = Math.floor(sim.tick / DAY); const lg = log(sim)
   for (const a of sim.agents) {
     perceive(sim, a)
     for (const b of sim.agents) {
@@ -860,8 +1045,10 @@ function step(sim) {
     const t = decide(sim, a, lg)
     if (t && t.key !== before && !t.explore) lg(`${a.name} takes up: ${t.message.replace(/ — .*$/, '')} (${short(t.focus)})`, 'task')
     if (a.next !== undefined && a.next !== a.y * sim.world.W + a.x) { a.x = a.next % sim.world.W; a.y = (a.next / sim.world.W) | 0 }
+    act(sim, a, lg); bodyTick(sim, a)
   }
   const cm = sim.commons
+  if (cm && sim.tick % DAY === 0) dawn(sim, lg)
   if (cm) {
     if (sim.tick % 5 === 0) councilTick(sim, lg)
     if (cm.proposal) { const here = sim.agents.filter(a => cheb([a.x, a.y], cm.proposal.at) <= 2); if (here.length >= cm.quorum) found(sim, here, lg) }
@@ -882,6 +1069,7 @@ function stats(sim) {
 }
 const unionQuads = sim => { const seen = new Set(), out = []; for (const a of sim.agents) for (const q of a.mem) { const k = q.subject.value + '|' + q.predicate.value + '|' + q.object.value + '|' + (q.object.datatype?.value || ''); if (!seen.has(k)) { seen.add(k); out.push(q) } } return out }
 const fingerprint = sim => sim.agents.map(a => `${a.id}@${a.x},${a.y}#${a.stage}:${a.mem.length}`).join(' ') + ' S' + (sim.commons?.settlements.map(t => t.id.slice(-5)).join(',') || '')
+const lossOf = sim => sim.commons ? { loss: sim.commons.loss, parts: sim.commons.parts, verdict: sim.commons.verdict } : null
 
 
 // ═════════════════════════ UI: canvas, panels, editors ═════════════════════════
@@ -931,15 +1119,15 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     <div class="brand"><b>Atlas</b><span>shapes are worldviews</span></div>
     <div class="ctl">
       <button id="play" class="pri">▶ Run</button><button id="step">Step</button>
-      <label>speed <select id="speed"><option>1</option><option>3</option><option selected>6</option><option>12</option><option>30</option></select></label>
-      <label>seed <input id="seed" type="number" value="3" style="width:62px"></label><button id="newworld">New world</button>
+      <label>speed <select id="speed"><option>1</option><option>3</option><option selected>6</option><option>12</option><option>30</option><option>60</option></select></label>
+      <label>seed <input id="seed" type="number" value="3" style="width:62px"></label><button id="newworld">New world</button><label title="after each verdict, move on to the next seed"><input type="checkbox" id="auto"> auto-next</label>
       <label class="seg"><span>view</span><button id="vAtlas" class="on">Atlas</button><button id="vMind">Mind</button></label>
     </div>
-    <div class="chips" id="chips"></div>
+    <div class="chips" id="chips"></div><div class="chips" id="score" title="verdicts of the seeds run so far"></div>
   </header>
   <main>
     <section class="left">
-      <div class="cv"><canvas id="cv"></canvas><div id="tip"></div></div>
+      <div class="cv"><canvas id="cv"></canvas><div id="tip"></div><div id="banner" hidden></div></div>
       <div id="legend" class="legend"></div>
       <div id="agents" class="agents"></div>
     </section>
@@ -1015,6 +1203,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       ctx.fillStyle = `rgba(0,0,0,${shade(i)})`; ctx.fillRect(x * TS, y * TS, TS, TS)
       ctx.globalAlpha = 1
     }
+    for (let i = 0; i < N; i++) if (sim.world.road[i] && known[i]) { ctx.fillStyle = '#d8c79a'; ctx.fillRect((i % W) * TS + TS * 0.3, ((i / W) | 0) * TS + TS * 0.3, TS * 0.4, TS * 0.4) }
     // open obligations per feature, across all minds
     const open = new Map(), seenF = new Map()
     for (const g of sim.agents) {
@@ -1031,12 +1220,18 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       const o = open.get(fid)
       ctx.lineWidth = 2; ctx.strokeStyle = o ? `rgba(242,177,52,${0.45 + 0.55 * pulse})` : '#5fd38d'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.46, 0, 7); ctx.stroke()
       ctx.font = `${Math.round(TS * 0.62)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(k.glyph, cx, cy + 1)
+      if (f.stock !== undefined) { ctx.fillStyle = '#0008'; ctx.fillRect(cx - TS * 0.4, cy + TS * 0.38, TS * 0.8, 3); ctx.fillStyle = f.stock ? '#5fb4ff' : '#e0555a'; ctx.fillRect(cx - TS * 0.4, cy + TS * 0.38, TS * 0.8 * f.stock / f.cap, 3) }
       ctx.globalAlpha = 1
     }
     // settlements are markets (3 tiles); a proposal pulses until the quorum arrives
     for (const t of sim.commons?.settlements || []) if (seenF.has(t.id)) { ctx.strokeStyle = 'rgba(255,224,130,.35)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(t.at[0] * TS + TS / 2, t.at[1] * TS + TS / 2, 3.5 * TS, 0, 7); ctx.stroke(); ctx.setLineDash([]) }
     const pr = sim.commons?.proposal
     if (pr) { ctx.strokeStyle = `rgba(255,224,130,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pr.at[0] * TS + TS / 2, pr.at[1] * TS + TS / 2, TS * (1.2 + 0.3 * pulse), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe082'; ctx.font = '600 11px system-ui,sans-serif'; ctx.fillText('founding?', pr.at[0] * TS + TS / 2, pr.at[1] * TS - 6) }
+    // night falls over the whole land; settlements and the camp keep a light on
+    const ph = sim.tick % DAY, dark = isNight(sim.tick) ? Math.min(1, (ph - NIGHT_AT + 1) / 4) : ph < 3 ? 1 - ph / 3 : 0
+    if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${0.55 * dark})`; ctx.fillRect(0, 0, W * TS, H * TS)
+      for (const f of [...sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead), { x: sim.world.camp % W, y: (sim.world.camp / W) | 0 }]) { if (!known[f.y * W + f.x]) continue
+        const g = ctx.createRadialGradient(f.x * TS + TS / 2, f.y * TS + TS / 2, 2, f.x * TS + TS / 2, f.y * TS + TS / 2, TS * 3.2); g.addColorStop(0, `rgba(255,200,90,${0.55 * dark})`); g.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = g; ctx.fillRect((f.x - 4) * TS, (f.y - 4) * TS, TS * 9, TS * 9) } }
     // camp
     const cx0 = (sim.world.camp % W) * TS + TS / 2, cy0 = ((sim.world.camp / W) | 0) * TS + TS / 2
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([3, 3]); ctx.strokeRect(cx0 - TS / 2, cy0 - TS / 2, TS, TS); ctx.setLineDash([])
@@ -1061,6 +1256,8 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       if (isSel) { ctx.fillStyle = g.color + '44'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.95, 0, 7); ctx.fill() }
       ctx.fillStyle = g.color; ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.36, 0, 7); ctx.fill(); ctx.stroke()
       ctx.fillStyle = '#0a0e16'; ctx.font = `700 ${Math.round(TS * 0.46)}px system-ui,sans-serif`; ctx.fillText(g.name[0], cx, cy + 1)
+      if (g.doing) { ctx.font = `${Math.round(TS * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(g.doing, cx + TS * 0.45, cy - TS * 0.5) }
+      if (g.body.exposed) { ctx.strokeStyle = '#e0555a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.5, 0, 7); ctx.stroke() }
     }
     if (S.hover) { const [hx, hy] = S.hover; ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.strokeRect(hx * TS + .5, hy * TS + .5, TS - 1, TS - 1); ctx.globalAlpha = 1 }
   }
@@ -1080,15 +1277,15 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   function renderChips() {
     const s = stats(S.sim), shell = S.sim.wb.shellViolations.length
     $('#chips').innerHTML = [
-      ['tick', s.tick], ['settlements', s.settlements, s.settlements ? 'green' : ''], ['mapped', (s.mapped * 100).toFixed(0) + '%'], ['words', s.classes], ['places', `${s.features}/${s.totalFeatures}`],
-      ['open tasks', s.open, s.open ? 'amber' : 'green'], ['shell', shell ? shell + ' ✗' : '✓', shell ? 'red' : '']].map(([k, v, c]) => `<span class="chip ${c || ''}"><i>${k}</i>${v}</span>`).join('')
+      ['day', `${Math.floor(s.tick / DAY)} ${isNight(s.tick) ? '🌙' : '☀️'}`], ['tick', s.tick], ['settlements', s.settlements, s.settlements ? 'green' : ''], ['mapped', (s.mapped * 100).toFixed(0) + '%'], ['words', s.classes], ['places', `${s.features}/${s.totalFeatures}`],
+      ['loss', S.sim.commons?.settlements.length ? S.sim.commons.loss + '%' : '—', S.sim.commons?.verdict ? (S.sim.commons.verdict.ok ? 'green' : 'red') : ''], ['open tasks', s.open, s.open ? 'amber' : 'green'], ['shell', shell ? shell + ' ✗' : '✓', shell ? 'red' : '']].map(([k, v, c]) => `<span class="chip ${c || ''}"><i>${k}</i>${v}</span>`).join('')
   }
   function renderAgents() {
     $('#agents').innerHTML = S.sim.agents.map((a, i) => {
       const gate = a.stageGate, c = gate && a.report ? completeCount(a.report, gate.gate) : 0, open = a.report ? a.report.violations.filter(v => v.component === MIN).length : 0
       return `<button class="ag ${i === S.sel ? 'on' : ''}" data-i="${i}" style="--c:${a.color}"><span class="dot"></span><b>${esc(a.name)}</b><em>${esc(a.roleName)}</em>
-        <span class="pips">${[0, 1, 2, 3].map(k => `<i class="${k <= a.stage ? 'f' : ''}"></i>`).join('')}</span>
-        <small>${a.task ? (a.task.explore ? '🧭 exploring' : a.task.found ? '🏘️ gathering to found' : a.task.request ? '📏 ' + esc(a.task.message.replace('Council request: ', 'council: ')) : '→ ' + esc(short(a.task.focus).replace('w:', '')) + ' · ' + esc(short(a.task.path).replace(/^(w:|rdfs:)/, ''))) : '· idle'} <u>${open} open</u></small></button>`
+        <span class="pips">${S.sim.wb.stages.map((_, k) => `<i class="${k <= a.stage ? 'f' : ''}"></i>`).join('')}</span>
+        <small>${a.task ? (a.task.act ? a.doing + ' ' + esc(a.task.message) : a.task.explore ? '🧭 exploring' : a.task.found ? '🏘️ gathering to found' : a.task.request ? '📏 ' + esc(a.task.message.replace('Council request: ', 'council: ')) : '→ ' + esc(short(a.task.focus).replace('w:', '')) + ' · ' + esc(short(a.task.path).replace(/^(w:|rdfs:)/, ''))) : '· idle'} <u>${open} open</u></small></button>`
     }).join('')
     $$('#agents .ag').forEach(b => b.onclick = () => { S.sel = +b.dataset.i; S.panelDirty = true; renderAgents() })
   }
@@ -1109,7 +1306,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     <div class="mh" style="--c:${a.color}"><span class="dot"></span><h2>${esc(a.name)}</h2><em>${esc(a.roleName)} · at ${a.x},${a.y}</em></div>
     <ol class="ladder">${ladder}</ol>
     <p class="gate">${gate ? `Gate to stage ${a.stage + 1}: <b>${esc(short(gate.gate).replace('w:', ''))}</b> ${gc}/${gate.gateRecords} complete records ${last ? '· <i>final stage — the shapes are yours now</i>' : ''}` : ''}</p>
-    <h4>Now</h4><p class="now">${a.task ? (a.task.explore ? `🧭 <b>exploring</b> — ${esc(a.task.message)}` : `🎯 <b>${esc(a.task.message.replace(/ — .*$/, ''))}</b> <code>${esc(short(a.task.focus))}</code> → tile ${a.task.target % sim.world.W},${(a.task.target / sim.world.W) | 0}`) : (tasks.length ? 'waiting…' : '✓ no open violations — the worldview is satisfied')}</p>
+    <h4>Now</h4><p class="now">${a.task ? (a.task.act ? `${a.doing} <b>${esc(a.task.message)}</b> — body: thirst ${a.body.thirst}, hunger ${a.body.hunger}${a.body.exposed ? ', exposed' : ''}` : a.task.explore ? `🧭 <b>exploring</b> — ${esc(a.task.message)}` : `🎯 <b>${esc(a.task.message.replace(/ — .*$/, ''))}</b> <code>${esc(short(a.task.focus))}</code> → tile ${a.task.target % sim.world.W},${(a.task.target / sim.world.W) | 0}`) : (tasks.length ? 'waiting…' : '✓ no open violations — the worldview is satisfied')}</p>
     <h4>Shapes <em>${shapes.length}</em></h4>
     <table class="tbl"><tr><th>shape</th><th>complete</th><th>partial</th><th>open</th></tr>${shapes.map(s => `<tr><td>${esc(s.name.replace('w:', ''))}</td><td>${s.complete}</td><td>${s.partial}</td><td class="${s.open ? 'amber' : ''}">${s.open}</td></tr>`).join('')}</table>
     <h4>Tasks <em>${tasks.length} open violations</em></h4>
@@ -1124,6 +1321,9 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     return `${pr ? `<p class="now">📣 <b>Proposal</b> at <code>${esc(short(pr.site.water.id))}</code> — ${S.sim.agents.filter(a => Math.max(Math.abs(a.x - pr.at[0]), Math.abs(a.y - pr.at[1])) <= 2).length}/${cm.quorum} explorers present</p>` : '<p class="hint">No proposal. The commons waits for a site every viewpoint accepts.</p>'}
     <h4>Settlements <em>${cm.settlements.length}/${cm.max} · spacing ${cm.spacing}</em></h4>
     <ul class="tasks">${cm.settlements.map(t => `<li><i>t${t.tick}</i>🏘️ ${t.at.join(',')} beside <code>${esc(short(t.water))}</code> — founded by ${esc(t.founders.join(', '))}</li>`).join('') || '<li class="hint">none yet</li>'}</ul>
+    ${cm.settlements.length ? `<h4>Network <em>day ${S.sim.day} · loss ${cm.loss}% (limit ${cm.maxLoss}%)</em></h4>
+    <p class="now">🧱 materials <b>${cm.materials}</b> · unmet need <b>${cm.parts ? (cm.parts.unmet * 100).toFixed(0) : 0}%</b> · isolation <b>${cm.parts ? (cm.parts.isolation * 100).toFixed(0) : 0}%</b> · collapses <b>${cm.collapses}</b></p>
+    <ul class="tasks">${S.sim.world.feats.filter(f => f.kind === 'Settlement').map(f => `<li>🏘️ ${f.x},${f.y} · pop ${f.population}${f.dead ? ' ☠️' : ''} · deficit ${f.deficit || 0}</li>`).join('')}${cm.jobs.map(j => `<li>${j.type === 'road' ? '🧱' : '🌱'} ${esc(j.label)}${j.tiles ? ` — ${j.tiles.length - (j.hi - j.lo + 1)}/${j.tiles.length}` : ''}</li>`).join('')}${cm.status.map(x => `<li class="bad">⚠ ${esc(x.text)}</li>`).join('')}</ul>` : ''}
     <h4>Candidate sites <em>${rows.length} joined from everyone's memory</em></h4>
     <table class="tbl"><tr><th>site</th><th>verdict</th><th>why</th></tr>${rows.slice(0, 18).map(x => `<tr><td><code>${esc(short(x.water.id).replace('w:f-', ''))}</code></td><td class="${x.status === 'viable' ? 'ok' : x.status === 'unfit' ? 'bad' : 'amber'}">${x.status}</td><td>${esc(x.reasons.join('; ') || 'every viewpoint satisfied')}</td></tr>`).join('')}</table>`
   }
@@ -1178,11 +1378,21 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
 
   // ───────── boot ─────────
   restart(BASE_WB, 3); wbEd.value = BASE_WB; fitCanvas(); renderLegend(); renderPanel()
+  S.board = []
+  function banner() {
+    const cm = S.sim.commons, el = $('#banner'), v = cm?.verdict; el.hidden = !v
+    if (!v) return
+    if (!S.board.some(b => b.sim === S.sim)) { S.board.push({ sim: S.sim, seed: S.seed, ok: v.ok, loss: v.loss, day: v.day, at: performance.now() }); renderScore() }
+    el.className = v.ok ? 'ok' : 'bad'; el.innerHTML = `${v.ok ? '✅ Network sustained' : '❌ Network failed'} · day ${v.day} · loss ${v.loss}% <small>(limit ${cm.maxLoss}%)</small>`
+    const b = S.board.find(b => b.sim === S.sim)
+    if ($('#auto').checked && S.playing && performance.now() - b.at > 6000) { restart(S.wbText, S.seed + 1); $('#seed').value = S.seed; setTab(S.tab) }
+  }
+  function renderScore() { $('#score').innerHTML = S.board.slice(-8).map(b => `<span class="chip ${b.ok ? 'green' : 'red'}"><i>seed ${b.seed}</i>${b.ok ? '✓' : '✗'} ${b.loss}%</span>`).join('') }
   let prev = performance.now()
   const frame = now => {
     const dt = Math.min(0.2, (now - prev) / 1000); prev = now
     if (S.playing) { S.acc += dt * S.speed; let n = 0; while (S.acc >= 1 && n < 6) { step(S.sim); S.acc -= 1; n++; S.panelDirty = true } if (S.acc > 6) S.acc = 0 }
-    draw(now)
+    draw(now); banner()
     if (S.panelDirty && now - S.lastPanel > 220) { S.lastPanel = now; renderPanel() }
     requestAnimationFrame(frame)
   }

@@ -19,9 +19,12 @@ This document is the whole design. Four explorers walk a world they cannot see. 
 | 2 — Depth | per role: vitality / grade / age, or wider extent (≥ 12 places) | *properties* that only a specialist has a word for | the shared view |
 | 3 — Trails | every Feature knows ≥ 1 trail; atlas holds ≥ 20 places | *relations*: which places connect, revealing places never yet seen | the human's turn |
 
+| 4 — Living | thirst and hunger within tolerance; never exposed at night | *a body*: needs that deplete the shared land | the daily rhythm |
 | Commons | the Charter: each viewpoint's standard for a shared place | *joins* — facts no one explorer can hold at once | a settlement: the world changes, and asks for new words |
 
 **Beside the ladder runs the Commons.** It is a mind of its own, reading the union of everyone's memory through the Charter below. A *Site* is a living place with an ore and a relic nearby; the Charter says what each role needs before it will settle there. A site that lacks a measurement sends a *request* to whoever owns the word for it; a site that fails a standard is *unfit*; a site that satisfies everyone is *viable*, and the explorers gather to found it. A founding is a **shared consequence**: a Settlement appears in the world, so the ontology grows (new words to define) and explorers who share its market exchange memories.
+
+**The Goal.** The Charter's second half asks for a *network*: every settlement fed (no deficit) and joined by road. The explorers spend materials from nearby ore to build roads and tend springs, and their own drinking draws on the same springs. After a fixed number of days the whole run is judged by one **loss function** — unmet demand, isolation and collapses — and the seed is declared sustained or failed.
 
 **After stage 3 the shapes are yours.** Write a new shape in any worldview — say, every tile needs an `elevation`, or every Ruin must be near a Spring — and watch the explorer turn toward the work. A shape the world cannot answer shows up as a *blocked* task: the signal to tighten or loosen the shape, never to bypass the gate.
 
@@ -245,12 +248,43 @@ Every [Feature] {+w:Feature ?sh:targetClass} must know at least one **trail** {+
 [holds] {+w:holds ?sh:path}
 ~~~~~~
 
+## Stage 4 — Living {=w:stage4 .w:Step label}
+[4] {w:rank ^^xsd:integer}
+[BodyShape] {+w:BodyShape ?w:gate}
+[1] {w:gateRecords ^^xsd:integer}
+
+~~~~~~md {=w:stage4 w:payload}
+# Stage 4 — Living
+
+A mapped world is not a finished one: days pass, bodies tire, and springs run dry. The worldview now gains a **body** — a node that carries thirst, hunger and exposure, which the shapes may judge like anything else. A body outside its tolerance is a *violation*, and the world answers each kind with the same verb every time: drink, eat, take shelter. Change a threshold and you change how needy the explorer is — and how hard it leans on the shared springs.
+
+## Body {=w:BodyShape .sh:NodeShape label}
+Every [Body] {+w:Body ?sh:targetClass} must keep its **thirst** {+#bdT ?sh:property sh:name} and its **hunger** {+#bdH ?sh:property sh:name} below six, and must not be **exposed** {+#bdE ?sh:property sh:name} to the night.
+[Thirst is rising — {$focusNode}] {=#bdT .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[5] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[thirst] {+w:thirst ?sh:path}
+[Hunger is rising — {$focusNode}] {=#bdH .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[5] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[hunger] {+w:hunger ?sh:path}
+[Caught out in the dark — {$focusNode}] {=#bdE .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[0] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[exposed] {+w:exposed ?sh:path}
+~~~~~~
+
 ---
 
 ## The Charter {=w:charter .w:Charter label}
 [6] {w:spacing ^^xsd:integer}
 [3] {w:quorum ^^xsd:integer}
 [3] {w:maxSettlements ^^xsd:integer}
+[24] {w:horizonDays ^^xsd:integer}
+[20] {w:maxLossPercent ^^xsd:integer}
 
 ~~~~~~md {=w:charter w:payload}
 # The Charter — what four viewpoints need from one place
@@ -285,6 +319,19 @@ Every [Site] {+w:Site ?sh:targetClass} needs an **ore** {+#siO ?sh:property sh:n
 [3] {sh:minInclusive ^^xsd:integer}
 [xsd:integer] {+xsd:integer ?sh:datatype}
 [trails] {+w:trails ?sh:path}
+
+## Provisions {=w:ProvisionShape .sh:NodeShape label}
+The second half of the Charter is the **goal**: a network of settlements that feeds itself from the land. Every [Settlement] {+w:Settlement ?sh:targetClass} must report no **deficit** {+#prD ?sh:property sh:name} — yesterday's unmet need — and must be joined to the network by at least one road: **links** {+#prL ?sh:property sh:name}. A deficit sends explorers to *tend* a spring; a missing road sends them to *build* one, from the commons' shared materials.
+[A settlement went hungry — {$focusNode}] {=#prD .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[0] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[deficit] {+w:deficit ?sh:path}
+[A settlement is cut off — {$focusNode}] {=#prL .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[1] {sh:minInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[links] {+w:links ?sh:path}
 ~~~~~~
 
 ---
