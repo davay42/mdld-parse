@@ -1331,12 +1331,15 @@ function createSim({ workbench, seed = 7, W = 44, H = 30 }) {
   const sim = { wb, world, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], contracts: new Map(), chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
   if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, wants: [], ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
   for (const f of world.feats) if (GOOD[f.kind]) f.stock = f.cap = 3 * f.richness
-  // start beside camp: first N land tiles by spiral order
-  const spawn = []; for (let r = 0; r < 6 && spawn.length < wb.agents.length; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
-    const x = world.camp % W + dx, y = ((world.camp / W) | 0) + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue
-    if (world.terr[y * W + x] !== TID.Sea && spawn.length < wb.agents.length) spawn.push([x, y])
-  }
+  // start on seeded-random land tiles, spread out
+  const landTiles = []; for (let i = 0; i < world.N; i++) if (world.terr[i] !== TID.Sea) landTiles.push(i)
+  const spawn = [], taken = new Set()
+  wb.agents.forEach((_, i) => {
+    for (let k = 0; k < landTiles.length; k++) {
+      const t = landTiles[Math.floor(hash(seed, i * 131 + k, 777) * landTiles.length) % landTiles.length]
+      if (!taken.has(t)) { taken.add(t); spawn.push([t % W, (t / W) | 0]); return }
+    }
+  })
   wb.agents.forEach((d, i) => { const a = newAgent(sim, d, i); [a.x, a.y] = spawn[i] || [world.camp % W, (world.camp / W) | 0]; sim.agents.push(a) })
   sim.chronicle = compileWorldview(HEADER + '\n\n' + wb.chronicle)
   for (const a of sim.agents) record(sim, a, 'began', { who: a.name })
