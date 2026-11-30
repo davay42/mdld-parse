@@ -276,6 +276,23 @@ Every [Body] {+w:Body ?sh:targetClass} must keep its **thirst** {+#bdT ?sh:prope
 [0] {sh:maxInclusive ^^xsd:integer}
 [xsd:integer] {+xsd:integer ?sh:datatype}
 [exposed] {+w:exposed ?sh:path}
+
+## Names {=w:NameShape .sh:NodeShape label}
+Everything on the map that has been agreed a name — a forest, a shrine, a road, a settlement — is an **instance** of what it is, and must carry a **label** {+#nmL ?sh:property sh:name}. A name is a fact about a thing, not a new kind of thing.
+[Every [Named] {+w:Named ?sh:targetClass} thing needs a name — {$focusNode}] {=#nmL .sh:PropertyShape sh:message}
+[label] {+label ?sh:path}
+
+## Watching the ground {=w:WatchTerrain .sh:NodeShape label}
+Ground and places change. A mind that wants to know the **moisture** {+#wtM ?sh:property sh:name} of a [Terrain] {+w:Terrain ?sh:targetClass} tile will have to see it again.
+[Watching moisture — {$focusNode}] {=#wtM .sh:PropertyShape sh:message}
+[moisture] {+w:moisture ?sh:path}
+
+## Watching the places {=w:WatchFeature .sh:NodeShape label}
+Springs and groves run low and settlements grow: to keep the **stock** {+#wfS ?sh:property sh:name} and the **population** {+#wfP ?sh:property sh:name} of a [Feature] {+w:Feature ?sh:targetClass} in mind is to keep going back.
+[Watching stock — {$focusNode}] {=#wfS .sh:PropertyShape sh:message}
+[stock] {+w:stock ?sh:path}
+[Watching population — {$focusNode}] {=#wfP .sh:PropertyShape sh:message}
+[population] {+w:population ?sh:path}
 ~~~~~~
 
 ---
@@ -285,7 +302,7 @@ Every [Body] {+w:Body ?sh:targetClass} must keep its **thirst** {+#bdT ?sh:prope
 [3] {w:quorum ^^xsd:integer}
 [3] {w:maxSettlements ^^xsd:integer}
 [24] {w:horizonDays ^^xsd:integer}
-[20] {w:maxLossPercent ^^xsd:integer}
+[30] {w:maxLossPercent ^^xsd:integer}
 
 ~~~~~~md {=w:charter w:payload}
 # The Charter — what four viewpoints need from one place
@@ -338,7 +355,7 @@ The second half of the Charter is the **goal**: a network of settlements that fe
 ---
 
 ## The Rules {=w:rules .w:Rules label}
-The numbers the world runs on are data, not code. Each is a literal on this node: change one and press *Apply* to restart. The `w…` weights are the loss function itself — unmet need, isolation, collapse, and **discord** (words that not every explorer shares). Naming is data too: how many layers of surroundings a place name uses, how long a road must be to deserve one, how big a stretch of terrain must be to become a region. The assembly is the hour each day when everyone walks to the same place to compare words.
+The numbers the world runs on are data, not code. Each is a literal on this node: change one and press *Apply* to restart. The loss function is its own contract, below. Naming is data too: how many layers of surroundings a place name uses, how long a road must be to deserve one, how big a stretch of terrain must be to become a region. The assembly is the hour each day when everyone walks to the same place to compare words.
 [30] {w:foodPerPop ^^xsd:integer}
 [80] {w:orePerPop ^^xsd:integer}
 [8] {w:growthPct ^^xsd:integer}
@@ -355,10 +372,6 @@ The numbers the world runs on are data, not code. Each is a literal on this node
 [14] {w:regionMin ^^xsd:integer}
 [14] {w:assemblyAt ^^xsd:integer}
 [5] {w:assemblyFor ^^xsd:integer}
-[40] {w:wUnmet ^^xsd:integer}
-[25] {w:wIsolation ^^xsd:integer}
-[15] {w:wCollapse ^^xsd:integer}
-[20] {w:wDiscord ^^xsd:integer}
 
 ## Elevation {=w:elevation .w:Bands label}
 Elevation is a gradient until someone names its steps. Each literal is the highest elevation a band covers; the explorers must agree on each band's word like any other, and a new band is a new word.
@@ -376,6 +389,108 @@ Which kind of place gives which good. Add a line and a new kind of place joins t
 [lore] {w:Ruin}
 [lore] {w:Shrine}
 [lore] {w:Wreck}
+
+## Evolution {=w:evolution .w:Rules label}
+The ground is not still, and these are its declared rates. Every dawn a share of tiles drift by one step of **moisture**; springs and groves refill with the **season** (period and swing below); settlements grow or shrink by the rates under *The Rules*. Memory fades with a **half-life** in days — slowly for ground, quickly for places — and ground not seen for **staleAfterDays** is worth a second look. A remembered number counts as right if it is within **tolerance** of the truth. The audit scores each class by coverage × fidelity × freshness.
+[3] {w:driftPct ^^xsd:integer}
+[20] {w:halfLifeTerrain ^^xsd:integer}
+[6] {w:halfLifeFeature ^^xsd:integer}
+[1] {w:tolerance ^^xsd:integer}
+[6] {w:staleAfterDays ^^xsd:integer}
+[10] {w:seasonDays ^^xsd:integer}
+[50] {w:seasonPct ^^xsd:integer}
+
+## Hours {=w:hours .w:Hours label}
+A day is forty ticks. Each literal is the last tick of an hour; the explorers must agree on its word like any other — and then can arrange to meet by it.
+[13] {w:Morning ^^xsd:integer}
+[19] {w:Midday ^^xsd:integer}
+[27] {w:Evening ^^xsd:integer}
+[39] {w:Night ^^xsd:integer}
+
+## Appointment {=w:appointment .w:Appointment label}
+Everyone who knows the word comes to the biggest settlement at this hour — and the others do not know when.
+[Midday] {w:assembly}
+
+## The Loss {=w:loss .w:Loss label}
+The day is scored against this contract, term by term. Each term reads one **measure** from the day's ledger (a percentage, or a count per day), is satisfied up to its **target**, and counts fully wrong once the measure strays one **scale** past it (`over`: above the target is bad; `under`: below it). The loss is the weighted sum, so the weights say what the community values. The first three terms are bodies and roads; the others are curiosity — whether the community keeps building *verifiable* shared knowledge: claims two witnesses have seen, a graph that stays connected, words for what it has seen, new claims every day, and a map that stays *actual* instead of fading.
+
+## Unmet need {=w:term-unmet .w:Term label}
+[1] {w:order ^^xsd:integer}
+[unmet] {w:measure}
+[18] {w:weight ^^xsd:integer}
+[10] {w:target ^^xsd:integer}
+[60] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## Isolation {=w:term-isolation .w:Term label}
+[2] {w:order ^^xsd:integer}
+[isolation] {w:measure}
+[7] {w:weight ^^xsd:integer}
+[0] {w:target ^^xsd:integer}
+[100] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## Collapse {=w:term-collapse .w:Term label}
+[3] {w:order ^^xsd:integer}
+[collapse] {w:measure}
+[7] {w:weight ^^xsd:integer}
+[0] {w:target ^^xsd:integer}
+[100] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## Discord {=w:term-discord .w:Term label}
+Words, names and hours that not every explorer shares.
+[4] {w:order ^^xsd:integer}
+[discord] {w:measure}
+[8] {w:weight ^^xsd:integer}
+[5] {w:target ^^xsd:integer}
+[50] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## Unverified claims {=w:term-unverified .w:Term label}
+Claims — names, places, who lives where — that fewer than two explorers have vouched for.
+[5] {w:order ^^xsd:integer}
+[unverified] {w:measure}
+[15] {w:weight ^^xsd:integer}
+[30] {w:target ^^xsd:integer}
+[70] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## Fragmented knowledge {=w:term-fragmented .w:Term label}
+How much of the knowledge graph lies outside its largest connected piece.
+[6] {w:order ^^xsd:integer}
+[fragmented] {w:measure}
+[8] {w:weight ^^xsd:integer}
+[10] {w:target ^^xsd:integer}
+[90] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## Unnamed wonder {=w:term-wonder .w:Term label}
+Things that have been seen but that no two explorers have yet agreed a word for.
+[7] {w:order ^^xsd:integer}
+[wonder] {w:measure}
+[8] {w:weight ^^xsd:integer}
+[10] {w:target ^^xsd:integer}
+[60] {w:scale ^^xsd:integer}
+[over] {w:side}
+
+## New claims each day {=w:term-growth .w:Term label}
+Curiosity does not cap: the mean of new claims per day over the last four should not fall below the target. No ceiling — a community that stops learning is failing.
+[8] {w:order ^^xsd:integer}
+[growth] {w:measure}
+[9] {w:weight ^^xsd:integer}
+[3] {w:target ^^xsd:integer}
+[3] {w:scale ^^xsd:integer}
+[under] {w:side}
+
+## A stale map {=w:term-stale .w:Term label}
+One minus the actuality of the community's map (coverage × fidelity × freshness, over every class of terrain and place).
+[9] {w:order ^^xsd:integer}
+[stale] {w:measure}
+[20] {w:weight ^^xsd:integer}
+[40] {w:target ^^xsd:integer}
+[50] {w:scale ^^xsd:integer}
+[over] {w:side}
 
 ## Language {=w:language .w:Language label}
 Names are an overlay. Every concept has a stable IRI (`w:Forest`); an explorer learns its *word* only when two explorers who have both seen the thing meet and agree. The label they agree on is read from here — rewrite a line (say `[Wald] {w:Forest}`) and every later agreement, place name and biography speaks that language. Places are named by their surroundings: the terrain around, then what feeds them, such as *Forest Sand Spring*, using only words all founders share.
@@ -411,6 +526,7 @@ How events are told. Each line is a template: `%name%` is filled from the event.
 [%who% carried %n% %good% to the settlement at %where%.] {w:carried}
 [%who% helped found the settlement at %where% beside %water%.] {w:founded}
 [%who% and %other% compared maps for the first time.] {w:met}
+[%who% met the others at %where% at %hour% and compared what each had seen.] {w:assembled}
 [%who% and %other% pointed at the same things and agreed on %n% word(s): %words%.] {w:agreed}
 [%who% learned %n% new word(s) from %other%: %words%.] {w:worded}
 [The tide turned against them: the loss, which had been falling, began to rise (%from%%% to %to%%%).] {w:turnUp}
