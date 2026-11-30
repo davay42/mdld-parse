@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas — shapes are worldviews</title>
-<script type="importmap">{"imports":{"mdld-parse":"https://mdld.js.org/mdld-parse.js"}}</script>
+<script type="importmap">{"imports":{"mdld-parse":"https://cdn.jsdelivr.net/npm/mdld-parse@1.2.7/dist/mdld-parse.js"}}</script>
 <style>*{box-sizing:border-box}body{margin:0;background:#0a0e16;color:#d8e1f0;font:13px/1.45 system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:8px 14px;background:#111826;border-bottom:1px solid #1f2a3d}
 .brand b{font-size:17px;color:#f2b134}.brand span{margin-left:8px;color:#7d8ba3}.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -15,7 +15,7 @@ main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);gap:12
 h2{display:inline;margin:0 8px 0 0}h4{margin:12px 0 4px;color:#f2b134}h4 em,.mh em{color:#7d8ba3;font-style:normal;font-weight:400;margin-left:6px}.mh{--c:#fff}
 .ladder{list-style:none;padding:0;display:flex;gap:6px;flex-wrap:wrap}.ladder li{background:#1a2438;border-radius:6px;padding:2px 8px;color:#7d8ba3}.ladder li.done{color:#5fd38d}.ladder li.now{color:#111;background:#f2b134}.ladder i{font-style:normal;margin-right:5px;font-weight:700}
 .tbl{width:100%;border-collapse:collapse}.tbl td,.tbl th{padding:2px 6px;text-align:left;border-bottom:1px solid #1f2a3d}.tasks{list-style:none;padding:0;margin:0}.tasks li{padding:2px 0;border-bottom:1px solid #1a2438}.tasks li.cur{background:#24324b}.tasks li.blk{opacity:.5}.tasks i{font-style:normal;color:#7d8ba3;margin-right:6px}code{color:#9fd0ff}
-details{margin:4px 0}.rec{margin:4px 0 4px 10px}.rec table{font-size:12px}.bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}.sp{flex:1}.hint{color:#7d8ba3}#log .ev{padding:2px 0;border-bottom:1px solid #1a2438}#log i{color:#7d8ba3;font-style:normal;display:inline-block;width:42px}.ev.promote{color:#f2b134}.ev.meet{color:#ffe082}.ev.blocked{color:#ff6b81}.ev.council{color:#ffe082;font-weight:600}.ev.task{color:#9fb0c9}pre{max-height:300px;overflow:auto;background:#0a0e16;padding:8px}.about{line-height:1.6}
+details{margin:4px 0}.rec{margin:4px 0 4px 10px}.rec table{font-size:12px}.bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}.sp{flex:1}.hint{color:#7d8ba3}#log .ev{padding:2px 0;border-bottom:1px solid #1a2438}#log i{color:#7d8ba3;font-style:normal;display:inline-block;width:42px}.ev.promote{color:#f2b134}.ev.meet{color:#ffe082}.ev.blocked{color:#ff6b81}.ev.story.relief{color:#7fe3a8}.ev.story.turn{color:#f2c46b}.ev.story.setback{color:#ff9a9a}.ev.story details{margin-top:2px}.ev.story pre{font-size:11px;margin:2px 0;opacity:.8}.ev.council{color:#ffe082;font-weight:600}.ev.task{color:#9fb0c9}pre{max-height:300px;overflow:auto;background:#0a0e16;padding:8px}.about{line-height:1.6}
 @media(max-width:900px){main{grid-template-columns:1fr}}</style></head><body>
 <script type="text/markdown" id="workbench-src">
 [w] <tag:atlas.world,2026:>
@@ -40,11 +40,12 @@ This document is the whole design. Four explorers walk a world they cannot see. 
 | 3 — Trails | every Feature knows ≥ 1 trail; atlas holds ≥ 20 places | *relations*: which places connect, revealing places never yet seen | the human's turn |
 
 | 4 — Living | thirst and hunger within tolerance; never exposed at night | *a body*: needs that deplete the shared land | the daily rhythm |
+| Chronicle | every event well-formed: day, agent, swing, mood | *a life*, told in md-ld | the biography tab |
 | Commons | the Charter: each viewpoint's standard for a shared place | *joins* — facts no one explorer can hold at once | a settlement: the world changes, and asks for new words |
 
 **Beside the ladder runs the Commons.** It is a mind of its own, reading the union of everyone's memory through the Charter below. A *Site* is a living place with an ore and a relic nearby; the Charter says what each role needs before it will settle there. A site that lacks a measurement sends a *request* to whoever owns the word for it; a site that fails a standard is *unfit*; a site that satisfies everyone is *viable*, and the explorers gather to found it. A founding is a **shared consequence**: a Settlement appears in the world, so the ontology grows (new words to define) and explorers who share its market exchange memories.
 
-**The Goal.** The Charter's second half asks for a *network*: every settlement fed (no deficit) and joined by road. The explorers spend materials from nearby ore to build roads and tend springs, and their own drinking draws on the same springs. After a fixed number of days the whole run is judged by one **loss function** — unmet demand, isolation and collapses — and the seed is declared sustained or failed.
+**The Goal.** The Charter's second half asks for a *network*: every settlement fed (no deficit) and joined by road. Settlements need water and food every day and a little ore and lore; they draw what lies near and the explorers carry the rest from wherever it is spare. Fed settlements grow, hungry ones shrink, and trails worn by carriers turn into roads. After a fixed number of days the whole run is judged by one **loss function** — unmet demand, isolation and collapses — and the seed is declared sustained or failed.
 
 **After stage 3 the shapes are yours.** Write a new shape in any worldview — say, every tile needs an `elevation`, or every Ruin must be near a Spring — and watch the explorer turn toward the work. A shape the world cannot answer shows up as a *blocked* task: the signal to tighten or loosen the shape, never to bypass the gate.
 
@@ -341,7 +342,7 @@ Every [Site] {+w:Site ?sh:targetClass} needs an **ore** {+#siO ?sh:property sh:n
 [trails] {+w:trails ?sh:path}
 
 ## Provisions {=w:ProvisionShape .sh:NodeShape label}
-The second half of the Charter is the **goal**: a network of settlements that feeds itself from the land. Every [Settlement] {+w:Settlement ?sh:targetClass} must report no **deficit** {+#prD ?sh:property sh:name} — yesterday's unmet need — and must be joined to the network by at least one road: **links** {+#prL ?sh:property sh:name}. A deficit sends explorers to *tend* a spring; a missing road sends them to *build* one, from the commons' shared materials.
+The second half of the Charter is the **goal**: a network of settlements that feeds itself from the land. Every [Settlement] {+w:Settlement ?sh:targetClass} must report no **deficit** {+#prD ?sh:property sh:name} — yesterday's unmet need — and must be joined to the network by at least one road: **links** {+#prL ?sh:property sh:name}. A deficit is the number of goods the settlement lacks today (water, food, ore, lore): each one sends an explorer to *carry* it from wherever it is spare. A missing road is only a verdict — nobody builds roads; they appear where people keep walking.
 [A settlement went hungry — {$focusNode}] {=#prD .sh:PropertyShape sh:message}
 [1] {sh:minCount ^^xsd:integer}
 [0] {sh:maxInclusive ^^xsd:integer}
@@ -352,6 +353,153 @@ The second half of the Charter is the **goal**: a network of settlements that fe
 [1] {sh:minInclusive ^^xsd:integer}
 [xsd:integer] {+xsd:integer ?sh:datatype}
 [links] {+w:links ?sh:path}
+~~~~~~
+
+---
+
+## The Rules {=w:rules .w:Rules label}
+The numbers the world runs on are data, not code. Each is a literal on this node: change one and press *Apply* to restart. The `w…` weights are the loss function itself — unmet need, isolation, collapse, and **discord** (words that not every explorer shares). Naming is data too: how many layers of surroundings a place name uses, how long a road must be to deserve one, how big a stretch of terrain must be to become a region. The assembly is the hour each day when everyone walks to the same place to compare words.
+[30] {w:foodPerPop ^^xsd:integer}
+[80] {w:orePerPop ^^xsd:integer}
+[8] {w:growthPct ^^xsd:integer}
+[10] {w:shrinkPct ^^xsd:integer}
+[6] {w:load ^^xsd:integer}
+[4] {w:range ^^xsd:integer}
+[8] {w:roadAt ^^xsd:integer}
+[85] {w:fadePct ^^xsd:integer}
+[3] {w:roadKeep ^^xsd:integer}
+[3] {w:swing ^^xsd:integer}
+[2] {w:settlementLayers ^^xsd:integer}
+[4] {w:roadLayers ^^xsd:integer}
+[4] {w:roadMin ^^xsd:integer}
+[14] {w:regionMin ^^xsd:integer}
+[14] {w:assemblyAt ^^xsd:integer}
+[5] {w:assemblyFor ^^xsd:integer}
+[40] {w:wUnmet ^^xsd:integer}
+[25] {w:wIsolation ^^xsd:integer}
+[15] {w:wCollapse ^^xsd:integer}
+[20] {w:wDiscord ^^xsd:integer}
+
+## Elevation {=w:elevation .w:Bands label}
+Elevation is a gradient until someone names its steps. Each literal is the highest elevation a band covers; the explorers must agree on each band's word like any other, and a new band is a new word.
+[3] {w:Lowland ^^xsd:integer}
+[6] {w:Upland ^^xsd:integer}
+[9] {w:Highland ^^xsd:integer}
+
+## Goods {=w:goods .w:Goods label}
+Which kind of place gives which good. Add a line and a new kind of place joins the economy.
+[water] {w:Spring}
+[food] {w:Grove}
+[food] {w:Herd}
+[ore] {w:Ore}
+[ore] {w:Cave}
+[lore] {w:Ruin}
+[lore] {w:Shrine}
+[lore] {w:Wreck}
+
+## Language {=w:language .w:Language label}
+Names are an overlay. Every concept has a stable IRI (`w:Forest`); an explorer learns its *word* only when two explorers who have both seen the thing meet and agree. The label they agree on is read from here — rewrite a line (say `[Wald] {w:Forest}`) and every later agreement, place name and biography speaks that language. Places are named by their surroundings: the terrain around, then what feeds them, such as *Forest Sand Spring*, using only words all founders share.
+[Sea] {w:Sea}
+[Sand] {w:Sand}
+[Plains] {w:Plains}
+[Forest] {w:Forest}
+[Hills] {w:Hills}
+[Mountain] {w:Mountain}
+[Dunes] {w:Dunes}
+[Spring] {w:Spring}
+[Grove] {w:Grove}
+[Herd] {w:Herd}
+[Ore] {w:Ore}
+[Cave] {w:Cave}
+[Ruin] {w:Ruin}
+[Shrine] {w:Shrine}
+[Wreck] {w:Wreck}
+[Settlement] {w:Settlement}
+[Lowland] {w:Lowland}
+[Upland] {w:Upland}
+[Highland] {w:Highland}
+[North] {w:North}
+[South] {w:South}
+[East] {w:East}
+[West] {w:West}
+[Central] {w:Central}
+
+## Narration {=w:narration .w:Narration label}
+How events are told. Each line is a template: `%name%` is filled from the event. A rewrite here rewrites every biography.
+[%who% set out from the camp.] {w:began}
+[%who% learned a new way of seeing: %what%.] {w:learned}
+[%who% carried %n% %good% to the settlement at %where%.] {w:carried}
+[%who% helped found the settlement at %where% beside %water%.] {w:founded}
+[%who% and %other% compared maps for the first time.] {w:met}
+[%who% and %other% pointed at the same things and agreed on %n% word(s): %words%.] {w:agreed}
+[%who% learned %n% new word(s) from %other%: %words%.] {w:worded}
+[The tide turned against them: the loss, which had been falling, began to rise (%from%%% to %to%%%).] {w:turnUp}
+[The tide turned: the loss, which had been rising, began to fall (%from%%% to %to%%%).] {w:turnDown}
+[%what%] {w:episode}
+[The settlement at %where% collapsed while %who% looked on.] {w:collapsed}
+[A road took shape under many feet and was named %what%.] {w:roadNamed}
+[The explorers agreed where a stretch of land begins and ends, and called it %what%.] {w:regionNamed}
+[Things got better: the loss fell from %from%%% to %to%%%.] {w:relief}
+[Things got worse: the loss rose from %from%%% to %to%%%.] {w:setback}
+
+## Episodes {=w:episodes .w:Episodes label}
+Dormant blocks: each stays literal text until its day arrives, then it is parsed and *released* into the world — the quads it contains (`factor`, `good`, `days`) are the whole effect. Each block also **defines a new word** (an `rdfs:Class` with a label and a comment) that explorers learn only by standing at the daily assembly; every word they do not all share is *discord*, and discord is loss. Add a block and the weather — and the vocabulary — changes.
+
+## Drought {=w:ep-drought .w:Episode label}
+[8] {w:day ^^xsd:integer}
+[16] {w:every ^^xsd:integer}
+~~~~~~md {=w:ep-drought w:payload}
+# Drought {=w:drought .rdfs:Class label}
+[A dry spell: the springs sink for a few days.] {comment}
+[0.2] {w:factor ^^xsd:decimal}
+[water] {w:good}
+[4] {w:days ^^xsd:integer}
+~~~~~~
+
+## Bloom {=w:ep-bloom .w:Episode label}
+[5] {w:day ^^xsd:integer}
+[11] {w:every ^^xsd:integer}
+~~~~~~md {=w:ep-bloom w:payload}
+# Bloom {=w:bloom .rdfs:Class label}
+[A bloom: fruit and herds come in plenty.] {comment}
+[2.5] {w:factor ^^xsd:decimal}
+[food] {w:good}
+[3] {w:days ^^xsd:integer}
+~~~~~~
+
+## Landslide {=w:ep-slide .w:Episode label}
+[17] {w:day ^^xsd:integer}
+[20] {w:every ^^xsd:integer}
+~~~~~~md {=w:ep-slide w:payload}
+# Landslide {=w:slide .rdfs:Class label}
+[A landslide buries the diggings: ore comes slowly.] {comment}
+[0.1] {w:factor ^^xsd:decimal}
+[ore] {w:good}
+[5] {w:days ^^xsd:integer}
+~~~~~~
+
+## The Chronicle {=w:chronicle .w:Chronicle label}
+Every explorer's life is told as md-ld: events chained with `prov:wasInformedBy`, each carrying the swing it caused in the shared loss. This shape judges the telling — and the records it extracts are the timeline you read.
+
+~~~~~~md {=w:chronicle w:payload}
+[prov] <http://www.w3.org/ns/prov#>
+
+## Events {=w:EventShape .sh:NodeShape label}
+Every [Event] {+w:Event ?sh:targetClass} must say on which **day** {+#evD ?sh:property sh:name} it happened, who it happened to (**agent** {+#evA ?sh:property sh:name}), what it did to the loss (**swing** {+#evS ?sh:property sh:name}), and how it felt (**mood** {+#evM ?sh:property sh:name}).
+[An event needs a day — {$focusNode}] {=#evD .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[day] {+w:day ?sh:path}
+[An event needs someone it happened to — {$focusNode}] {=#evA .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[agent] {+prov:wasAssociatedWith ?sh:path}
+[An event needs a swing — {$focusNode}] {=#evS .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[swing] {+w:swing ?sh:path}
+[An event needs a mood — {$focusNode}] {=#evM .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[mood] {+w:mood ?sh:path}
 ~~~~~~
 
 ---
@@ -455,7 +603,7 @@ const tileIri = (x, y) => w(`t-${x}-${y}`)
 const tileFromIri = s => { const m = /t-(\d+)-(\d+)$/.exec(s); return m && String(s).startsWith(NS) ? [+m[1], +m[2]] : null }
 
 // ───────── world generation ─────────
-function makeWorld(seed = 7, W = 44, H = 30) {
+function makeWorld(seed = 7, W = 44, H = 30, bands = []) {
   const N = W * H, terr = new Int8Array(N), elev = new Uint8Array(N), moist = new Uint8Array(N)
   const idx = (x, y) => y * W + x
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -529,6 +677,8 @@ function makeWorld(seed = 7, W = 44, H = 30) {
     const x = i % W, y = (i / W) | 0, t = terr[i], tid = TERRAINS[t].id, ti = tileIri(x, y), TK = [w(tid), w('Terrain')]
     out = [...TK.map(c => mk(ti, TYPE, nodeO(c), SIGHT, TK)), mk(ti, w('x'), litO(x, XSD + 'integer'), SIGHT, TK), mk(ti, w('y'), litO(y, XSD + 'integer'), SIGHT, TK),
       mk(ti, w('elevation'), litO(elev[i], XSD + 'integer'), 1, TK), mk(ti, w('moisture'), litO(moist[i], XSD + 'integer'), 1, TK), ...terrClass(t)]
+    const bi = bands.findIndex(b => elev[i] <= b.max)                  // elevation is a gradient until its steps are named
+    if (bi >= 0 && tid !== 'Sea') { const b = bands[bi]; out.push(mk(ti, TYPE, nodeO(w(b.name)), SIGHT, TK), ...classTermFacts(b.name, 'Elevation', { label: b.name, comment: `Ground standing ${bi ? 'above ' + bands[bi - 1].max : 'up to ' + b.max} on the scale of heights.` }, SIGHT, 0), ...classTermFacts('Elevation', 'Terrain', { label: 'Elevation', comment: 'How high the ground stands: a gradient, until someone names its steps.' })) }
     const f = at.get(i)
     if (f) {
       const k = KIND[f.kind], g = GROUPS[k.group], FK = [w(k.id), w(k.group), w('Feature')]
@@ -543,10 +693,11 @@ function makeWorld(seed = 7, W = 44, H = 30) {
     const i = idx(f.x, f.y); feats.push(f); at.set(i, f); byId.set(f.id, f); cache.delete(i)
     for (const gid of f.links) { const g = byId.get(gid); if (!g.links.includes(f.id)) { g.links.push(f.id); g.links.sort() } cache.delete(idx(g.x, g.y)) }
   }
-  return { road: new Uint8Array(N), seed, W, H, N, terr, elev, moist, camp, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
+  return { road: new Uint8Array(N), wear: new Float32Array(N), seed, W, H, N, terr, elev, moist, camp, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
 }
 
 // ───────── workbench: the ladder of dormant stage modules ─────────
+const RULES = { foodPerPop: 30, orePerPop: 80, growthPct: 8, shrinkPct: 10, load: 6, range: 4, roadAt: 8, fadePct: 85, roadKeep: 3, swing: 3, assemblyAt: 14, assemblyFor: 6, wUnmet: 40, wIsolation: 25, wCollapse: 15, wDiscord: 20, settlementLayers: 2, roadLayers: 4, roadMin: 4, regionMin: 14 }
 function loadWorkbench(text) {
   const r = parse({ text }), by = new Map()
   for (const q of r.quads) { if (!by.has(q.subject.value)) by.set(q.subject.value, []); by.get(q.subject.value).push(q) }
@@ -554,11 +705,20 @@ function loadWorkbench(text) {
   const lab = qs => qs.find(q => q.predicate.value === LABEL)?.object.value
   const isA = (qs, c) => qs.some(q => q.predicate.value === TYPE && q.object.value === w(c))
   const steps = [], roles = new Map(), agents = []
-  let charter = null
+  let charter = null, rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}
+  const pay = qs => (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim()
+  const own = qs => qs.filter(q => q.predicate.value.startsWith(NS) && q.object.termType === 'Literal').map(q => [q.predicate.value.slice(NS.length), q.object.value])
   for (const [s, qs] of [...by].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
     if (isA(qs, 'Step')) steps.push({ iri: s, label: lab(qs), rank: +get(qs, 'rank'), forRole: get(qs, 'forRole') || null, gate: get(qs, 'gate'), gateRecords: +(get(qs, 'gateRecords') || 1),
       text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim() })
     if (isA(qs, 'Charter')) charter = { text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim(), spacing: +(get(qs, 'spacing') || 8), quorum: +(get(qs, 'quorum') || 3), max: +(get(qs, 'maxSettlements') || 3), horizon: +(get(qs, 'horizonDays') || 16), maxLoss: +(get(qs, 'maxLossPercent') || 20) }
+    if (isA(qs, 'Rules')) for (const [k, v] of own(qs)) rules[k] = +v
+    if (isA(qs, 'Language')) for (const [k, v] of own(qs)) language[k] = v
+    if (isA(qs, 'Bands')) for (const [k, v] of own(qs)) bands.push({ name: k, max: +v })
+    if (isA(qs, 'Goods')) for (const [k, v] of own(qs)) goods[k] = v
+    if (isA(qs, 'Narration')) for (const [k, v] of own(qs)) narration[k] = v
+    if (isA(qs, 'Episode')) episodes.push({ id: s.slice(NS.length), label: lab(qs), day: +get(qs, 'day'), every: +(get(qs, 'every') || 0), text: pay(qs) })
+    if (isA(qs, 'Chronicle')) chronicle = pay(qs)
     if (isA(qs, 'Role')) roles.set(s, lab(qs))
     if (isA(qs, 'Agent')) agents.push({ iri: s, id: s.slice(NS.length + 'agent-'.length), name: lab(qs), role: get(qs, 'role'), color: get(qs, 'color') })
   }
@@ -572,7 +732,7 @@ function loadWorkbench(text) {
     for (const q of p.quads) if (q.predicate.value === SH + 'path') pathRank.set(q.object.value, Math.min(pathRank.get(q.object.value) ?? 99, s.rank))
   }
   const shell = evaluate({ quads: r.quads })
-  return { text, stages, roles, agents, charter, pathRank, shellViolations: shell.violations, quads: r.quads }
+  return { text, stages, roles, agents, charter, rules, narration, language, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
 }
 const HEADER = `[w] <${NS}>`
 const stageFor = (wb, k, roleIri) => { const mods = (wb.stages[k] || []).filter(m => !m.forRole || m.forRole === roleIri); const lead = mods.find(m => m.forRole) || mods[0]; return lead ? { text: mods.map(m => m.text).join('\n\n'), gate: lead.gate, gateRecords: lead.gateRecords, label: (lead.label || '').replace(/^Stage \d+ — /, '') } : null }
@@ -601,7 +761,7 @@ function newAgent(sim, def, i) {
     x: 0, y: 0, know: new Int8Array(sim.world.N).fill(-1), seenAt: new Map(),
     mem: [], keys: new Set(), types: new Map(), instances: new Map(), atOf: new Map(),
     stage: 0, stageGate: st0, worldview: HEADER + '\n\n' + (st0?.text || ''), sh: null, shError: null,
-    report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, doing: '', request: null, reqDone: new Set() }
+    report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, doing: '', story: [], recent: [], lex: new Set(), held: new Map(), met: new Set(), bio: null, request: null, reqDone: new Set() }
   setWorldview(sim, a, a.worldview)
   // the atlas starts as a bare node: a thing that can be asked about
   addFact(a, mk(ATLAS, TYPE, nodeO(w('Atlas')), 0, []), true)
@@ -621,6 +781,7 @@ function addFact(a, f, force) {
   if (!force && !accepts(a, f.s, f.kinds, f.p)) return false
   if (a.keys.has(f.k)) return false
   a.keys.add(f.k); a.mem.push(quadOf(f)); a.dirty = true
+  if (f.p === COMMENT) a.lex.add(f.s)                                   // a word is a class the explorer can define
   if (f.p === TYPE && f.o.n) {
     if (!a.types.has(f.s)) a.types.set(f.s, new Set()); a.types.get(f.s).add(f.o.n)
     if (!a.instances.has(f.o.n)) a.instances.set(f.o.n, new Set()); a.instances.get(f.o.n).add(f.s)
@@ -638,14 +799,15 @@ function perceive(sim, a) {
       if (d > f.reach || (f.needs && !a.sh.paths.has(f.needs))) continue
       // remember where an instance of a word was met: that is where its definition lives
       if (!f.stub && f.p === TYPE && f.o.n === CLASS && accepts(a, f.s, f.kinds, f.p)) { const l = a.seenAt.get(f.s) || a.seenAt.set(f.s, []).get(f.s); if (l.length < 4 && !l.includes(i)) l.push(i) }
-      addFact(a, f)
+      if ((f.p === LABEL || f.p === COMMENT) && f.kinds.length === 1 && f.kinds[0] === CLASS && !a.lex.has(f.s)) { (a.held.get(f.s) || a.held.set(f.s, []).get(f.s)).push(f); continue }   // seen, but not yet agreed: no word for it
+      addFact(a, named(sim, f))
     }
   }
 }
 function exchange(sim, a, b) {
   // each side learns what the other knows — but only what fits its own lens
   const give = (from, to) => {
-    let n = 0
+    let n = 0; const words = []
     for (let i = 0; i < from.know.length; i++) if (to.know[i] < 0 && from.know[i] >= 0) to.know[i] = from.know[i]
     for (const [c, l] of from.seenAt) { const m = to.seenAt.get(c) || to.seenAt.set(c, []).get(c); for (const t of l) if (m.length < 4 && !m.includes(t)) m.push(t) }
     for (const q of from.mem) {
@@ -654,12 +816,12 @@ function exchange(sim, a, b) {
       const k = s + '|' + p + '|' + (q.object.termType === 'NamedNode' ? q.object.value : q.object.value + '^' + (q.object.datatype?.value || ''))
       const o = q.object.termType === 'NamedNode' ? nodeO(q.object.value) : litO(q.object.value, q.object.datatype?.value)
       const f = { s, p, o, reach: 0, kinds, k, q }
-      if (addFact(to, f)) n++
+      if (addFact(to, f)) { n++; if (p === COMMENT) words.push(short(s).replace('w:', '')) }
     }
-    return n
+    return { n, words }
   }
-  const ab = give(a, b), ba = give(b, a)
-  return { toB: ab, toA: ba }
+  const agreed = agree(sim, a, b), ab = give(a, b), ba = give(b, a)
+  return { agreed, toB: ab.n, toA: ba.n, wordsB: ab.words, wordsA: ba.words }
 }
 
 const completeCount = (report, shapeIri) => {
@@ -722,7 +884,7 @@ function promote(sim, a, log) {
     const nx = stageFor(sim.wb, a.stage + 1, a.role); if (!nx) return
     a.stage++; a.stageGate = nx
     if (!setWorldview(sim, a, a.worldview.trimEnd() + '\n\n' + nx.text + '\n')) return
-    log(`${a.name} promoted → stage ${a.stage}: ${nx.label}`, 'promote')
+    log(`${a.name} promoted → stage ${a.stage}: ${nx.label}`, 'promote'); record(sim, a, 'learned', { who: a.name, what: nx.label })
     perceive(sim, a)            // a new lens re-reads the tile you are standing on before anything is judged
     evaluateAgent(sim, a)
   }
@@ -735,6 +897,7 @@ function decide(sim, a, log) {
   for (const v of a.report.violations) {
     if (v.component !== MIN_CHECK) continue
     const key = v.focusNode + '|' + v.path; if (tasks.has(key) || a.blocked.has(key)) continue
+    if (a.held.has(v.focusNode) && (v.path === LABEL || v.path === COMMENT)) continue   // a seen-but-unnamed word waits for a partner
     tasks.set(key, { key, focus: v.focusNode, path: v.path, message: v.message, shape: v.shape, rank: sim.wb.pathRank.get(v.path) ?? 0.5 })
   }
   const claimed = k => others.some(o => o.task && o.task.claim === k)
@@ -748,6 +911,8 @@ function decide(sim, a, log) {
   }
   // the commons speaks first: a measurement only this lens can make, or a founding everyone is called to
   if (a.request && !a.reqDone.has(a.request.key) && dist[a.request.target] < Infinity) { const r = a.request; cands.push({ key: r.key, rank: -1, cost: dist[r.target], target: r.target, claim: r.key, focus: r.focus, path: r.path, message: r.message, request: true }) }
+  const want = [...a.held.keys()].filter(c => !a.lex.has(c)), mate = want.length && others.filter(o => want.some(c => o.held.has(c) || o.lex.has(c)) && cheb([o.x, o.y], [a.x, a.y]) > 2 && dist[o.y * W + o.x] < Infinity).sort((p, q) => dist[p.y * W + p.x] - dist[q.y * W + q.x])[0]
+  if (mate) cands.push({ key: 'confer|' + mate.id, rank: 0.45, cost: dist[mate.y * W + mate.x], target: mate.y * W + mate.x, act: 'confer', doing: '🗣️', claim: null, focus: null, path: null, message: `Confer with ${mate.name} to agree on a word` })
   cands.push(...needCands(sim, a, dist), ...jobCands(sim, a, dist, claimed))
   const pr = sim.commons?.proposal
   if (pr) { const t = pr.at[1] * W + pr.at[0]; if (dist[t] < Infinity) cands.push({ key: 'found|' + pr.site.id, rank: -0.5, cost: dist[t], target: t, claim: null, focus: pr.site.water.id, path: null, message: 'Gather to found a settlement', found: true }) }
@@ -766,7 +931,8 @@ function decide(sim, a, log) {
     }
     if (best) cands.push({ key: 'explore', explore: true, rank: explore ?? 99, target: best.i, cost: dist[best.i] + 6, claim: 'x:' + best.i, focus: null, path: null, message: 'No anchor for this obligation yet — go and see.' })
   }
-  if (!cands.length) cands.push(wanderCand(sim, a, dist))
+  if (bodyOn(a) && isNight(sim.tick)) for (let k = cands.length; k--;) if (cands[k].rank >= 0) cands.splice(k, 1)   // the night belongs to sleep
+  if (!cands.length) cands.push(idleCand(sim, a, dist))
   cands.sort((p, q) => p.rank - q.rank || p.cost - q.cost || (p.key < q.key ? -1 : 1))
   let pick = cands[0] || null
   const keep = a.task && cands.find(c => c.key === a.task.key && c.rank === (pick?.rank))
@@ -868,85 +1034,90 @@ function found(sim, here, lg) {
   if (!spot) { cm.rejected.add(x.id); cm.proposal = null; return }
   const v = x.water.vals.vitality, g = x.ore.vals.grade, t = x.water.links.size
   const f = { id: w(`f-${spot[0]}-${spot[1]}`), kind: 'Settlement', group: 'Civic', x: spot[0], y: spot[1], richness: Math.min(5, Math.max(1, Math.round((v + g) / 2))), population: 20 * v + 15 * g + 10 * t, links: [x.water.id, x.ore.id, x.relic.id].sort() }
-  world.addFeature(f)
+  world.addFeature(f); nameSettlement(sim, f, world.byId.get(x.water.id), here)
   cm.settlements.push({ id: f.id, at: spot, tick: sim.tick, founders: here.map(a => a.name), water: x.water.id })
+  for (const a of here) record(sim, a, 'founded', { who: a.name, where: placeLabel(sim, f), water: short(x.water.id) }, { detail: detailOf(f) })
   cm.proposal = null
-  lg(`${here.map(a => a.name).join(', ')} founded a settlement at ${spot[0]},${spot[1]} beside ${short(x.water.id)} (population ${f.population}). The world has new words to define: Settlement, Civic.`, 'council')
+  lg(`${here.map(a => a.name).join(', ')} founded ${placeLabel(sim, f)} at ${spot[0]},${spot[1]} beside ${short(x.water.id)} (population ${f.population}). The world has new words to define: Settlement, Civic.`, 'council')
 }
 
-// ───────── the living world: days, bodies, shared stocks, roads, and the goal ─────────
-// The shapes decide WHEN something is a task (a body outside tolerance, a settlement with a
-// deficit or without a link). A small fixed verb table decides WHAT is done about it.
-const DAY = 40, NIGHT_AT = 28, RANGE = 6                       // ticks per day, dusk tick, how far a settlement can draw from
+// ───────── the living world: one loop — goods flow from places to settlements, and traffic makes roads ─────────
+// Shapes say WHEN something is wanted (a body out of tolerance, a settlement lacking a good, a settlement cut off).
+// The only verbs are: fetch a good from somewhere that has it, deliver it, rest. Roads are nobody's plan:
+// every step wears the ground, worn ground becomes road, and roads make the same trips cheaper.
+const DAY = 40, NIGHT_AT = 28
+const GOODS = ['water', 'food', 'ore', 'lore'], ICON = { water: '💧', food: '🍎', ore: '⛏️', lore: '📜' }
+const GOOD = {}                                                       // kind of place → the good it gives (the Goods node of the workbench)
 const isNight = t => t % DAY >= NIGHT_AT
+const late = t => t % DAY >= NIGHT_AT - 8                            // dusk: nobody starts a trip they cannot finish before dark
 const BODY = w('Body'), selfIri = a => w('self-' + a.id)
 const bodyOn = a => a.sh.targetClasses.has(BODY)                      // only a worldview that names Body has one
 const bodyQuads = a => !bodyOn(a) ? [] : [mk(selfIri(a), TYPE, nodeO(BODY), 0, []), ...['thirst', 'hunger', 'exposed'].map(k => mk(selfIri(a), w(k), litO(a.body[k], XSD + 'integer'), 0, []))].map(quadOf)
 const settlements = sim => sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead)
 const homes = sim => [[sim.world.camp % sim.world.W, (sim.world.camp / sim.world.W) | 0], ...settlements(sim).map(f => [f.x, f.y])]
-const sheltered = (sim, p) => homes(sim).some(h => cheb(h, p) <= 3)
+const homeOf = (sim, p) => homes(sim).sort((a, b) => cheb(a, p) - cheb(b, p))[0]
+const goodNeeds = (s, R) => { const q = Math.ceil(s.population / R.foodPerPop), r = Math.ceil(s.population / R.orePerPop); return { water: q, food: q, ore: r, lore: r } }
+const spare = (f, g) => f.kind === 'Settlement' ? (f.store?.[g] || 0) - 5 : GOOD[f.kind] === g ? f.stock : 0   // settlements keep a reserve of 5
 
 function bodyTick(sim, a) {
   if (!bodyOn(a)) return
   const b = a.body, t = sim.tick, was = '' + b.thirst + b.hunger + b.exposed
   if (t % 5 === 0) b.thirst = Math.min(9, b.thirst + 1)
   if (t % 7 === 0) b.hunger = Math.min(9, b.hunger + 1)
-  b.exposed = isNight(t) && !sheltered(sim, [a.x, a.y]) ? 1 : 0
+  b.exposed = isNight(t) && cheb(homeOf(sim, [a.x, a.y]), [a.x, a.y]) > 3 ? 1 : 0
   if (was !== '' + b.thirst + b.hunger + b.exposed) a.dirty = true
 }
-// body violations → the verbs: drink, eat, shelter
-function needCands(sim, a, dist) {
-  const W = sim.world.W, me = selfIri(a), out = []
-  const nearest = ok => { let best = null; for (const f of sim.world.feats) { const i = f.y * W + f.x; if (ok(f) && a.know[i] >= 0 && dist[i] < (best === null ? Infinity : dist[best])) best = i } return best }
+// the one verb: go where a good is spare. dest = a settlement to carry it to, or null to use it on the spot
+function fetchCand(sim, a, dist, g, dest, rank, key) {
+  const W = sim.world.W; let best = null
+  for (const f of sim.world.feats) { const i = f.y * W + f.x; if (f !== dest && spare(f, g) >= 1 && a.know[i] >= 0 && (!dest || (a.lex.has(w(f.kind)) && a.lex.has(w('Settlement')))) && dist[i] < (best === null ? Infinity : dist[best.i])) best = { i, f } }
+  return best && { key, rank, cost: dist[best.i], target: best.i, act: 'fetch', good: g, dest, doing: ICON[g], claim: dest ? 'carry:' + dest.id + g : null, focus: dest ? dest.id : selfIri(a), path: null, message: dest ? `Carry ${g} to the settlement at ${dest.x},${dest.y}` : `Find ${g}` }
+}
+function needCands(sim, a, dist) {                                     // body violations: the same verb, for oneself
+  const out = [], me = selfIri(a), W = sim.world.W; if (a.carry) return out
   for (const v of a.findings || []) {
     if (v.focusNode !== me) continue
-    const p = short(v.path), c = { rank: -0.8, claim: null, focus: me, path: v.path, key: 'need|' + p }
-    if (p === 'w:exposed') { let best = null; for (const h of homes(sim)) { const i = h[1] * W + h[0]; if (dist[i] < (best === null ? Infinity : dist[best])) best = i }
-      if (best !== null) out.push({ ...c, rank: -0.9, target: best, cost: dist[best], act: 'shelter', doing: '🌙', message: 'Take shelter for the night' }) }
-    else { const thirst = p === 'w:thirst', t = nearest(f => (thirst ? f.kind === 'Spring' : f.kind === 'Grove' || f.kind === 'Herd') && f.stock > 0)
-      if (t !== null) out.push({ ...c, target: t, cost: dist[t], act: thirst ? 'drink' : 'eat', doing: thirst ? '💧' : '🍎', message: thirst ? 'Find water' : 'Find food' }) }
+    const p = short(v.path)
+    if (p === 'w:exposed') { const h = homeOf(sim, [a.x, a.y]), i = h[1] * W + h[0]; if (dist[i] < Infinity) out.push({ key: 'need|exposed', rank: -0.9, cost: dist[i], target: i, act: 'shelter', doing: '🌙', claim: null, focus: me, path: v.path, message: 'Take shelter for the night' }) }
+    else if (!late(sim.tick)) { const c = fetchCand(sim, a, dist, p === 'w:thirst' ? 'water' : 'food', null, -0.8, 'need|' + p); if (c) out.push(c) }
   }
   return out
 }
-// charter violations (see dawn) → jobs that explorers with a Living worldview will carry out
-function jobCands(sim, a, dist, claimed) {
-  const cm = sim.commons, W = sim.world.W, out = []; if (!cm || !bodyOn(a)) return out
-  for (const j of cm.jobs) {
-    if (j.done) continue
-    if (j.type === 'road') { while (j.lo <= j.hi && sim.world.road[j.tiles[j.lo]]) j.lo++; while (j.hi >= j.lo && sim.world.road[j.tiles[j.hi]]) j.hi--; if (j.lo > j.hi) { j.done = true; continue } }
-    if (cm.materials < (j.type === 'tend' ? 4 : 1)) continue
-    const end = a.order % 2, t = j.type === 'road' ? j.tiles[end ? j.hi : j.lo] : j.feat.y * W + j.feat.x   // two crews work a road from both ends
-    const claim = 'job:' + j.id + (j.type === 'road' ? ':' + end : '')
-    if (dist[t] === Infinity || claimed(claim)) continue
-    out.push({ key: 'job|' + j.id, rank: -0.3, cost: dist[t], target: t, act: j.type, job: j, claim, focus: j.focus, path: null, doing: j.type === 'road' ? '🧱' : '🌱', message: j.label })
+function jobCands(sim, a, dist, claimed) {                             // Charter violations: a settlement lacks a good → someone brings it
+  const cm = sim.commons, W = sim.world.W; if (!cm || !bodyOn(a)) return []
+  if (isNight(sim.tick) || (late(sim.tick) && !a.carry)) return []
+  if (a.carry) { const s = sim.world.byId.get(a.carry.to), i = s.y * W + s.x; return dist[i] < Infinity ? [{ key: 'deliver', rank: -0.85, cost: dist[i], target: i, act: 'deliver', doing: '📦', claim: null, focus: s.id, path: null, message: `Deliver ${a.carry.n} ${a.carry.good}` }] : [] }
+  const R = sim.rules, ph = sim.tick % DAY, out = [], S = settlements(sim).sort((p, q) => q.population - p.population || (p.id < q.id ? -1 : 1))
+  if (ph >= R.assemblyAt && ph < R.assemblyAt + R.assemblyFor) {         // the daily assembly: everyone goes to the same place to compare words
+    const h = hubOf(sim), i = h[1] * W + h[0]
+    if (dist[i] <= R.assemblyFor + 3) out.push({ key: 'assemble', rank: -0.7, cost: dist[i], target: i, act: 'assemble', doing: '🗣️', claim: null, focus: null, path: null, message: 'Meet at the assembly to compare words' })
   }
-  return out
+  return out.concat(cm.wants.filter(x => !claimed('carry:' + x.s.id + x.good)).map(x => fetchCand(sim, a, dist, x.good, x.s, -0.3, 'carry|' + x.s.id + x.good)).filter(Boolean))
 }
-function wanderCand(sim, a, dist) {
-  const W = sim.world.W, [hx, hy] = homes(sim).sort((p, q) => cheb(p, [a.x, a.y]) - cheb(q, [a.x, a.y]))[0], cur = a.y * W + a.x
+function idleCand(sim, a, dist) {                                      // night: sleep at home. day: a short stroll nearby
+  const W = sim.world.W, [hx, hy] = homeOf(sim, [a.x, a.y]), cur = a.y * W + a.x, home = hy * W + hx
+  if (bodyOn(a) && isNight(sim.tick)) return { key: 'sleep', rank: 99, cost: 0, target: home, act: 'sleep', doing: '💤', claim: null, focus: null, path: null, message: 'Sleep at home' }
   for (let k = 0; k < 16; k++) {
-    const x = hx + Math.floor((hash(a.order + 1, Math.floor(sim.tick / 8), sim.world.seed + k) - 0.5) * 9), y = hy + Math.floor((hash(k, Math.floor(sim.tick / 8), a.order + 5) - 0.5) * 9)
+    const x = hx + Math.floor((hash(a.order + 1, Math.floor(sim.tick / 8), sim.world.seed + k) - 0.5) * 7), y = hy + Math.floor((hash(k, Math.floor(sim.tick / 8), a.order + 5) - 0.5) * 7)
     if (x < 0 || y < 0 || x >= W || y >= sim.world.H) continue
     const i = y * W + x; if (dist[i] < Infinity && a.know[i] >= 0 && i !== cur) return { key: 'wander', rank: 99, cost: dist[i], target: i, act: 'wander', doing: '🚶', claim: null, focus: null, path: null, message: 'Rest and look around' }
   }
   return { key: 'wander', rank: 99, cost: 0, target: cur, act: 'wander', doing: '💤', claim: null, focus: null, path: null, message: 'Rest' }
 }
-// the verbs, performed on arrival
-function act(sim, a, lg) {
-  const t = a.task, cm = sim.commons, i = a.y * sim.world.W + a.x; if (!t?.act || i !== t.target) return
-  const f = sim.world.featAt(i), j = t.job
-  if ((t.act === 'drink' || t.act === 'eat') && f?.stock > 0) { f.stock--; a.body[t.act === 'drink' ? 'thirst' : 'hunger'] = 0; a.dirty = true }
-  else if (t.act === 'road' && cm.materials >= 1 && !j.done && !sim.world.road[i]) {
-    sim.world.road[i] = 1; cm.materials--; if (i === j.tiles[j.lo]) j.lo++; else if (i === j.tiles[j.hi]) j.hi--
-    if (j.lo > j.hi) { j.done = true; cm.comp = netComps(sim); lg(`${a.name} laid the last stone of the ${j.label}. The settlements are joined.`, 'council') }
-  } else if (t.act === 'tend' && cm.materials >= 4 && !j.done) {
-    f.vitality++; f.cap = 2 * f.vitality; cm.materials -= 4; j.done = true
-    lg(`${a.name} tended ${short(f.id)} with shared materials — vitality now ${f.vitality}.`, 'council')
-  }
+function act(sim, a, lg) {                                             // verbs, performed on arrival
+  const t = a.task, i = a.y * sim.world.W + a.x; if (!t?.act || i !== t.target) return
+  const f = sim.world.featAt(i)
+  if (t.act === 'fetch' && f && spare(f, t.good) >= 1) {
+    const n = t.dest ? Math.min(sim.rules.load, spare(f, t.good)) : 1
+    if (f.kind === 'Settlement') f.store[t.good] -= n; else f.stock -= n
+    if (t.dest) a.carry = { good: t.good, n, to: t.dest.id }; else { a.body[t.good === 'water' ? 'thirst' : 'hunger'] = 0; a.dirty = true }
+  } else if (t.act === 'deliver' && a.carry) { const s = sim.world.byId.get(a.carry.to); s.store[a.carry.good] = Math.min(12, (s.store[a.carry.good] || 0) + a.carry.n); a.recent.push({ kind: 'carried', who: a.name, n: a.carry.n, good: a.carry.good, where: placeLabel(sim, s), s }); a.carry = null }
 }
+// roads: the ground remembers who walked on it
+function wear(sim, i) { const { wear: ww, road, terr } = sim.world; ww[i] += 1; if (ww[i] >= sim.rules.roadAt && terr[i] !== TID.Sea) road[i] = 1 }
 // road-connected components of settlements (roads and settlement tiles form the network)
 function netComps(sim) {
-  const { world } = sim, { W, H } = world, S = settlements(sim), at = new Map(S.map(s => [s.y * W + s.x, s])), lab = new Map(), comp = new Map()
+  const { world } = sim, { W, H } = world, S = settlements(sim), at = new Set(S.map(s => s.y * W + s.x)), lab = new Map(), comp = new Map()
   S.forEach((s, n) => { const st = [s.y * W + s.x]; if (lab.has(st[0])) { comp.set(s.id, lab.get(st[0])); return }
     lab.set(st[0], n); while (st.length) { const c = st.pop(), x = c % W, y = (c / W) | 0
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
@@ -954,67 +1125,212 @@ function netComps(sim) {
     comp.set(s.id, n) })
   return comp
 }
-function settlementQuads(sim, s, comp) {
-  const size = [...comp.values()].filter(c => c === comp.get(s.id)).length
-  return [mk(s.id, TYPE, nodeO(w('Settlement')), 0, []), mk(s.id, w('deficit'), litO(s.deficit || 0, XSD + 'integer'), 0, []), mk(s.id, w('links'), litO(size - 1, XSD + 'integer'), 0, [])].map(quadOf)
+const settlementQuads = (sim, s, comp) => [mk(s.id, TYPE, nodeO(w('Settlement')), 0, []), mk(s.id, w('deficit'), litO(s.deficit || 0, XSD + 'integer'), 0, []),
+  mk(s.id, w('links'), litO([...comp.values()].filter(c => c === comp.get(s.id)).length - 1, XSD + 'integer'), 0, [])].map(quadOf)
+// shared vocabulary: of the words the world needs (its kinds of place), how many does EVERY explorer know?
+function harmony(sim) {
+  const need = [...new Set([...sim.world.feats.map(f => w(f.kind)), ...sim.wb.bands.map(b => w(b.name)), ...sim.lessons.map(l => l.iri)])], shared = need.filter(x => sim.agents.every(a => a.lex.has(x))).length
+  return { shared, needed: need.length, h: need.length ? shared / need.length : 1 }
 }
-// each dawn: land regrows, settlements draw their share, the loss is scored, the Charter assigns jobs
+// each dawn: seasons turn, places regrow, settlements draw from what is near, eat, grow or shrink, and are judged
 function dawn(sim, lg) {
-  const cm = sim.commons, world = sim.world, S = settlements(sim), day = sim.day
-  for (const f of world.feats) if (f.stock !== undefined) f.stock = Math.min(f.cap, f.stock + f.vitality)
+  const R = sim.rules, cm = sim.commons, was = cm.loss, world = sim.world, S = settlements(sim), day = sim.day, season = 1 + 0.5 * Math.sin(day * Math.PI / 5), W = world.W
+  releaseEpisodes(sim, lg); nameRoads(sim, lg); nameRegions(sim, lg)
+  const fx = g => sim.effects.filter(e => e.good === g).reduce((n, e) => n * e.factor, 1)
+  for (const f of world.feats) if (f.stock !== undefined) f.stock = Math.min(f.cap, f.stock + Math.round(f.richness * season * fx(GOOD[f.kind])))
+  for (let i = 0; i < world.N; i++) if (world.wear[i] > 0) { world.wear[i] *= R.fadePct / 100; if (world.road[i] && world.wear[i] < R.roadKeep) world.road[i] = 0 }
   cm.comp = netComps(sim)
-  for (const s of S) { const ore = s.links.map(id => world.byId.get(id)).find(f => f?.group === 'Mineral'); cm.materials = Math.min(40, cm.materials + (ore ? ore.grade : 1)) }
-  let demand = 0, unmet = 0; const groups = new Map()
-  for (const s of S) (groups.get(cm.comp.get(s.id)) || groups.set(cm.comp.get(s.id), []).get(cm.comp.get(s.id))).push(s)
-  for (const members of groups.values()) {            // a road joins the supply of everyone on it
-    const pool = world.feats.filter(f => f.stock !== undefined && members.some(s => cheb([s.x, s.y], [f.x, f.y]) <= RANGE))
-    for (const s of members) {
-      let need = Math.ceil(s.population / 8); demand += need
-      for (const f of pool.slice().sort((p, q) => cheb([s.x, s.y], [p.x, p.y]) - cheb([s.x, s.y], [q.x, q.y]) || (p.id < q.id ? -1 : 1))) { const take = Math.min(need, f.stock); f.stock -= take; need -= take }
-      s.deficit = need; unmet += need
-      s.population = need > 0 ? Math.floor(s.population * 0.9) : Math.min(s.cap0 || (s.cap0 = Math.ceil(s.population * 1.5)), Math.ceil(s.population * 1.03))
-      if (s.population < 20) { s.dead = true; cm.collapses++; lg(`The settlement at ${s.x},${s.y} has collapsed — too many days without enough.`, 'council') }
+  let need = 0, lack = 0
+  for (const s of S) {
+    s.store ||= { water: 4, food: 4, ore: 2, lore: 2 }; const nd = goodNeeds(s, R); s.missing = []
+    for (const g of GOODS) {
+      for (const f of world.feats) { const want = 2 * nd[g] - s.store[g]; if (want > 0 && GOOD[f.kind] === g && f.stock > 0 && cheb([s.x, s.y], [f.x, f.y]) <= R.range) { const t = Math.min(f.stock, want); f.stock -= t; s.store[g] += t } }
+      need += nd[g]; if (s.store[g] < nd[g]) { lack += nd[g] - s.store[g]; s.missing.push(g) }
+      s.store[g] = Math.max(0, s.store[g] - nd[g])
     }
+    s.deficit = s.missing.length
+    s.population = s.missing.includes('water') || s.missing.includes('food') ? Math.floor(s.population * (1 - R.shrinkPct / 100)) : s.deficit ? s.population : Math.ceil(s.population * (1 + R.growthPct / 100))
+    if (s.population < 20) { s.dead = true; cm.collapses++; lg(`The settlement at ${s.x},${s.y} has collapsed.`, 'council'); for (const a of sim.agents) record(sim, a, 'collapsed', { who: a.name, where: placeLabel(sim, s) }, { mood: 'setback', detail: detailOf(s) }) }
   }
-  cm.ledger.push({ day, demand, unmet }); cm.demand = demand; cm.unmet = unmet
-  const live = settlements(sim), win = cm.ledger.slice(-4), dm = win.reduce((n, d) => n + d.demand, 0), um = win.reduce((n, d) => n + d.unmet, 0)
+  cm.ledger.push({ day, need, short: lack })
+  const live = settlements(sim), win = cm.ledger.slice(-4), nn = win.reduce((n, d) => n + d.need, 0), ss = win.reduce((n, d) => n + d.short, 0)
   const sizes = new Map(); for (const c of cm.comp.values()) sizes.set(c, (sizes.get(c) || 0) + 1)
-  const parts = { unmet: S.length ? (dm ? um / dm : 0) : 1, isolation: live.length >= 2 ? 1 - Math.max(...sizes.values()) / live.length : 1, collapse: cm.settlements.length ? cm.collapses / cm.settlements.length : 0 }
-  cm.parts = parts; cm.loss = Math.round(100 * (0.5 * parts.unmet + 0.3 * parts.isolation + 0.2 * parts.collapse))
-  if (S.length) lg(`Day ${day}: demand ${demand}, unmet ${unmet}, materials ${cm.materials} — loss ${cm.loss}%`, 'day')
+  const parts = { unmet: S.length ? (nn ? ss / nn : 0) : 1, isolation: live.length >= 2 ? 1 - Math.max(...sizes.values()) / live.length : 1, collapse: cm.settlements.length ? cm.collapses / cm.settlements.length : 0, discord: 1 - (cm.words = harmony(sim)).h }
+  cm.parts = parts; cm.loss = Math.round(R.wUnmet * parts.unmet + R.wIsolation * parts.isolation + R.wCollapse * parts.collapse + R.wDiscord * parts.discord)
+  if (S.length && cm.seen) {                                          // the differential of the loss: a sign flip is a turning point, a big step is a swing
+    const sw = cm.loss - was, dir = Math.sign(sw), turn = dir && cm.dir && dir !== cm.dir
+    if (turn) for (const a of sim.agents) { const r = a.recent.at(-1); record(sim, a, dir > 0 ? 'turnUp' : 'turnDown', { from: was, to: cm.loss }, { swing: sw, mood: 'turn', tail: r ? say(sim, r.kind, r) : '', detail: r && detailOf(r.s) }) }
+    else if (Math.abs(sw) >= R.swing) for (const a of sim.agents) { const r = a.recent.at(-1); if (r) record(sim, a, r.kind, r, { swing: sw, mood: sw < 0 ? 'relief' : 'setback', tail: say(sim, sw < 0 ? 'relief' : 'setback', { from: was, to: cm.loss }), detail: detailOf(r.s) }) }
+    if (dir) cm.dir = dir
+  }
+  if (S.length) cm.seen = true
+  for (const a of sim.agents) a.recent = []
+  if (S.length) lg(`Day ${day}: pop ${S.reduce((n, s) => n + s.population, 0)}, short ${lack}/${need}, roads ${world.road.reduce((n, r) => n + r, 0)} — loss ${cm.loss}%`, 'day')
   if (!cm.verdict && day >= cm.horizon) {
     const ok = cm.loss <= cm.maxLoss && live.length >= 2
     cm.verdict = { ok, day, loss: cm.loss, parts }
     lg(`Verdict on day ${day}: ${ok ? 'the network is SUSTAINED' : 'the network FAILED'} — loss ${cm.loss}% (limit ${cm.maxLoss}%).`, 'council')
   }
-  assignJobs(sim, normalize(evaluate({ quads: [...cm.sh.quads, ...settlements(sim).flatMap(s => settlementQuads(sim, s, cm.comp))] })))
-}
-function assignJobs(sim, rep) {
-  if (sim.commons.idle) return                       // test switch: an unaided world
-  const cm = sim.commons, world = sim.world, W = world.W; cm.jobs = cm.jobs.filter(j => !j.done); let road = cm.jobs.some(j => j.type === 'road')
-  cm.status = []
+  // the Charter reads each settlement; every violation becomes work for whoever has a Living worldview
+  const rep = normalize(evaluate({ quads: [...cm.sh.quads, ...live.flatMap(s => settlementQuads(sim, s, cm.comp))] })); cm.status = []; cm.wants = []
   for (const v of rep.violations) {
     const s = world.byId.get(v.focusNode); if (!s || s.kind !== 'Settlement') continue
     cm.status.push({ id: s.id, text: v.message.replace(/ — .*$/, ''), path: short(v.path) })
-    if (short(v.path) === 'w:deficit' && !cm.jobs.some(j => j.type === 'tend' && j.settle === s.id)) {
-      const f = world.feats.filter(g => g.group === 'Natural' && cheb([s.x, s.y], [g.x, g.y]) <= RANGE).sort((p, q) => p.vitality - q.vitality || (p.id < q.id ? -1 : 1))[0]
-      if (f) cm.jobs.push({ id: 'j' + ++cm.jobN, type: 'tend', feat: f, settle: s.id, focus: f.id, label: `Tend ${short(f.id)} for the hungry settlement` })
-    } else if (short(v.path) === 'w:links' && !road) {
-      let best = null; const S = settlements(sim)
-      for (const a of S) { const { dist, prev } = dijkstra(world, world.terr, a.x, a.y); for (const b of S) { if (cm.comp.get(a.id) === cm.comp.get(b.id)) continue
-        const d = dist[b.y * W + b.x]; if (d < Infinity && (!best || d < best.d)) best = { d, a, b, prev } } }
-      if (best) { const at = new Set(S.map(x => x.y * W + x.x)), tiles = pathTo(best.prev, best.a.y * W + best.a.x, best.b.y * W + best.b.x).filter(i => !world.road[i] && !at.has(i))
-        if (tiles.length) { cm.jobs.push({ id: 'j' + ++cm.jobN, type: 'road', tiles, lo: 0, hi: tiles.length - 1, focus: best.b.id, label: `Build the road (${tiles.length} stones)` }); road = true } }
-    }
+    if (short(v.path) === 'w:deficit') for (const g of s.missing) cm.wants.push({ s, good: g })
   }
+}
+
+// a coined name is a new word: the explorers who named it know it, everyone else is taught at the assembly
+function coin(sim, iri, label, comment) {
+  const q = (p, o) => DF.quad(DF.namedNode(iri), DF.namedNode(p), o)
+  sim.lessons.push({ iri, quads: [q(TYPE, DF.namedNode(CLASS)), q(LABEL, DF.literal(label)), q(COMMENT, DF.literal(comment))] })
+}
+// connected pieces of the map: tiles where ok(i), joined by 4-neighbours where same(i, j)
+function pieces(world, ok, same) {
+  const { W, H, N } = world, seen = new Uint8Array(N), out = []
+  for (let s = 0; s < N; s++) {
+    if (seen[s] || !ok(s)) continue
+    const comp = [s]; seen[s] = 1
+    for (let h = 0; h < comp.length; h++) { const c = comp[h], x = c % W, y = (c / W) | 0
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (!seen[j] && ok(j) && same(c, j)) { seen[j] = 1; comp.push(j) } } }
+    out.push(comp)
+  }
+  return out
+}
+const inherit = (ids, comp) => { const c = {}; for (const i of comp) if (ids[i]) c[ids[i]] = (c[ids[i]] || 0) + 1; return +Object.entries(c).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 0 }
+const everyoneKnows = (sim, parts) => parts.filter(p => /^(North|South|East|West|Central)$/.test(p) || sim.agents.every(a => a.lex.has(w(p))))
+// a name is minted once, keeps its identity as the thing grows, and is a contract of everyone
+function mint(sim, lg, kind, parts, comment, icon) {
+  const slug = parts.join('-').toLowerCase(), n = [...sim.contracts.values()].filter(c => c.kind === kind && c.slug === slug).length + 1
+  const iri = w(`${kind}-${slug}${n > 1 ? '-' + n : ''}`), label = partsLabel(sim, parts, n)
+  sim.contracts.set(iri, { iri, kind, slug, parts, n, tick: sim.tick, day: sim.day, by: sim.agents.map(a => a.id) })
+  coin(sim, iri, label, comment(label)); lg(`${icon} ${label} — named (${kind})`, 'council')
+  for (const a of sim.agents) record(sim, a, kind + 'Named', { what: label })
+  return { iri, slug, parts, n }
+}
+function nameRoads(sim, lg) {                                         // a road is named by the ground it crosses, end to end
+  const { world } = sim, { W } = world, R = sim.rules, ids = sim.roadOf ||= new Int32Array(world.N); sim.roads ||= []
+  for (const comp of pieces(world, i => world.road[i], () => true)) {
+    if (comp.length < R.roadMin) continue
+    let id = inherit(ids, comp)
+    if (!id) {
+      const far = from => { const d = new Map([[from, null]]), q = [from]; for (let h = 0; h < q.length; h++) for (const j of [q[h] + 1, q[h] - 1, q[h] + W, q[h] - W]) if (comp.includes(j) && !d.has(j) && Math.abs((j % W) - (q[h] % W)) <= 1) { d.set(j, q[h]); q.push(j) } return { d, last: q.at(-1) } }
+      const u = far(comp[0]).last, { d, last: v } = far(u), run = []
+      for (let c = v; c !== null && c !== undefined; c = d.get(c)) { const t = TERRAINS[world.terr[c]].id; if (run.at(-1) !== t) run.push(t) }
+      const end = c => { const f = world.feats.filter(g => cheb([g.x, g.y], [c % W, (c / W) | 0]) <= 2).sort((p, q) => cheb([p.x, p.y], [c % W, (c / W) | 0]) - cheb([q.x, q.y], [c % W, (c / W) | 0]))[0]; return f ? [f.kind] : [] }
+      const layers = run.length > R.roadLayers ? Array.from({ length: R.roadLayers }, (_, k) => run[Math.round(k * (run.length - 1) / (R.roadLayers - 1))]) : run
+      const parts = everyoneKnows(sim, [...end(u), ...layers, ...end(v)]); if (!parts.length) continue
+      const m = mint(sim, lg, 'road', parts, l => `A road worn by walking, named by the ground it crosses: ${l}.`, '🛤️'); id = sim.roads.length + 1
+      sim.roads.push({ id, ...m })
+    }
+    for (const i of comp) ids[i] = id
+  }
+}
+function nameRegions(sim, lg) {                                       // a region is a contiguous piece of one terrain, named by where it lies from the camp
+  const { world } = sim, { W } = world, R = sim.rules, ids = sim.regionOf ||= new Int32Array(world.N), known = new Uint8Array(world.N); sim.regions ||= []
+  for (const a of sim.agents) for (let i = 0; i < world.N; i++) if (a.know[i] >= 0) known[i] = 1
+  const camp = [world.camp % W, (world.camp / W) | 0]
+  for (const comp of pieces(world, i => known[i], (a, b) => world.terr[a] === world.terr[b])) {
+    if (comp.length < R.regionMin) continue
+    let id = inherit(ids, comp), reg = sim.regions.find(r => r.id === id)
+    const cx = comp.reduce((n, i) => n + (i % W), 0) / comp.length, cy = comp.reduce((n, i) => n + ((i / W) | 0), 0) / comp.length, dx = cx - camp[0], dy = cy - camp[1]
+    if (!reg) {
+      const t = TERRAINS[world.terr[comp[0]]].id, c = [dy < -3 ? 'North' : dy > 3 ? 'South' : '', dx < -3 ? 'West' : dx > 3 ? 'East' : ''].filter(Boolean)
+      const parts = everyoneKnows(sim, [...(c.length ? c : ['Central']), t]); if (!parts.includes(t)) continue
+      id = sim.regions.length + 1; reg = { id, ...mint(sim, lg, 'region', parts, l => `A stretch of ${t.toLowerCase()} that the explorers treat as one place: ${l}.`, '🗺️') }; sim.regions.push(reg)
+    }
+    reg.cx = cx; reg.cy = cy; reg.size = comp.length; for (const i of comp) ids[i] = reg.id
+  }
+}
+
+// ───────── language: words are contracts between explorers; names are an overlay on stable concept IRIs ─────────
+// The world knows a concept by its IRI (w:Forest). An explorer knows its WORD only after a contract: two explorers
+// who have both seen the thing meet, and agree. Labels come from the Language node, so a rewrite relabels everything.
+const LABELS = Object.fromEntries([...TERRAINS, ...KINDS, ...Object.entries(GROUPS).map(([id, g]) => ({ id, ...g })), ...Object.entries(ROOTS).map(([id, g]) => ({ id, ...g }))].map(x => [x.id, x.label]))
+const labelOf = (sim, iri) => { const s = String(iri).slice(NS.length); return sim.wb.language[s] ?? LABELS[s] ?? s }
+const named = (sim, f) => { if (f.p !== LABEL || f.kinds?.length !== 1 || f.kinds[0] !== CLASS) return f; const o = sim.wb.language[f.s.slice(NS.length)]; return o ? { ...f, o: litO(o), k: f.s + '|' + f.p + '|' + o + '^', q: null } : f }
+const partsLabel = (sim, parts, n = 1) => parts.map(p => labelOf(sim, w(p))).join(' ') + (n > 1 ? ' ' + n : '')
+const placeLabel = (sim, f) => f.place ? partsLabel(sim, f.place.parts, f.place.n) : `${f.x},${f.y}`
+function sign(sim, c, agents) {
+  const k = sim.contracts.get(c) || sim.contracts.set(c, { iri: c, tick: sim.tick, day: sim.day, by: [] }).get(c)
+  for (const a of agents) { for (const f of a.held.get(c) || []) addFact(a, named(sim, f)); a.held.delete(c); a.lex.add(c); if (!k.by.includes(a.id)) k.by.push(a.id) }
+}
+function agree(sim, a, b) {                                         // joint attention: both have seen it, or one holds the word and the other has seen it
+  const done = []
+  for (const c of new Set([...a.held.keys(), ...b.held.keys()])) {
+    const ha = a.held.has(c) && !a.lex.has(c), hb = b.held.has(c) && !b.lex.has(c)
+    if ((ha && hb) || (ha && b.lex.has(c)) || (hb && a.lex.has(c))) { sign(sim, c, [a, b]); done.push(labelOf(sim, c)) }
+  }
+  if (done.length) for (const [x, y] of [[a, b], [b, a]]) record(sim, x, 'agreed', { who: x.name, other: y.name, words: done.slice(0, 6).join(', '), n: done.length })
+  return done
+}
+// a place is named by the layers around it: the terrain that surrounds it, then what feeds it
+function nameSettlement(sim, f, water, founders) {
+  const { W, H, terr } = sim.world, cnt = {}
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = f.x + dx, y = f.y + dy; if (x >= 0 && y >= 0 && x < W && y < H) { const t = TERRAINS[terr[y * W + x]].id; if (t !== 'Sea') cnt[t] = (cnt[t] || 0) + 1 } }
+  const parts = Object.entries(cnt).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1)).slice(0, sim.rules.settlementLayers).map(e => e[0]).concat(water.kind).filter(p => founders.every(a => a.lex.has(w(p))))
+  const slug = parts.length ? parts.join('-').toLowerCase() : 'place', same = sim.world.feats.filter(g => g.place?.slug === slug).length
+  f.place = { slug, parts, n: same + 1 }
+  const iri = w('place-' + slug + (same ? '-' + (same + 1) : '')), label = placeLabel(sim, f)
+  sim.contracts.set(iri, { iri, tick: sim.tick, day: sim.day, by: founders.map(a => a.id), kind: 'place', parts, n: same + 1 })
+  coin(sim, iri, label, `A settlement named by its surroundings: ${label}.`)
+}
+
+// ───────── the chronicle: every life is a chain of md-ld events, told from the same quads ─────────
+const say = (sim, k, v) => String(sim.wb.narration[k] ?? k).replace(/%(\w+)%/g, (_, n) => v[n] ?? '').replace(/%%/g, '%').replace(/[{}\[\]]/g, '')
+const detailOf = s => `[w] <${NS}>\n\n# Settlement at ${s.x},${s.y} {=w:${s.id.slice(NS.length)} .w:Settlement label}\n[${s.population}] {w:population ^^xsd:integer}\n` + GOODS.map(g => `[${s.store?.[g] ?? 0}] {w:${g} ^^xsd:integer}`).join('\n')
+function record(sim, a, kind, v, x = {}) {
+  const prev = a.story.at(-1), n = a.story.length
+  a.story.push({ id: `ev-${a.id}-${n}`, kind, day: sim.day, tick: sim.tick, text: say(sim, kind, v) + (x.tail ? ' ' + x.tail : ''), swing: x.swing || 0, mood: x.mood || 'plain', prev: prev?.id, detail: x.detail })
+  a.bio = null
+}
+// a dormant block, released: parse its text and let its quads (factor, good, days) act
+function releaseEpisodes(sim, lg) {
+  const day = sim.day; sim.effects = sim.effects.filter(e => e.until > day)
+  for (const ep of sim.wb.episodes) {
+    if (!(ep.every ? day >= ep.day && (day - ep.day) % ep.every === 0 : day === ep.day)) continue
+    const q = parse({ text: HEADER + '\n\n' + ep.text }).quads, g = p => q.find(x => x.predicate.value === w(p))?.object.value, comment = q.find(x => x.predicate.value === COMMENT)?.object.value || ''
+    sim.released.push({ id: ep.id, day, label: ep.label, quads: q.length })
+    const cls = q.find(x => x.predicate.value === TYPE && x.object.value === CLASS)?.subject.value   // a released block may define a word the whole world must learn
+    if (cls && !sim.lessons.some(l => l.iri === cls)) sim.lessons.push({ iri: cls, quads: q.filter(x => x.subject.value === cls && [TYPE, LABEL, COMMENT].includes(x.predicate.value)) })
+    sim.effects.push({ label: ep.label, good: g('good'), factor: +g('factor'), until: day + +g('days') })
+    lg(`${ep.label} released (day ${day}): ${comment}`, 'council')
+    for (const a of sim.agents) record(sim, a, 'episode', { what: `${ep.label} — ${comment}` })
+  }
+}
+// the assembly: whoever stands at the hub is taught the words the world has since coined
+const hubOf = sim => { const S = settlements(sim).sort((p, q) => q.population - p.population || (p.id < q.id ? -1 : 1)); return S[0] ? [S[0].x, S[0].y] : homes(sim)[0] }
+function assembly(sim, lg) {
+  const hub = hubOf(sim); let taught = 0
+  for (const a of sim.agents) {
+    if (cheb([a.x, a.y], hub) > 3) continue
+    const words = []
+    for (const l of sim.lessons) if (!a.lex.has(l.iri)) { for (const q of l.quads) { const v = q.object.value, nm = q.object.termType === 'NamedNode'
+      addFact(a, { s: q.subject.value, p: q.predicate.value, o: nm ? nodeO(v) : litO(v, q.object.datatype?.value), reach: 0, kinds: [CLASS], k: q.subject.value + '|' + q.predicate.value + '|' + (nm ? v : v + '^' + (q.object.datatype?.value || '')), q }) }
+      if (a.lex.has(l.iri)) words.push(l.quads.find(x => x.predicate.value === LABEL)?.object.value || short(l.iri)) }
+    if (words.length) { taught++; record(sim, a, 'worded', { who: a.name, other: 'the commons', words: words.join(', '), n: words.length }) }
+  }
+  if (taught) lg(`Assembly at ${hub.join(',')}: ${taught} explorer(s) learned a new word`, 'meet')
+}
+// the biography: one md-ld document, then parsed, validated and read back as records
+function biography(sim, a) {
+  if (a.bio) return a.bio
+  const e = s => String(s).replace(/[{}\[\]]/g, '')
+  let text = `[w] <${NS}>\n[prov] <http://www.w3.org/ns/prov#>\n\n# ${e(a.name)} — a life {=w:bio-${a.id} .w:Biography label}\n\n`
+  for (const ev of a.story) text += `## ${e(ev.text)} {=w:${ev.id} .w:Event label}\n[${ev.day}] {w:day ^^xsd:integer}\n[${ev.swing}] {w:swing ^^xsd:integer}\n[${ev.mood}] {w:mood}\n[${e(a.name)}] {+w:agent-${a.id} ?prov:wasAssociatedWith}\n`
+    + (ev.prev ? `[earlier] {+w:${ev.prev} ?prov:wasInformedBy}\n` : '') + (ev.detail ? `\n~~~~~~md {w:detail}\n${ev.detail}\n~~~~~~\n` : '') + '\n'
+  const q = parse({ text }).quads, rep = normalize(evaluate({ quads: [...sim.chronicle.quads, ...q] }))
+  const recs = rep.records[w('EventShape')] || {}
+  return a.bio = { text, quads: q.length, conforms: rep.conforms, violations: rep.violations.length, events: a.story.map(ev => ({ ...ev, rec: recs[w(ev.id)] || {} })) }
 }
 
 // ───────── the simulation ─────────
 function createSim({ workbench, seed = 7, W = 44, H = 30 }) {
-  const wb = loadWorkbench(workbench), world = makeWorld(seed, W, H)
-  const sim = { wb, world, tick: 0, day: 0, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
-  if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, materials: 6, jobs: [], jobN: 0, ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
-  for (const f of world.feats) if (f.group === 'Natural') f.stock = f.cap = 2 * f.vitality
+  const wb = loadWorkbench(workbench), world = makeWorld(seed, W, H, wb.bands)
+  for (const k of Object.keys(GOOD)) delete GOOD[k]; Object.assign(GOOD, wb.goods)
+  const sim = { wb, world, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], contracts: new Map(), chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
+  if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, wants: [], ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
+  for (const f of world.feats) if (GOOD[f.kind]) f.stock = f.cap = 3 * f.richness
   // start beside camp: first N land tiles by spiral order
   const spawn = []; for (let r = 0; r < 6 && spawn.length < wb.agents.length; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
@@ -1022,6 +1338,8 @@ function createSim({ workbench, seed = 7, W = 44, H = 30 }) {
     if (world.terr[y * W + x] !== TID.Sea && spawn.length < wb.agents.length) spawn.push([x, y])
   }
   wb.agents.forEach((d, i) => { const a = newAgent(sim, d, i); [a.x, a.y] = spawn[i] || [world.camp % W, (world.camp / W) | 0]; sim.agents.push(a) })
+  sim.chronicle = compileWorldview(HEADER + '\n\n' + wb.chronicle)
+  for (const a of sim.agents) record(sim, a, 'began', { who: a.name })
   return sim
 }
 const log = (sim) => (text, kind = 'info') => { sim.events.push({ tick: sim.tick, text, kind }); if (sim.events.length > 400) sim.events.shift() }
@@ -1033,9 +1351,11 @@ function step(sim) {
     for (const b of sim.agents) {
       if (b.order <= a.order) continue
       const key = a.id + '|' + b.id
-      const hub = sim.world.feats.some(f => f.kind === 'Settlement' && cheb([a.x, a.y], [f.x, f.y]) <= 3 && cheb([b.x, b.y], [f.x, f.y]) <= 3)   // a settlement is a market
+      const hub = homes(sim).some(h => cheb([a.x, a.y], h) <= 3 && cheb([b.x, b.y], h) <= 3)   // the camp and every settlement are meeting places
       if ((hub || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 2) && sim.tick - (sim.lastEx?.[key] ?? -99) >= 10) {
         (sim.lastEx ||= {})[key] = sim.tick; const r = exchange(sim, a, b)
+        if (r.toA + r.toB && !a.met.has(b.id)) { a.met.add(b.id); record(sim, a, 'met', { who: a.name, other: b.name }); record(sim, b, 'met', { who: b.name, other: a.name }) }
+        for (const [who, other, words] of [[a, b, r.wordsA], [b, a, r.wordsB]]) if (words.length) record(sim, who, 'worded', { who: who.name, other: other.name, words: words.slice(0, 5).join(', '), n: words.length })
         if (r.toA + r.toB) { lg(`${a.name} ⇄ ${b.name} exchanged memories (+${r.toA} / +${r.toB} facts)`, 'meet'); sim.exchanges.push({ tick: sim.tick, a: a.id, b: b.id }) }
       }
     }
@@ -1044,11 +1364,12 @@ function step(sim) {
     const before = a.task?.key
     const t = decide(sim, a, lg)
     if (t && t.key !== before && !t.explore) lg(`${a.name} takes up: ${t.message.replace(/ — .*$/, '')} (${short(t.focus)})`, 'task')
-    if (a.next !== undefined && a.next !== a.y * sim.world.W + a.x) { a.x = a.next % sim.world.W; a.y = (a.next / sim.world.W) | 0 }
+    if (a.next !== undefined && a.next !== a.y * sim.world.W + a.x) { a.x = a.next % sim.world.W; a.y = (a.next / sim.world.W) | 0; wear(sim, a.next) }
     act(sim, a, lg); bodyTick(sim, a)
   }
   const cm = sim.commons
   if (cm && sim.tick % DAY === 0) dawn(sim, lg)
+  if (cm && sim.tick % DAY === sim.rules.assemblyAt + 2) assembly(sim, lg)
   if (cm) {
     if (sim.tick % 5 === 0) councilTick(sim, lg)
     if (cm.proposal) { const here = sim.agents.filter(a => cheb([a.x, a.y], cm.proposal.at) <= 2); if (here.length >= cm.quorum) found(sim, here, lg) }
@@ -1132,7 +1453,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       <div id="agents" class="agents"></div>
     </section>
     <section class="right">
-      <nav id="tabs"><button data-t="mind" class="on">Mind</button><button data-t="worldview">Worldview</button><button data-t="commons">Commons</button><button data-t="atlas">Atlas</button><button data-t="workbench">Workbench</button><button data-t="log">Log</button><button data-t="about">About</button></nav>
+      <nav id="tabs"><button data-t="mind" class="on">Mind</button><button data-t="worldview">Worldview</button><button data-t="commons">Commons</button><button data-t="atlas">Atlas</button><button data-t="story">Story</button><button data-t="workbench">Workbench</button><button data-t="log">Log</button><button data-t="about">About</button></nav>
       <div class="tab" id="t-mind"></div>
       <div class="tab" id="t-worldview" hidden>
         <div class="bar"><span id="wvStatus"></span><span class="sp"></span>
@@ -1158,6 +1479,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
         <mdld-editor id="wbEd" height="62svh"></mdld-editor>
         <p class="hint">workbench.md: the intention, the shell shapes and the dormant ladder of stage modules. Changing a gate or a stage here changes every future explorer.</p>
       </div>
+      <div class="tab" id="t-story" hidden><div class="bar"><span id="stStat"></span><span class="sp"></span><button id="stTxt">Show md-ld</button></div><div id="stBody"></div><pre id="stPre" hidden></pre></div>
       <div class="tab" id="t-log" hidden><div id="log"></div></div>
       <div class="tab" id="t-about" hidden>${aboutHTML()}</div>
     </section>
@@ -1203,7 +1525,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       ctx.fillStyle = `rgba(0,0,0,${shade(i)})`; ctx.fillRect(x * TS, y * TS, TS, TS)
       ctx.globalAlpha = 1
     }
-    for (let i = 0; i < N; i++) if (sim.world.road[i] && known[i]) { ctx.fillStyle = '#d8c79a'; ctx.fillRect((i % W) * TS + TS * 0.3, ((i / W) | 0) * TS + TS * 0.3, TS * 0.4, TS * 0.4) }
+    for (let i = 0; i < N; i++) if (sim.world.road[i] && known[i]) { ctx.fillStyle = `rgba(226,205,150,${Math.min(0.9, 0.3 + sim.world.wear[i] / 30)})`; ctx.fillRect((i % W) * TS + TS * 0.2, ((i / W) | 0) * TS + TS * 0.2, TS * 0.6, TS * 0.6) }
     // open obligations per feature, across all minds
     const open = new Map(), seenF = new Map()
     for (const g of sim.agents) {
@@ -1227,6 +1549,8 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     for (const t of sim.commons?.settlements || []) if (seenF.has(t.id)) { ctx.strokeStyle = 'rgba(255,224,130,.35)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(t.at[0] * TS + TS / 2, t.at[1] * TS + TS / 2, 3.5 * TS, 0, 7); ctx.stroke(); ctx.setLineDash([]) }
     const pr = sim.commons?.proposal
     if (pr) { ctx.strokeStyle = `rgba(255,224,130,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pr.at[0] * TS + TS / 2, pr.at[1] * TS + TS / 2, TS * (1.2 + 0.3 * pulse), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe082'; ctx.font = '600 11px system-ui,sans-serif'; ctx.fillText('founding?', pr.at[0] * TS + TS / 2, pr.at[1] * TS - 6) }
+    ctx.font = `600 ${Math.round(TS * 0.42)}px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.42)'
+    for (const r of sim.regions || []) ctx.fillText(partsLabel(sim, r.parts, r.n).toUpperCase(), (r.cx + 0.5) * TS, (r.cy + 0.5) * TS)
     // night falls over the whole land; settlements and the camp keep a light on
     const ph = sim.tick % DAY, dark = isNight(sim.tick) ? Math.min(1, (ph - NIGHT_AT + 1) / 4) : ph < 3 ? 1 - ph / 3 : 0
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${0.55 * dark})`; ctx.fillRect(0, 0, W * TS, H * TS)
@@ -1257,6 +1581,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       ctx.fillStyle = g.color; ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.36, 0, 7); ctx.fill(); ctx.stroke()
       ctx.fillStyle = '#0a0e16'; ctx.font = `700 ${Math.round(TS * 0.46)}px system-ui,sans-serif`; ctx.fillText(g.name[0], cx, cy + 1)
       if (g.doing) { ctx.font = `${Math.round(TS * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(g.doing, cx + TS * 0.45, cy - TS * 0.5) }
+      if (g.carry) { ctx.font = `${Math.round(TS * 0.4)}px "Noto Color Emoji","Apple Color Emoji",sans-serif`; ctx.fillText(ICON[g.carry.good], cx - TS * 0.45, cy + TS * 0.55) }
       if (g.body.exposed) { ctx.strokeStyle = '#e0555a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.5, 0, 7); ctx.stroke() }
     }
     if (S.hover) { const [hx, hy] = S.hover; ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.strokeRect(hx * TS + .5, hy * TS + .5, TS - 1, TS - 1); ctx.globalAlpha = 1 }
@@ -1277,8 +1602,8 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   function renderChips() {
     const s = stats(S.sim), shell = S.sim.wb.shellViolations.length
     $('#chips').innerHTML = [
-      ['day', `${Math.floor(s.tick / DAY)} ${isNight(s.tick) ? '🌙' : '☀️'}`], ['tick', s.tick], ['settlements', s.settlements, s.settlements ? 'green' : ''], ['mapped', (s.mapped * 100).toFixed(0) + '%'], ['words', s.classes], ['places', `${s.features}/${s.totalFeatures}`],
-      ['loss', S.sim.commons?.settlements.length ? S.sim.commons.loss + '%' : '—', S.sim.commons?.verdict ? (S.sim.commons.verdict.ok ? 'green' : 'red') : ''], ['open tasks', s.open, s.open ? 'amber' : 'green'], ['shell', shell ? shell + ' ✗' : '✓', shell ? 'red' : '']].map(([k, v, c]) => `<span class="chip ${c || ''}"><i>${k}</i>${v}</span>`).join('')
+      ...S.sim.effects.map(e => [e.label.toLowerCase(), `until ${e.until}`, e.factor < 1 ? 'red' : 'green']), ['day', `${Math.floor(s.tick / DAY)} ${isNight(s.tick) ? '🌙' : '☀️'}`], ['tick', s.tick], ['settlements', s.settlements, s.settlements ? 'green' : ''], ['mapped', (s.mapped * 100).toFixed(0) + '%'], ['words agreed', S.sim.contracts.size], ['places', `${s.features}/${s.totalFeatures}`],
+      ['shared words', (h => h.shared + '/' + h.needed)(harmony(S.sim)), harmony(S.sim).h < 1 ? 'amber' : 'green'], ['loss', S.sim.commons?.settlements.length ? S.sim.commons.loss + '%' : '—', S.sim.commons?.verdict ? (S.sim.commons.verdict.ok ? 'green' : 'red') : ''], ['open tasks', s.open, s.open ? 'amber' : 'green'], ['shell', shell ? shell + ' ✗' : '✓', shell ? 'red' : '']].map(([k, v, c]) => `<span class="chip ${c || ''}"><i>${k}</i>${v}</span>`).join('')
   }
   function renderAgents() {
     $('#agents').innerHTML = S.sim.agents.map((a, i) => {
@@ -1322,10 +1647,18 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     <h4>Settlements <em>${cm.settlements.length}/${cm.max} · spacing ${cm.spacing}</em></h4>
     <ul class="tasks">${cm.settlements.map(t => `<li><i>t${t.tick}</i>🏘️ ${t.at.join(',')} beside <code>${esc(short(t.water))}</code> — founded by ${esc(t.founders.join(', '))}</li>`).join('') || '<li class="hint">none yet</li>'}</ul>
     ${cm.settlements.length ? `<h4>Network <em>day ${S.sim.day} · loss ${cm.loss}% (limit ${cm.maxLoss}%)</em></h4>
-    <p class="now">🧱 materials <b>${cm.materials}</b> · unmet need <b>${cm.parts ? (cm.parts.unmet * 100).toFixed(0) : 0}%</b> · isolation <b>${cm.parts ? (cm.parts.isolation * 100).toFixed(0) : 0}%</b> · collapses <b>${cm.collapses}</b></p>
-    <ul class="tasks">${S.sim.world.feats.filter(f => f.kind === 'Settlement').map(f => `<li>🏘️ ${f.x},${f.y} · pop ${f.population}${f.dead ? ' ☠️' : ''} · deficit ${f.deficit || 0}</li>`).join('')}${cm.jobs.map(j => `<li>${j.type === 'road' ? '🧱' : '🌱'} ${esc(j.label)}${j.tiles ? ` — ${j.tiles.length - (j.hi - j.lo + 1)}/${j.tiles.length}` : ''}</li>`).join('')}${cm.status.map(x => `<li class="bad">⚠ ${esc(x.text)}</li>`).join('')}</ul>` : ''}
+    <p class="now">unmet need <b>${cm.parts ? (cm.parts.unmet * 100).toFixed(0) : 0}%</b> · isolation <b>${cm.parts ? (cm.parts.isolation * 100).toFixed(0) : 0}%</b> · collapses <b>${cm.collapses}</b> · road tiles <b>${S.sim.world.road.reduce((n, r) => n + r, 0)}</b></p>
+    <ul class="tasks">${S.sim.world.feats.filter(f => f.kind === 'Settlement').map(f => `<li>🏘️ ${esc(placeLabel(S.sim, f))} · pop ${f.population}${f.dead ? ' ☠️' : ''} · ${GOODS.map(g => ICON[g] + (f.store?.[g] ?? 0)).join(' ')}</li>`).join('')}${cm.wants.map(x => `<li>📦 wanted: ${ICON[x.good]} ${x.good} at ${x.s.x},${x.s.y}</li>`).join('')}${cm.status.map(x => `<li class="bad">⚠ ${esc(x.text)}</li>`).join('')}</ul>` : ''}
+    ${S.sim.contracts.size ? `<h4>Lexicon <em>${S.sim.contracts.size} agreed</em></h4><ul class="tasks">${[...S.sim.contracts.values()].slice(-12).reverse().map(c => `<li><i>day ${c.day}</i><b>${{ place: '🏘️ ', road: '🛤️ ', region: '🗺️ ' }[c.kind] || ''}${esc(c.parts ? partsLabel(S.sim, c.parts, c.n) : labelOf(S.sim, c.iri))}</b> <code>${esc(short(c.iri))}</code> — ${c.by.map(id => S.sim.agents.find(a => a.id === id)?.name).join(', ')}</li>`).join('')}</ul>` : ''}
+    ${S.sim.released.length ? `<h4>Dormant blocks released <em>${S.sim.released.length}</em></h4><ul class="tasks">${S.sim.released.slice(-6).reverse().map(r => `<li><i>day ${r.day}</i>${esc(r.label)} — ${r.quads} quads parsed from literal text</li>`).join('')}</ul>` : ''}
     <h4>Candidate sites <em>${rows.length} joined from everyone's memory</em></h4>
     <table class="tbl"><tr><th>site</th><th>verdict</th><th>why</th></tr>${rows.slice(0, 18).map(x => `<tr><td><code>${esc(short(x.water.id).replace('w:f-', ''))}</code></td><td class="${x.status === 'viable' ? 'ok' : x.status === 'unfit' ? 'bad' : 'amber'}">${x.status}</td><td>${esc(x.reasons.join('; ') || 'every viewpoint satisfied')}</td></tr>`).join('')}</table>`
+  }
+  function renderStory() {                                              // a life, read back from its own md-ld
+    const a = selAgent(), b = biography(S.sim, a)
+    $('#stStat').innerHTML = `<b style="color:${a.color}">${esc(a.name)}</b> · ${b.events.length} events · ${b.quads} quads · ${b.conforms ? '<b class="ok">✓ chronicle valid</b>' : `<b class="bad">✗ ${b.violations} violations</b>`}`
+    $('#stBody').innerHTML = b.events.slice().reverse().map(e => `<div class="ev story ${e.mood}"><i>day ${e.rec.day ?? e.day}</i>${e.mood === 'relief' ? '▲' : e.mood === 'setback' ? '▼' : e.mood === 'turn' ? '↻' : '·'} ${esc(e.text)}${e.swing ? ` <small>(${e.swing > 0 ? '+' : ''}${e.swing})</small>` : ''}${e.detail ? `<details><summary>dormant detail</summary><pre>${esc(e.detail)}</pre></details>` : ''}</div>`).join('')
+    $('#stPre').textContent = b.text
   }
   function renderLog() {
     $('#log').innerHTML = S.sim.events.slice(-120).reverse().map(e => `<div class="ev ${e.kind}"><i>${e.tick}</i>${esc(e.text)}</div>`).join('')
@@ -1351,6 +1684,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     else if (S.tab === 'commons') { $('#cmInfo').innerHTML = commonsHTML(); const cm = S.sim.commons; if (cm) $('#cmStatus').innerHTML = cm.error ? `<b class="bad">✗ ${esc(cm.error)}</b>` : `<b class="ok">✓ Charter</b> · ${cm.sh.quads.length} quads` }
     else if (S.tab === 'atlas') renderAtlas()
     else if (S.tab === 'log') renderLog()
+    else if (S.tab === 'story') renderStory()
   }
 
   // ───────── controls ─────────
@@ -1359,6 +1693,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   const setPlay = on => { S.playing = on; $('#play').textContent = on ? '⏸ Pause' : '▶ Run' }
   $('#play').onclick = () => setPlay(!S.playing)
   $('#step').onclick = () => { setPlay(false); step(S.sim); S.panelDirty = true }
+  $('#stTxt').onclick = () => { const p = $('#stPre'); p.hidden = !p.hidden; $('#stBody').hidden = !p.hidden; $('#stTxt').textContent = p.hidden ? 'Show md-ld' : 'Show timeline' }
   $('#speed').onchange = e => S.speed = +e.target.value
   $('#newworld').onclick = () => { setPlay(false); restart(S.wbText, +$('#seed').value || 1); setTab(S.tab) }
   $('#vAtlas').onclick = () => { S.view = 'atlas'; $('#vAtlas').classList.add('on'); $('#vMind').classList.remove('on') }

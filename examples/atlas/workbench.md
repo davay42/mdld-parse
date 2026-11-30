@@ -20,11 +20,12 @@ This document is the whole design. Four explorers walk a world they cannot see. 
 | 3 — Trails | every Feature knows ≥ 1 trail; atlas holds ≥ 20 places | *relations*: which places connect, revealing places never yet seen | the human's turn |
 
 | 4 — Living | thirst and hunger within tolerance; never exposed at night | *a body*: needs that deplete the shared land | the daily rhythm |
+| Chronicle | every event well-formed: day, agent, swing, mood | *a life*, told in md-ld | the biography tab |
 | Commons | the Charter: each viewpoint's standard for a shared place | *joins* — facts no one explorer can hold at once | a settlement: the world changes, and asks for new words |
 
 **Beside the ladder runs the Commons.** It is a mind of its own, reading the union of everyone's memory through the Charter below. A *Site* is a living place with an ore and a relic nearby; the Charter says what each role needs before it will settle there. A site that lacks a measurement sends a *request* to whoever owns the word for it; a site that fails a standard is *unfit*; a site that satisfies everyone is *viable*, and the explorers gather to found it. A founding is a **shared consequence**: a Settlement appears in the world, so the ontology grows (new words to define) and explorers who share its market exchange memories.
 
-**The Goal.** The Charter's second half asks for a *network*: every settlement fed (no deficit) and joined by road. The explorers spend materials from nearby ore to build roads and tend springs, and their own drinking draws on the same springs. After a fixed number of days the whole run is judged by one **loss function** — unmet demand, isolation and collapses — and the seed is declared sustained or failed.
+**The Goal.** The Charter's second half asks for a *network*: every settlement fed (no deficit) and joined by road. Settlements need water and food every day and a little ore and lore; they draw what lies near and the explorers carry the rest from wherever it is spare. Fed settlements grow, hungry ones shrink, and trails worn by carriers turn into roads. After a fixed number of days the whole run is judged by one **loss function** — unmet demand, isolation and collapses — and the seed is declared sustained or failed.
 
 **After stage 3 the shapes are yours.** Write a new shape in any worldview — say, every tile needs an `elevation`, or every Ruin must be near a Spring — and watch the explorer turn toward the work. A shape the world cannot answer shows up as a *blocked* task: the signal to tighten or loosen the shape, never to bypass the gate.
 
@@ -321,7 +322,7 @@ Every [Site] {+w:Site ?sh:targetClass} needs an **ore** {+#siO ?sh:property sh:n
 [trails] {+w:trails ?sh:path}
 
 ## Provisions {=w:ProvisionShape .sh:NodeShape label}
-The second half of the Charter is the **goal**: a network of settlements that feeds itself from the land. Every [Settlement] {+w:Settlement ?sh:targetClass} must report no **deficit** {+#prD ?sh:property sh:name} — yesterday's unmet need — and must be joined to the network by at least one road: **links** {+#prL ?sh:property sh:name}. A deficit sends explorers to *tend* a spring; a missing road sends them to *build* one, from the commons' shared materials.
+The second half of the Charter is the **goal**: a network of settlements that feeds itself from the land. Every [Settlement] {+w:Settlement ?sh:targetClass} must report no **deficit** {+#prD ?sh:property sh:name} — yesterday's unmet need — and must be joined to the network by at least one road: **links** {+#prL ?sh:property sh:name}. A deficit is the number of goods the settlement lacks today (water, food, ore, lore): each one sends an explorer to *carry* it from wherever it is spare. A missing road is only a verdict — nobody builds roads; they appear where people keep walking.
 [A settlement went hungry — {$focusNode}] {=#prD .sh:PropertyShape sh:message}
 [1] {sh:minCount ^^xsd:integer}
 [0] {sh:maxInclusive ^^xsd:integer}
@@ -332,6 +333,153 @@ The second half of the Charter is the **goal**: a network of settlements that fe
 [1] {sh:minInclusive ^^xsd:integer}
 [xsd:integer] {+xsd:integer ?sh:datatype}
 [links] {+w:links ?sh:path}
+~~~~~~
+
+---
+
+## The Rules {=w:rules .w:Rules label}
+The numbers the world runs on are data, not code. Each is a literal on this node: change one and press *Apply* to restart. The `w…` weights are the loss function itself — unmet need, isolation, collapse, and **discord** (words that not every explorer shares). Naming is data too: how many layers of surroundings a place name uses, how long a road must be to deserve one, how big a stretch of terrain must be to become a region. The assembly is the hour each day when everyone walks to the same place to compare words.
+[30] {w:foodPerPop ^^xsd:integer}
+[80] {w:orePerPop ^^xsd:integer}
+[8] {w:growthPct ^^xsd:integer}
+[10] {w:shrinkPct ^^xsd:integer}
+[6] {w:load ^^xsd:integer}
+[4] {w:range ^^xsd:integer}
+[8] {w:roadAt ^^xsd:integer}
+[85] {w:fadePct ^^xsd:integer}
+[3] {w:roadKeep ^^xsd:integer}
+[3] {w:swing ^^xsd:integer}
+[2] {w:settlementLayers ^^xsd:integer}
+[4] {w:roadLayers ^^xsd:integer}
+[4] {w:roadMin ^^xsd:integer}
+[14] {w:regionMin ^^xsd:integer}
+[14] {w:assemblyAt ^^xsd:integer}
+[5] {w:assemblyFor ^^xsd:integer}
+[40] {w:wUnmet ^^xsd:integer}
+[25] {w:wIsolation ^^xsd:integer}
+[15] {w:wCollapse ^^xsd:integer}
+[20] {w:wDiscord ^^xsd:integer}
+
+## Elevation {=w:elevation .w:Bands label}
+Elevation is a gradient until someone names its steps. Each literal is the highest elevation a band covers; the explorers must agree on each band's word like any other, and a new band is a new word.
+[3] {w:Lowland ^^xsd:integer}
+[6] {w:Upland ^^xsd:integer}
+[9] {w:Highland ^^xsd:integer}
+
+## Goods {=w:goods .w:Goods label}
+Which kind of place gives which good. Add a line and a new kind of place joins the economy.
+[water] {w:Spring}
+[food] {w:Grove}
+[food] {w:Herd}
+[ore] {w:Ore}
+[ore] {w:Cave}
+[lore] {w:Ruin}
+[lore] {w:Shrine}
+[lore] {w:Wreck}
+
+## Language {=w:language .w:Language label}
+Names are an overlay. Every concept has a stable IRI (`w:Forest`); an explorer learns its *word* only when two explorers who have both seen the thing meet and agree. The label they agree on is read from here — rewrite a line (say `[Wald] {w:Forest}`) and every later agreement, place name and biography speaks that language. Places are named by their surroundings: the terrain around, then what feeds them, such as *Forest Sand Spring*, using only words all founders share.
+[Sea] {w:Sea}
+[Sand] {w:Sand}
+[Plains] {w:Plains}
+[Forest] {w:Forest}
+[Hills] {w:Hills}
+[Mountain] {w:Mountain}
+[Dunes] {w:Dunes}
+[Spring] {w:Spring}
+[Grove] {w:Grove}
+[Herd] {w:Herd}
+[Ore] {w:Ore}
+[Cave] {w:Cave}
+[Ruin] {w:Ruin}
+[Shrine] {w:Shrine}
+[Wreck] {w:Wreck}
+[Settlement] {w:Settlement}
+[Lowland] {w:Lowland}
+[Upland] {w:Upland}
+[Highland] {w:Highland}
+[North] {w:North}
+[South] {w:South}
+[East] {w:East}
+[West] {w:West}
+[Central] {w:Central}
+
+## Narration {=w:narration .w:Narration label}
+How events are told. Each line is a template: `%name%` is filled from the event. A rewrite here rewrites every biography.
+[%who% set out from the camp.] {w:began}
+[%who% learned a new way of seeing: %what%.] {w:learned}
+[%who% carried %n% %good% to the settlement at %where%.] {w:carried}
+[%who% helped found the settlement at %where% beside %water%.] {w:founded}
+[%who% and %other% compared maps for the first time.] {w:met}
+[%who% and %other% pointed at the same things and agreed on %n% word(s): %words%.] {w:agreed}
+[%who% learned %n% new word(s) from %other%: %words%.] {w:worded}
+[The tide turned against them: the loss, which had been falling, began to rise (%from%%% to %to%%%).] {w:turnUp}
+[The tide turned: the loss, which had been rising, began to fall (%from%%% to %to%%%).] {w:turnDown}
+[%what%] {w:episode}
+[The settlement at %where% collapsed while %who% looked on.] {w:collapsed}
+[A road took shape under many feet and was named %what%.] {w:roadNamed}
+[The explorers agreed where a stretch of land begins and ends, and called it %what%.] {w:regionNamed}
+[Things got better: the loss fell from %from%%% to %to%%%.] {w:relief}
+[Things got worse: the loss rose from %from%%% to %to%%%.] {w:setback}
+
+## Episodes {=w:episodes .w:Episodes label}
+Dormant blocks: each stays literal text until its day arrives, then it is parsed and *released* into the world — the quads it contains (`factor`, `good`, `days`) are the whole effect. Each block also **defines a new word** (an `rdfs:Class` with a label and a comment) that explorers learn only by standing at the daily assembly; every word they do not all share is *discord*, and discord is loss. Add a block and the weather — and the vocabulary — changes.
+
+## Drought {=w:ep-drought .w:Episode label}
+[8] {w:day ^^xsd:integer}
+[16] {w:every ^^xsd:integer}
+~~~~~~md {=w:ep-drought w:payload}
+# Drought {=w:drought .rdfs:Class label}
+[A dry spell: the springs sink for a few days.] {comment}
+[0.2] {w:factor ^^xsd:decimal}
+[water] {w:good}
+[4] {w:days ^^xsd:integer}
+~~~~~~
+
+## Bloom {=w:ep-bloom .w:Episode label}
+[5] {w:day ^^xsd:integer}
+[11] {w:every ^^xsd:integer}
+~~~~~~md {=w:ep-bloom w:payload}
+# Bloom {=w:bloom .rdfs:Class label}
+[A bloom: fruit and herds come in plenty.] {comment}
+[2.5] {w:factor ^^xsd:decimal}
+[food] {w:good}
+[3] {w:days ^^xsd:integer}
+~~~~~~
+
+## Landslide {=w:ep-slide .w:Episode label}
+[17] {w:day ^^xsd:integer}
+[20] {w:every ^^xsd:integer}
+~~~~~~md {=w:ep-slide w:payload}
+# Landslide {=w:slide .rdfs:Class label}
+[A landslide buries the diggings: ore comes slowly.] {comment}
+[0.1] {w:factor ^^xsd:decimal}
+[ore] {w:good}
+[5] {w:days ^^xsd:integer}
+~~~~~~
+
+## The Chronicle {=w:chronicle .w:Chronicle label}
+Every explorer's life is told as md-ld: events chained with `prov:wasInformedBy`, each carrying the swing it caused in the shared loss. This shape judges the telling — and the records it extracts are the timeline you read.
+
+~~~~~~md {=w:chronicle w:payload}
+[prov] <http://www.w3.org/ns/prov#>
+
+## Events {=w:EventShape .sh:NodeShape label}
+Every [Event] {+w:Event ?sh:targetClass} must say on which **day** {+#evD ?sh:property sh:name} it happened, who it happened to (**agent** {+#evA ?sh:property sh:name}), what it did to the loss (**swing** {+#evS ?sh:property sh:name}), and how it felt (**mood** {+#evM ?sh:property sh:name}).
+[An event needs a day — {$focusNode}] {=#evD .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[day] {+w:day ?sh:path}
+[An event needs someone it happened to — {$focusNode}] {=#evA .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[agent] {+prov:wasAssociatedWith ?sh:path}
+[An event needs a swing — {$focusNode}] {=#evS .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[swing] {+w:swing ?sh:path}
+[An event needs a mood — {$focusNode}] {=#evM .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[mood] {+w:mood ?sh:path}
 ~~~~~~
 
 ---
