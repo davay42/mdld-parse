@@ -903,7 +903,7 @@ import {
 } from 'mdld-parse';
 ```
 
-## 🧬 Epistemology — the nine closures
+## 🧬 Epistemology — the ten closures
 
 Every claim in this library is the output of an executed invariant, not a
 promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof.
@@ -919,6 +919,7 @@ promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof
 | VII | **Merge** | assertion ∩ retraction = ∅, order-independent | `merge()` polarity replay |
 | VIII | **Gestalt** | human sees global topology SHACL can't | `<quad-graph>` (browser-only) |
 | IX | **Workbench** | admitted facts render as tables; violations curate shapes | `evaluate()` + `recordTable()` |
+| X | **Compression** | rewrite preserves graph ∧ survives critical read ∧ fewer lines | `generate(parse(n))` + `countLOC` |
 
 Two rules follow: **conservation** (nothing lost — loops I, II) and **admission**
 (nothing false passes — loops III–V). VI–IX close the loop to the human:

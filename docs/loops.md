@@ -64,7 +64,8 @@ generate(quads) ≡ generate(parse(oracle)) ≡ generate(parse(narrative))
 
 ```js
 import { parse, generate } from 'mdld-parse'
-const text = `# Alice {=ex:alice .prov:Person label}
+const text = `[ex] <http://example.org/>
+# Alice {=ex:alice .prov:Person label}
 [Alice] {ex:name} knows [Bob] {+ex:bob ?ex:knows}`
 const once = generate(parse({ text }).quads).text   // canonical form
 const twice = generate(parse({ text: once }).quads).text
@@ -288,12 +289,41 @@ SHACL evaluator/projection, record renderer, live editor, and graph cortex —
 about 60 kB gzip — enough to carry text → quads → tables → violations → shapes
 → text vortices → knowledge without leaving the document.
 
+## Loop X — The compression
+
+Canonical MD-LD is machine-optimal, not human-optimal: carrier-dense,
+structurally regular, verbose between the brackets. Agents exist to close
+the gap — rewriting the oracle into narrative that says the same thing in
+fewer words:
+
+```
+generate(parse(oracle)) ≡ generate(parse(rewrite))   // nothing lost   (Loop I)
+∧ criticalAgenticRead(parse(rewrite).md)             // still true     (reader)
+∧ countLOC(rewrite) < countLOC(oracle)               // actually less (metric)
+```
+
+Three conjuncts, three different failure modes. Drop a carrier and the
+first fails — Loop I is the safety gate. Write prose that reads as noise,
+or worse, as a lie, and the second fails — the independent reader is the
+semantic gate. Produce "compression" that is not smaller, and the third
+fails — `countLOC` is the honest metric, because an agent that cannot
+shrink the text has not understood it.
+
+The division of labor is the same as Loop VIII's: **carriers carry the
+graph, readers carry the judgment, `countLOC` carries the score.** An
+agent compresses until the read degrades or the count stops falling —
+each iteration is a smaller document asserting the same quads. Canonical
+text is the oracle; narrative is the compression; quads are the truth.
+The rewrite loop is how "meaningful" becomes measurable: not by vibes,
+but by a graph equality, a critical read, and a line count.
+
 ## The composition
 
 ```
 agent builds quads in JS
   → generate()            syntax guaranteed        (Loop I)
   → rewrite prose         narrative freedom
+  → compress              same graph, fewer lines (Loop X)
   → parse() → generate()  graph preservation       (Loop I)
   → evaluate()            meaning admitted         (Loop III)
   → extract()             only validated facts     (Loop III)
