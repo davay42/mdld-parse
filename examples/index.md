@@ -140,6 +140,9 @@ Full research workflow demonstration with activities, PROV-O integration, and SH
 
 Comprehensive example showing complex relationships, nested structures, and various MD-LD features in real use.
 
+### [Knowledge Graph Server](./server/)
+A complete application built on MD-LD: `mdld-server.js` is a git-backed RDF knowledge-graph server in one file — content directory as database, `parse()`/`generate()` as the only contract, browsable UI, multi-writer submission form, and admin review queue. Zero dependencies beyond `mdld-parse`. Includes `server-tests.js`, a black-box suite that boots real servers against throwaway repos. See [`server/index.md`](./server/index.md).
+
 ---
 
 ## 🎯 Key Features Demonstrated Across Examples

@@ -13,8 +13,7 @@
 // the write path, and the admin UI — one contract (mdld-parse's quads) all
 // the way down.
 //
-// See mdld-server.md for the architecture writeup, env vars, and deploy
-// notes. https://mdld.js.org/server.md 
+// See index.md for the architecture writeup, env vars, and deploy notes.
 //
 // Requires Node >= 18 (uses top-level await, Readable.toWeb/fromWeb, and
 // the global Request/Response/Headers/FormData objects) and `git` on PATH.
@@ -28,7 +27,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { parse, generate, shortenIRI } from '../src/index.js'
+import { parse, generate, shortenIRI } from '../../src/index.js'
 
 // ─── Config ─────────────────────────────────────────────────────────────
 
