@@ -44,7 +44,7 @@
 [项目:预算] {+项目:预算 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,为 [decimal] {+xsd:decimal ?sh:datatype} 类型并通过[decimal check] {+项目:DecimalCheck ?sh:js}。
 
 ```js {+项目:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### 状态为必填项 {=#status .sh:PropertyShape sh:message}

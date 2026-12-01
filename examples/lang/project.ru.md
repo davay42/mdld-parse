@@ -44,7 +44,7 @@
 [проект:бюджет] {+проект:бюджет ?sh:path} должен встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз, иметь тип [decimal] {+xsd:decimal ?sh:datatype} и пройти [decimal check] {+проект:DecimalCheck ?sh:js}.
 
 ```js {+проект:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### Статус обязателен {=#status .sh:PropertyShape sh:message}

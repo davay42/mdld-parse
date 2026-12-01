@@ -44,7 +44,7 @@ Validates every [proj:Project] {+proj:Project ?sh:targetClass} to carry a [budge
 [proj:budget] {+proj:budget ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and be a [decimal] {+xsd:decimal ?sh:datatype} and pass the [decimal check] {+proj:DecimalCheck ?sh:js}.
 
 ```js {+proj:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### Status is required {=#status .sh:PropertyShape sh:message}

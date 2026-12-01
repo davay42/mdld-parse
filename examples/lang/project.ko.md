@@ -44,7 +44,7 @@
 [프로젝트:예산] {+프로젝트:예산 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 [decimal] {+xsd:decimal ?sh:datatype} 타입이어야 하고 [decimal check] {+프로젝트:DecimalCheck ?sh:js}을(를) 통과해야 합니다.
 
 ```js {+프로젝트:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### 상태는 필수입니다 {=#status .sh:PropertyShape sh:message}

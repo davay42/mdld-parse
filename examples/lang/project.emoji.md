@@ -44,7 +44,7 @@ Validates every [🚀:🗂️] {+🚀:🗂️ ?sh:targetClass} to carry a [budge
 [🚀:💰] {+🚀:💰 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time, be a [decimal] {+xsd:decimal ?sh:datatype} and pass the [decimal check] {+🚀:DecimalCheck ?sh:js}.
 
 ```js {+🚀:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### Status is required {=#🚦 .sh:PropertyShape sh:message}

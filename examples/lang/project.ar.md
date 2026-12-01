@@ -44,7 +44,7 @@
 يجب أن يظهر [مشروع:الميزانية] {+مشروع:الميزانية ?sh:path} بالضبط [1] {sh:minCount sh:maxCount ^^xsd:integer} مرة، وأن يكون من نوع [decimal] {+xsd:decimal ?sh:datatype}، وأن يجتاز [decimal check] {+مشروع:DecimalCheck ?sh:js}.
 
 ```js {+مشروع:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### الحالة مطلوبة {=#status .sh:PropertyShape sh:message}

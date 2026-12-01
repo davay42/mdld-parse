@@ -44,7 +44,7 @@ Validiert jedes [projekt:Projekt] {+projekt:Projekt ?sh:targetClass} darauf, ein
 [projekt:budget] {+projekt:budget ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen, ein [decimal] {+xsd:decimal ?sh:datatype} sein und die [decimal check] {+projekt:DecimalCheck ?sh:js} bestehen.
 
 ```js {+projekt:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### Status ist erforderlich {=#status .sh:PropertyShape sh:message}

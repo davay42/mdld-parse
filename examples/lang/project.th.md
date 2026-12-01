@@ -44,7 +44,7 @@
 [โปรเจกต์:งบประมาณ] {+โปรเจกต์:งบประมาณ ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดี เป็นชนิด [decimal] {+xsd:decimal ?sh:datatype} และผ่าน [decimal check] {+โปรเจกต์:DecimalCheck ?sh:js}
 
 ```js {+โปรเจกต์:DecimalCheck .sh:JSConstraint sh:script}
-return /^-?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ```
 
 #### สถานะเป็นสิ่งจำเป็น {=#status .sh:PropertyShape sh:message}
