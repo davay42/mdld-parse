@@ -544,7 +544,7 @@
                     const pojoTabs = {};
                     let total = 0;
                     for (const iri of shapeIris) {
-                        const byNode = extract({ quads: result.quads, context }, iri, { byNode: true });
+                        const byNode = extract({ quads: result.quads, context, allowJS: true }, iri, { byNode: true });
                         const keys = Object.keys(byNode);
                         if (!keys.length) continue;
                         total += keys.length;
