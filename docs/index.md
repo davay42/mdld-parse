@@ -29,6 +29,9 @@ Lean, efficient provenance tracking with line-to-quad mapping. Enables UI naviga
 ### [Polarity & Retraction](./polarity.md)
 Sophisticated diff authoring using `+` and `-` prefixes for document evolution. Model state transitions, diffs, and collaborative edits as first-class semantic citizens.
 
+### [Internationalization](./i18n.md)
+Multilingual MD-LD authoring with Unicode IRIs — native-script vocabularies, `@lang` literals, NFC normalization, and the `sh:name` contract. Guided by the eight-language `examples/lang/` suite.
+
 ---
 
 ## 🛠️ API Reference & Code Generation
