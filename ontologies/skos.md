@@ -13,17 +13,6 @@
 [SKOS Vocabulary] {dc:title @en}
 [http://www.w3.org/TR/skos-reference/] {+http://www.w3.org/TR/skos-reference/ ?seeAlso}
 
-# n3-0 {=n3-0 .owl:Class}
-
-
-# n3-1 {=n3-1}
-
-[Concept] {+skos:Concept ?rdf:first}
-
-# n3-2 {=n3-2}
-
-[Collection] {+skos:Collection ?rdf:first}
-[rdf:nil] {+rdf:nil ?rdf:rest}
 
 # Collection {=skos:Collection .owl:Class label}
 

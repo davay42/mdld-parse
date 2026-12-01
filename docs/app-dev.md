@@ -6,7 +6,7 @@ MD-LD introduces a paradigm shift: **The Document is the Database, the API, and 
 
 This guide distills the core patterns and practices for building scalable, agent-ready, and highly maintainable web applications using Markdown-Linked Data.
 
-See [DEMO APP](../demo/index.html)
+See [DEMO APP](../public/guide.html)
 
 ---
 

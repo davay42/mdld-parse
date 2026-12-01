@@ -59,11 +59,14 @@ Complex project management with team structure, phases, dependencies, and comple
 - Budget and timeline management
 - Perfect for project tracking and workflow documentation
 
-#### [Website Redesign — six languages](./lang/)
+#### [Website Redesign — nine languages](./lang/)
 The same project authored natively in German, Chinese, Arabic, Thai,
-Russian, and Korean: native-script IRIs, `langString` literals, stable
-POJO keys — with `test.mjs` proving structural consistency across all
-variants. Run `node examples/lang/test.mjs`.
+Russian, Korean, Hindi, and emoji: native-script IRIs, `langString`
+literals, stable POJO keys, `rdfs:seeAlso` bridges to the English
+vocabulary, and `merge.mjs` compiling all variants into one canonical
+multilingual graph. `test.mjs` proves structural consistency; the
+suite's README documents the techniques and field notes.
+Run `node examples/lang/test.mjs`.
 
 #### [Task Management System](./demo/tasks.md)
 Comprehensive task system combining RDF/RDFS for ontology definition with practical task modeling. Shows class hierarchies, property constraints, and domain integration.
@@ -137,6 +140,9 @@ Full research workflow demonstration with activities, PROV-O integration, and SH
 
 Comprehensive example showing complex relationships, nested structures, and various MD-LD features in real use.
 
+### [Knowledge Graph Server](./server/)
+A complete application built on MD-LD: `mdld-server.js` is a git-backed RDF knowledge-graph server in one file — content directory as database, `parse()`/`generate()` as the only contract, browsable UI, multi-writer submission form, and admin review queue. Zero dependencies beyond `mdld-parse`. Includes `server-tests.js`, a black-box suite that boots real servers against throwaway repos. See [`server/index.md`](./server/index.md).
+
 ---
 
 ## 🎯 Key Features Demonstrated Across Examples
@@ -166,4 +172,4 @@ Comprehensive example showing complex relationships, nested structures, and vari
 
 ---
 
-*All examples are self-contained, commented where helpful, and designed to demonstrate real-world patterns.*
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*

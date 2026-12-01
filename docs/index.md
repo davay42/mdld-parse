@@ -30,7 +30,7 @@ Lean, efficient provenance tracking with line-to-quad mapping. Enables UI naviga
 Sophisticated diff authoring using `+` and `-` prefixes for document evolution. Model state transitions, diffs, and collaborative edits as first-class semantic citizens.
 
 ### [Internationalization](./i18n.md)
-Multilingual MD-LD authoring with Unicode IRIs — native-script vocabularies, `@lang` literals, NFC normalization, and the `sh:name` contract. Guided by the eight-language `examples/lang/` suite.
+Multilingual MD-LD authoring with Unicode IRIs — native-script vocabularies, `@lang` literals, NFC normalization, and the `sh:name` contract. Guided by the nine-language `examples/lang/` suite.
 
 ---
 
@@ -69,7 +69,7 @@ Deep dive into parser internals: token structures, state machines, and processin
 ## 🚀 Performance & Philosophy
 
 ### [Crawling the Graph](./crawl.md)
-Link-following as a client concern — BFS bounds, ETag revalidation, soft-fail cache, AbortSignal. Lives in `demo/crawl.js`, documented for reuse.
+Link-following as a client concern — BFS bounds, ETag revalidation, soft-fail cache, AbortSignal. Lives in `web/crawl.js`, documented for reuse.
 
 ### [Performance Benchmarks](./Performance.md)
 Measured wall-clock report: parse ~105K q/s, `evaluate()` ~500K q/s end-to-end (violations + records in one pass, tri-indexed + memoized store), 200 ms real-time envelope ≈ 100K quads.

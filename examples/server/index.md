@@ -278,3 +278,5 @@ be there in five years, unchanged, regardless of which framework is
 fashionable by then. If MD-LD's claim is that a markdown file is enough of
 a contract to carry a knowledge graph, this file is the same claim made
 about the server around it: the platform was already enough.
+
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*
