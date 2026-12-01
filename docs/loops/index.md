@@ -12,7 +12,7 @@ ship in the tarball. This document enumerates every invariant closure in the
 system, what each composes into, and where closure honestly stops.
 
 The machine-readable twin lives in [catalog.md](./catalog.md) — the same
-eleven loops as a self-validating graph — and [verify.mjs](./verify.mjs)
+loops as a self-validating graph — and [verify.mjs](./verify.mjs)
 proves the prose and the graph still agree (`node docs/loops/verify.mjs`).
 
 ## Closure requires decidable equality
@@ -33,11 +33,14 @@ collapses graph equality to string equality — no canonicalization algorithm,
 no isomorphism search. **Named identity → decidable equality → runnable
 closure.** Every other loop depends on this one.
 
-## Four families of closure
+## The strata of closure
 
-The eleven loops sort into four families — two species of invariant plus
-the two strata that make them usable:
+Every loop sorts into a stratum — one substrate every other loop
+presupposes, and families of closure above it:
 
+- **Substrate** — knowledge before text. Quads born in JS, judged by
+  `evaluate()`, admitted as records. The boundary every conversion
+  crosses; SDKC's kernel.
 - **Fidelity** — nothing is lost. `g(f(a)) ≡ a`: the echo, the envelope,
   the distiller. Statements about *fidelity*.
 - **Admission** — nothing false passes. `evaluate()` splits a graph into
@@ -50,9 +53,60 @@ the two strata that make them usable:
 - **Practice** — the graph reaches a judge. Perception (the eye, the
   workbench) and the loom that composes everything. Statements about *use*.
 
-Nothing lost, nothing false, nothing untraceable, nothing unusable — the
-fidelity/integrity/provenance/use stack any knowledge system needs and
-almost none assert mechanically.
+Nothing lost, nothing false, nothing untraceable, nothing unusable — and
+nothing admitted that was never judged. The
+substrate/conservation/membrane/memory/use stack any knowledge system
+needs and almost none assert mechanically.
+
+Read the same strata as an organism, and the cybernetic mapping
+writes itself:
+
+- **Substrate** is the *boundary* — the conversion surface where data
+  becomes knowledge before any prose exists; every other stratum stands
+  on it.
+- **Fidelity** is *conservation* — quantities that survive every
+  transformation, the way charge survives a circuit. Canonical form is
+  the conserved quantity; the echo, the envelope, and the distiller are
+  three proofs that nothing leaks.
+- **Admission** is the *membrane* — selective permeability deciding what
+  may enter, including the system's own self-description (the triangle)
+  and its bootstrap fixtures (the seeds).
+- **Lineage** is *memory* — Ashby's third requisite alongside variety
+  and feedback: `locate()` is spatial memory, `merge()` is the history
+  the system replays.
+- **Practice** is the *sensorimotor loop* — the eye is the sensor, the
+  workbench the interface, the loom the governor.
+
+The crucible converts, the carriers conserve, the membrane selects, the
+ledger remembers, the governor corrects. Each loop's cybernetic function
+is data, not decoration — `loops:role` in [catalog.md](./catalog.md),
+enforced by the LoopShape contract like the other four fields.
+
+## Substrate — knowledge before text
+
+### The Crucible
+
+Every other loop assumes quads already exist. The crucible is where they
+are born — and it needs no text at all:
+
+```
+JS quad array ──evaluate()──▶ { violations, records } ──▶ JSON knowledge
+```
+
+An agent, a script, a spreadsheet export, or a sensor feed can produce
+the quad array directly — subject, predicate, object as plain objects —
+hand it to `evaluate()` against shapes that are themselves just more
+quads, and receive exactly two things back: **violations** (the work
+list) and **records** (admitted facts as POJOs). That is the whole loop:
+produce → judge → consume. `generate()` is optional — canonical text is
+a *rendering* of knowledge that already exists as JSON; `parse()` is its
+inverse. SDKC stripped to its kernel: the loom is this loop wearing
+carriers and judges; the crucible is the loop itself.
+
+The boundary is universal: any process that can emit JS objects can emit
+quads; any quads can be judged; judged quads are knowledge.
+Data → quads → `evaluate()` → records is the shortest path from signal
+to admitted fact — text is a view of it, not a prerequisite for it.
 
 ## Fidelity — the graph survives every carrier
 
@@ -357,10 +411,12 @@ about 60 kB gzip — enough to carry text → quads → tables → violations �
 
 ### The Loom
 
-The ten mechanism loops are the substrate. **SDKC — Shapes-Driven Knowledge Curation — is
-the method they exist for**, demonstrated end-to-end in
-`examples/chat/llm-chat.md`. Its thesis is elevated in that document's own
-golden graph:
+The remaining loops are the substrate — and the loom is their
+high-level combination: strip the carriers and judges away and what
+remains is the crucible's produce → judge → consume cycle. **SDKC —
+Shapes-Driven Knowledge Curation — is the method they exist for**,
+demonstrated end-to-end in `examples/chat/llm-chat.md`. Its thesis is
+elevated in that document's own golden graph:
 
 > declare the shapes that describe the knowledge you wish you had, let the
 > validator's violations become the work list, author prose until every
@@ -384,6 +440,14 @@ golden graph:
         records meaningful? (the reader judges —
         the echo's boundary, never bypassed)
 ```
+
+The anatomy is a textbook governor: the shapes are the **setpoint** —
+the knowledge you wish you had — `evaluate()` is the **sensor**,
+violations are the **error signal**, the author is the **effector**,
+quads are the **output**, and the loop repeats until error reaches zero —
+at which point the setpoint itself is tightened. Ashby's homeostat, with
+`countLOC` as the cost function and the reader as the judge no sensor
+can replace.
 
 Three conjuncts, three failure modes — the same discipline as the distiller:
 
@@ -450,10 +514,42 @@ library to an agent in any environment and the loop closes the same way:
 *the contract proposes, the validator objects, the author answers, the
 oracle confirms.*
 
+## The cybernetic reading
+
+Strip the RDF vocabulary and what remains is a control system:
+
+- **Requisite variety** (Ashby) — no single check has enough variety to
+  govern the domain, so the variety is *distributed*: local rules in the
+  gate, global accounting in the triangle, spatial perception in the
+  eye, algebraic composition in the confluence. The eye exists precisely
+  because SHACL's local variety is insufficient — an honest admission
+  that no amount of property shapes reaches global topology.
+- **Feedback** — the loom is the only loop that runs *in time*: sense
+  (evaluate), compare (violations against shapes), act (author), repeat.
+  The rest are invariants — conserved quantities, boundary
+  conditions, and the crucible's conversion surface, checked at every
+  pass. **One governor presiding over a field of invariants** is what
+  homeostasis looks like when the organism is made of documents.
+- **Memory** — the address and the confluence are the system's recall:
+  where a claim lives, and how divergent histories compose without a
+  coordinator. The golden graph extends memory into *authority* — an
+  append-only ledger of decisions that outlives any session.
+- **Negentropy** — each curation cycle converts noise (violations) into
+  order (records), paid for in authoring effort. The system feeds on
+  negative entropy; the work list is the hunger.
+- **The strange loop** — `catalog.md` is a graph describing the loops
+  that verify it; `verify.mjs` runs every loop it catalogs. The system
+  models itself and governs itself — this document is data the organism
+  checks.
+
+The governor regulates the graph's state, not the world's — homeostasis
+of the representation, never metaphysics of the territory. Which is
+exactly why the coherence boundary below is a boundary and not a hole.
+
 ## The composition
 
 ```
-agent builds quads in JS
+agent builds quads in JS — born in code, judged before prose (the crucible)
   → generate()            syntax guaranteed        (the echo)
   → rewrite prose         narrative freedom
   → compress              same graph, fewer lines (the distiller)
@@ -500,7 +596,8 @@ it — perception is gated by conformance.
   record can satisfy every shape and still say nothing; the reader judges
 - **Coherence, not correspondence** — a perfectly closed system can be
   perfectly wrong about the world. No loop detects error between graph and
-  reality. PROV is in the core five for this reason: loops establish the
+  reality; cybernetically, the governor keeps the representation stable,
+  not the territory true. PROV is in the core five for this reason: loops establish the
   graph is well-formed and faithfully carried; provenance establishes who
   claimed it, when, from what. RDF for structure, RDFS for classification,
   XSD for values, SHACL for admission, PROV for attribution — each minimally
@@ -509,6 +606,9 @@ it — perception is gated by conformance.
   per-document, not dataset-wide isomorphism
 - **No blank nodes** — excluded by fiat, not handled
 - **No SHACL-SPARQL / SHACL-AF** — declared out of scope
+- **Judgment is prior** — the crucible converts data to knowledge only
+  through the gate; before shapes, quads are data, not knowledge. There
+  is no unsupervised admission
 - **Vision is human** — `<quad-graph>` renders topology but does not *judge*
   it; the gestalt oracle is the person looking at the canvas
 
@@ -540,3 +640,7 @@ close, or you know immediately that they don't.
 Quads are truth. Canonical text is its rendering. Shapes are the contract.
 The catalog is the proof. The graph is the mirror. Every one of those is a
 sentence you can check rather than a sentence you have to believe.
+
+And beneath it all, the strangest loop: the catalog describes the loops,
+the loops verify the catalog, and the governor — the only loop that runs
+in time — governs an organism made entirely of its own invariants.

@@ -903,13 +903,14 @@ import {
 } from 'mdld-parse';
 ```
 
-## 🧬 Epistemology — the eleven closures
+## 🧬 Epistemology — the closures
 
 Every claim in this library is the output of an executed invariant, not a
 promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof.
 
-| Loop | Family | Invariant | Mechanism |
-|------|--------|-----------|-----------|
+| Loop | Stratum | Invariant | Mechanism |
+|------|---------|-----------|-----------|
+| **The Crucible** | Substrate | records ⊕ violations partition `evaluate()`; records are pure functions of quads+shapes — knowledge as JSON, text optional | JS quad arrays → `evaluate()` → `{violations, records}` |
 | **The Echo** | Fidelity | `generate(parse(canonical)) ≡ canonical` | canonical serializer |
 | **The Envelope** | Fidelity | MD-LD → HTML → MD-LD → same quads | `render()`/`deconstruct()` |
 | **The Distiller** | Fidelity | rewrite preserves graph ∧ survives critical read ∧ fewer lines | `generate(parse(n))` + `countLOC` |
@@ -922,11 +923,13 @@ promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof
 | **The Workbench** | Practice | admitted facts render as tables; violations curate shapes | `evaluate()` + `recordTable()` |
 | **The Loom** | Practice | violations = work list → author → tighten shapes; sealed modules + signed golden graph | `evaluate()` cycle + `canonicalHash` + `rdf:Statement` |
 
-Four families: **fidelity** (nothing lost — the echo, the envelope, the
-distiller), **admission** (nothing false passes — the gate, the triangle,
-the seeds), **lineage** (every quad has an address and a history — the
-address, the confluence), and **practice** (perceive, render, curate —
-the eye, the workbench, the loom). Lineage and practice close the loop
+The strata: **substrate** (knowledge before text — the crucible: JS
+quads → `evaluate()` → records, SDKC's kernel), **fidelity** (nothing
+lost — the echo, the envelope, the distiller), **admission** (nothing
+false passes — the gate, the triangle, the seeds), **lineage** (every
+quad has an address and a history — the address, the confluence), and
+**practice** (perceive, render, curate — the eye, the workbench, the
+loom). Lineage and practice close the loop
 to the human: the address makes violations clickable, the confluence
 makes collaboration safe, the eye makes topology visible, and
 `recordTable()` makes admitted facts readable.

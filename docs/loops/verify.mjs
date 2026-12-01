@@ -1,7 +1,7 @@
 // Verify docs/loops/catalog.md — the machine-readable twin of docs/loops/index.md.
 //
 // Part 1 — the catalog is honest: its own shapes judge it, the taxonomy has
-//          4 families / 11 loops, and every loop label matches an index.md
+//          the expected strata and loops, and every loop label matches an index.md
 //          `### Name` heading (the prose cannot drift from the graph).
 // Part 2 — every loop runs for real: each invariant is exercised on a tiny
 //          live fixture, not just asserted in prose.
@@ -16,6 +16,8 @@ import { parse, generate, merge, render, deconstruct, locate, updateValue, evalu
 const LOOPS = 'https://mdld.js.org/loops/'
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
 const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label'
+const SH = 'http://www.w3.org/ns/shacl#'
+const XSD = 'http://www.w3.org/2001/XMLSchema#'
 
 const here = (f) => new URL(f, import.meta.url)
 const catText = readFileSync(here('./catalog.md'), 'utf8')
@@ -40,20 +42,27 @@ for (const v of violations.slice(0, 5))
 const families = typed(`${LOOPS}Family`)
 const loops = typed(`${LOOPS}Loop`)
 const catalogs = typed(`${LOOPS}Catalog`)
-check(families.length === 4, `families: ${families.length} (expected 4)`)
-check(loops.length === 11, `loops: ${loops.length} (expected 11)`)
+check(families.length === 5, `families: ${families.length} (expected 5)`)
+check(loops.length === 12, `loops: ${loops.length} (expected 12)`)
 check(catalogs.length === 1, `catalogs: ${catalogs.length} (expected 1)`)
 
 for (const l of loops) {
   const fams = quads.filter(q => q.subject.value === l && q.predicate.value === `${LOOPS}family`).length
-  const fields = ['invariant', 'mechanism', 'verifiedBy']
+  const fields = ['invariant', 'mechanism', 'verifiedBy', 'role']
     .every(p => lit(l, `${LOOPS}${p}`) !== undefined)
   if (fams !== 1 || !fields) {
     failures++
     console.log(`FAIL loop ${l}: families=${fams} fieldsComplete=${fields}`)
   }
 }
-console.log(`ok   per-loop fields: family×1 + invariant/mechanism/verifiedBy on all ${loops.length}`)
+console.log(`ok   per-loop fields: family×1 + invariant/mechanism/verifiedBy/role on all ${loops.length}`)
+
+const ROLES = new Set(['boundary', 'conservation', 'membrane', 'self-audit', 'anchor', 'memory', 'sensor', 'interface', 'governor'])
+const roleOf = (l) => lit(l, `${LOOPS}role`)
+check(loops.every(l => ROLES.has(roleOf(l))),
+  `roles: all ${loops.length} within cybernetic vocabulary (${[...new Set(loops.map(roleOf))].join(', ')})`)
+check(loops.filter(l => roleOf(l) === 'governor').length === 1,
+  'exactly one governor — the loom is the only loop that runs in time')
 
 for (const f of families) {
   const members = quads.filter(q => q.predicate.value === `${LOOPS}family` && term(q) === f).length
@@ -83,6 +92,34 @@ const TINY = `[ex] <https://example.org/t/>
 [beta] {+ex:beta ?ex:links}`
 
 const runners = {
+
+  'The Crucible': () => {
+    // pure JS — shapes AND data are quad literals; parse() is never called.
+    // knowledge exists as records/POJOs before any text is authored.
+    const NN = (v) => ({ termType: 'NamedNode', value: v })
+    const LT = (v) => ({ termType: 'Literal', value: v })
+    const LTI = (v) => ({ termType: 'Literal', value: String(v), language: '', datatype: NN(`${XSD}integer`) })
+    const Q = (s, p, o) => ({ termType: 'Quad', subject: NN(s), predicate: NN(p), object: o, graph: { termType: 'DefaultGraph', value: '' } })
+    const E = 'https://example.org/k/'
+    const shapeQuads = [
+      Q(`${E}WidgetShape`, RDF_TYPE, NN(`${SH}NodeShape`)),
+      Q(`${E}WidgetShape`, `${SH}targetClass`, NN(`${E}Widget`)),
+      Q(`${E}WidgetShape`, `${SH}property`, NN(`${E}nameProp`)),
+      Q(`${E}nameProp`, RDF_TYPE, NN(`${SH}PropertyShape`)),
+      Q(`${E}nameProp`, `${SH}path`, NN(`${E}name`)),
+      Q(`${E}nameProp`, `${SH}minCount`, LTI(1)),
+      Q(`${E}nameProp`, `${SH}name`, LT('name')),
+    ]
+    const w1 = `${E}w1`, w2 = `${E}w2`
+    const asWidget = (id) => Q(id, RDF_TYPE, NN(`${E}Widget`))
+    const bad = evaluate({ quads: [...shapeQuads, asWidget(w1), asWidget(w2), Q(w2, `${E}name`, LT('widget2-name'))] })
+    const good = evaluate({ quads: [...shapeQuads, asWidget(w1), asWidget(w2),
+      Q(w1, `${E}name`, LT('widget1-name')), Q(w2, `${E}name`, LT('widget2-name'))] })
+    const pojo = good.records[`${E}WidgetShape`]?.[w1]
+    const json = JSON.stringify(pojo ?? {})
+    return [bad.violations.length === 1 && good.violations.length === 0 && json.includes('widget1-name'),
+      `pure JS: 1 violation → fix → 0 violations, record→JSON (${json.length}b) — parse() never called`]
+  },
 
   'The Echo': () => {
     const p1 = parse({ text: TINY })
