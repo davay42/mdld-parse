@@ -386,6 +386,8 @@ Inline value carriers emit literal properties:
 [Historic mission] {ex:description @en}
 ```
 
+Language tags take BCP 47 form — `@en`, `@pt-BR`, `@zh-Hant`, `@und-Zsye` — and produce `rdf:langString` literals per RDF 1.1 (normalized to lowercase on output). The tag is carried verbatim, not validated against the IANA registry — `@emoji` parses but is not a registered tag.
+
 ### Object Properties
 
 Links create relationships (use `?` prefix):
@@ -873,17 +875,9 @@ JS/quads ──generate()──▶ canonical MD-LD ──rewrite prose──▶ 
    └──────────────────────────── shapes: validate + extract ◀───────────────────────┘
 ```
 
-- **Agents** build knowledge as quads in JS, `generate({ quads })` emits
-  canonical MD-LD, then prose is rewritten *around* the annotation
-  carriers — never inside them. `parse(text) → generate(quads)` must
-  reproduce the canonical text quad-identically: that's the definition of
-  a graph-preserving transformation, checked mechanically.
-- **Humans** edit the same text — narrative first, carriers invisible.
-  The graph view exposes orphans and broken links instantly.
-- **Shapes are queries.** `validate()` reports violations;
-  `extract({ quads, context }, shapeIRI)` returns clean typed JSON —
-  only conforming fields and records — shareable without the graph;
-  `extractGraph` does the same for RDF.
+- **Agents** build knowledge as quads in JS, `generate({ quads })` emits canonical MD-LD, then prose is rewritten *around* the annotation  carriers — never inside them. `parse(text) → generate(quads)` must  reproduce the canonical text quad-identically: that's the definition of  a graph-preserving transformation, checked mechanically.
+- **Humans** edit the same text — narrative first, carriers invisible.  The graph view exposes orphans and broken links instantly.
+- **Shapes are queries.** `validate()` reports violations;  `extract({ quads, context }, shapeIRI)` returns clean typed JSON — only conforming fields and records — shareable without the graph;  `extractGraph` does the same for RDF.
 
 **For agents: never guess the graph syntax.** Hand-writing carriers and iterating on parse errors is roulette — syntax details (curly placement, prefix resolution, carrier boundaries) are easy to get subtly wrong and expensive to debug. Instead, build the part of the graph you need with compact deterministic JS → quads, run it through `evaluate()`/`validate()` directly until the result is correct, then call `generate()` to obtain the canonical MD-LD. Keep that canonical text as your reference: rewrite it into meaningful prose, and after every rewrite verify that `parse(text) → generate(quads)` reproduces it quad-identically. Once satisfied, hash the canonical form and keep the hash as the seal — the seal is what future rewrites are checked against.
 
@@ -923,24 +917,9 @@ promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof
 | **The Workbench** | Practice | admitted facts render as tables; violations curate shapes | `evaluate()` + `recordTable()` |
 | **The Loom** | Practice | violations = work list → author → tighten shapes; sealed modules + signed golden graph | `evaluate()` cycle + `canonicalHash` + `rdf:Statement` |
 
-The strata: **substrate** (knowledge before text — the crucible: JS
-quads → `evaluate()` → records, SDKC's kernel), **fidelity** (nothing
-lost — the echo, the envelope, the condenser), **admission** (nothing
-false passes — the gate, the triangle, the seeds), **lineage** (every
-quad has an address and a history — the address, the confluence), and
-**practice** (perceive, render, curate — the eye, the workbench, the
-loom). Lineage and practice close the loop
-to the human: the address makes violations clickable, the confluence
-makes collaboration safe, the eye makes topology visible, and
-`recordTable()` makes admitted facts readable.
+The strata: **substrate** (knowledge before text — the crucible: JS quads → `evaluate()` → records, SDKC's kernel), **fidelity** (nothing lost — the echo, the envelope, the condenser), **admission** (nothing false passes — the gate, the triangle, the seeds), **lineage** (every quad has an address and a history — the address, the confluence), and **practice** (perceive, render, curate — the eye, the workbench, the loom). Lineage and practice close the loop to the human: the address makes violations clickable, the confluence makes collaboration safe, the eye makes topology visible, and `recordTable()` makes admitted facts readable.
 
-**Conventions for agents**: shapes are contracts (`sh:property` + `sh:path` +
-`sh:name`), examples are executable (`cat:Demo`/`pack:Demo` nodes), and
-`evaluate({quads})` returns both `violations` and `records` in one pass —
-every emitted key is a validated fact. The full catalog
-(`ontologies/shacl.catalog.md`, `ontologies/*.shapes.md`) and essays
-(`docs/loops/`, `docs/kernel-alignment.md`)
-are in the repo — this README + the single `.js` file are the operational kernel.
+**Conventions for agents**: shapes are contracts (`sh:property` + `sh:path` + `sh:name`), examples are executable (`cat:Demo`/`pack:Demo` nodes), and `evaluate({quads})` returns both `violations` and `records` in one pass — every emitted key is a validated fact. The full catalog (`ontologies/shacl.catalog.md`, `ontologies/*.shapes.md`) and essays (`docs/loops/`, `docs/kernel-alignment.md`) are in the repo — this README + the single `.js` file are the operational kernel.
 
 ## 🏗️ Architecture
 

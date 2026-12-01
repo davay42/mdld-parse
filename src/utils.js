@@ -30,7 +30,7 @@ export class Literal extends Term {
         this.datatype = null;
 
         // Parse the literal ID - handle escaped quotes properly
-        const dtMatch = id.match(/^"([^"\\]*(?:\\.[^"\\]*)*)"(\^\^([^"]+))?(@([^-]+)(--(.+))?)?$/);
+        const dtMatch = id.match(/^"([^"\\]*(?:\\.[^"\\]*)*)"(\^\^([^"]+))?(@([a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)(--(.+))?)?$/);
         if (dtMatch) {
             // Unescape the value
             this.value = dtMatch[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
