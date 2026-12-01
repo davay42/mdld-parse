@@ -1,0 +1,77 @@
+# Atlas: shapes are worldviews
+
+A single-file 2D game in which four deterministic explorers map an uninhabited island, invent a shared language, found settlements, and are judged by a loss function. All of it runs on `mdld-parse`.
+
+Open `index.html` in a browser, press **Run**, and watch. There is nothing to install. The page loads the parser through an importmap:
+
+```html
+<script type="importmap">{ "imports": { "mdld-parse": "https://cdn.jsdelivr.net/npm/mdld-parse@1.2.7/dist/mdld-parse.js" } }</script>
+```
+
+## The idea
+
+Most of the world's rules live in **MD-LD text** (`workbench.md`, embedded in the page). A thin JavaScript layer parses that text, moves bodies around, and draws pixels. The aim is to see how much logic can be moved out of code and into text that a person can read and edit while the simulation runs.
+
+Three ideas carry the demo.
+
+**1. A shape is a worldview.** Each explorer holds a set of SHACL shapes written in MD-LD. Those shapes do two jobs:
+
+- *Perception.* A fact enters an explorer's memory only if one of its shapes targets the subject and names the predicate. An explorer whose shapes never mention `moisture` never remembers moisture, even when standing in a swamp.
+- *Tasks.* After each change to its memory, the explorer runs `evaluate()` over that memory. The violations it gets back are its to-do list: "this class has no label", "this place has no `stock`". The explorer walks toward whatever it can't yet answer.
+
+Explorers climb a ladder of five stages. Each stage appends shapes to the worldview, and the explorer is promoted when its previous stage's shape conforms. The ladder starts with "define what a tile is" and ends with "keep watching things that change". Editing a worldview in the Worldview tab changes what the explorer sees and does on the next step.
+
+**2. Words are contracts.** The explorers start with no shared vocabulary. A concept such as `w:Forest` has a stable IRI, but an explorer learns its *word* only when two explorers who have both seen the thing meet and agree. Names for places, roads and regions are minted the same way, as **instances** of what they name (a Shrine, a Road), each with a label. The labels come from the `Language` node, so rewriting a line there relabels the whole world. Names carry no numbers. When two places would collide, the name ladder says more (bearing from camp, elevation, what stands nearby) and then draws an epithet from the `Epithets` node.
+
+Time is also vocabulary. The hours (*Morning*, *Midday*, ...) are words that must be agreed, and the daily assembly is scheduled by one of them.
+
+**3. Judgement is a readable contract.** The success test is not hard-coded. `## The Loss` in `workbench.md` is a list of terms with a `measure`, `weight`, `target`, `scale` and `side`. The loss is the weighted sum, and the verdict at day 24 compares it with the charter's limit. The terms mix survival (unmet needs, isolation, collapse) with curiosity and knowledge (unverified claims, fragmented knowledge, unnamed wonder, new claims per day) and a stale-map term. Change a weight and a different island succeeds or fails.
+
+## What's in the page
+
+| Area | Where it lives |
+|---|---|
+| Explorer shapes, the stage ladder, roles | `workbench.md` (Stages, Roles) |
+| Settlement charter and site/provision shapes | `workbench.md` (Charter) |
+| Rates and thresholds | `Rules`, `Evolution`, `Elevation`, `Goods`, `Hours`, `Appointment` nodes |
+| Loss function | `The Loss` and its Term nodes |
+| Names, epithets, narration templates | `Language`, `Epithets`, `Narration` nodes |
+| Timed events (drought, bloom, landslide) | Dormant `~~~~~~md` blocks released on schedule |
+| Biographies | `The Chronicle`: each life is a chain of `prov:`-linked events, readable as md-ld |
+| World, agents, pathfinding, trade, naming | `src/engine.js` |
+| Canvas, panels, tabs | `src/ui.js` |
+
+Each explorer has a Mind tab with its memory, worldview and open tasks. The Commons tab shows loss terms, settlements and who sleeps where. The Atlas tab shows the union of everyone's memories as md-ld.
+
+## Things worth looking at
+
+- **Dormant blocks.** Episodes are literal MD-LD in fenced blocks. They are inert text until their day arrives, when the engine parses them and applies their quads (a good, a factor, a duration).
+- **Claims with witnesses.** The engine keeps a ledger of claims (names, types, subclass edges, locations, links, populations) and who has witnessed each one. Claims with two or more witnesses count as verified and are exported as elevated `rdf:Statement` md-ld. Open Commons, then "golden graph".
+- **Grouping.** Named regions and roads group their tiles through `w:partOf` facts, so the Atlas graph holds regions as entities with their tiles attached.
+- **Ground-truth audit.** At each dawn the engine compares the world's real facts with the freshest remembered fact per subject and predicate. Per class it computes coverage × fidelity × freshness. Moisture drifts and stocks deplete at rates declared in `Evolution`, so memories go stale and explorers must re-survey. The audit feeds the loss.
+- **Seeds.** Each seed gives a different island. The scoreboard at the top records verdicts, and **auto-next** runs seeds back to back.
+
+## Running and building
+
+The shipped file is generated. Sources are `workbench.md`, `src/engine.js`, `src/ui.js` and `build.mjs`.
+
+```sh
+node build.mjs          # strips imports/exports, embeds workbench.md, writes index.html
+```
+
+The engine also runs headlessly under Node (`import * as E from './src/engine.js'`, then `E.createSim({ workbench, seed })` and `E.step(sim)`). This is how the verdicts were tested across seeds.
+
+## Honest limits
+
+- **The explorers do not learn.** They follow fixed rules over whatever their shapes surface. The interesting part is what the shapes make visible and what the contracts require, not intelligence.
+- **The md-ld / JS split is not 50/50.** The rules and judgement are in text, but movement, pathfinding, trade and naming are still code. I have not measured the ratio precisely.
+- **Seeds are not md-ld world state.** The engine builds the island from typed arrays, so the world itself is not yet text.
+- **Some seeds fail.** Seeds 5 and 11 missed the day-24 verdict at an earlier 30% limit. That is the loss contract working, not a bug, but it means a given seed is not guaranteed to succeed.
+- **Sea tiles drag the audit down** (roughly 4 points) because they are rarely revisited.
+- **Performance.** Each mind's evaluation re-indexes its whole memory, and that dominates the cost. Evaluations are staggered every few ticks and the UI caches the static map layer, with a per-frame step budget. Late in a run it can still fall short of 60 fps.
+- **Parser versions.** The page loads `mdld-parse` 1.2.7 from jsDelivr. Most local testing used 1.2.6, and 1.2.7 was checked headlessly only briefly.
+- **Network.** The page needs the CDN. A host that blocks it will show a startup error instead of the game.
+
+## Where to take it
+
+Rewrite a `Language` line in another language. Add a stage to the ladder. Add a Term to the loss, say a penalty for settlements with no road. Add an episode as a new dormant block. All of these are text edits with no JavaScript changes, and that is the point of the demo.

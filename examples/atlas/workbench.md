@@ -287,6 +287,10 @@ Ground and places change. A mind that wants to know the **moisture** {+#wtM ?sh:
 [Watching moisture — {$focusNode}] {=#wtM .sh:PropertyShape sh:message}
 [moisture] {+w:moisture ?sh:path}
 
+A tile that belongs to a named region or road is remembered as **part of it** {+#wtP ?sh:property sh:name}: the Atlas groups tiles into the places the explorers named.
+[Part of — {$focusNode}] {=#wtP .sh:PropertyShape sh:message}
+[partOf] {+w:partOf ?sh:path}
+
 ## Watching the places {=w:WatchFeature .sh:NodeShape label}
 Springs and groves run low and settlements grow: to keep the **stock** {+#wfS ?sh:property sh:name} and the **population** {+#wfP ?sh:property sh:name} of a [Feature] {+w:Feature ?sh:targetClass} in mind is to keep going back.
 [Watching stock — {$focusNode}] {=#wfS .sh:PropertyShape sh:message}
@@ -518,6 +522,20 @@ Names are an overlay. Every concept has a stable IRI (`w:Forest`); an explorer l
 [East] {w:East}
 [West] {w:West}
 [Central] {w:Central}
+[Near] {w:Near}
+
+## Epithets {=w:epithets .w:Epithets label}
+Names never carry numbers. When two places would share a name the ladder says more: where it lies from the camp (*North*), how high (*Upland*), what stands close (*Forest Shrine Near Spring*), and only then an epithet from here, taken in order. These are overlay words: pure language, known to all, free to rewrite or translate.
+[Elder] {w:Elder}
+[Younger] {w:Younger}
+[Greater] {w:Greater}
+[Lesser] {w:Lesser}
+[Hither] {w:Hither}
+[Further] {w:Further}
+[Quiet] {w:Quiet}
+[Bright] {w:Bright}
+[Hidden] {w:Hidden}
+[Lonely] {w:Lonely}
 
 ## Narration {=w:narration .w:Narration label}
 How events are told. Each line is a template: `%name%` is filled from the event. A rewrite here rewrites every biography.

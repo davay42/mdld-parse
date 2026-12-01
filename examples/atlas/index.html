@@ -307,6 +307,10 @@ Ground and places change. A mind that wants to know the **moisture** {+#wtM ?sh:
 [Watching moisture — {$focusNode}] {=#wtM .sh:PropertyShape sh:message}
 [moisture] {+w:moisture ?sh:path}
 
+A tile that belongs to a named region or road is remembered as **part of it** {+#wtP ?sh:property sh:name}: the Atlas groups tiles into the places the explorers named.
+[Part of — {$focusNode}] {=#wtP .sh:PropertyShape sh:message}
+[partOf] {+w:partOf ?sh:path}
+
 ## Watching the places {=w:WatchFeature .sh:NodeShape label}
 Springs and groves run low and settlements grow: to keep the **stock** {+#wfS ?sh:property sh:name} and the **population** {+#wfP ?sh:property sh:name} of a [Feature] {+w:Feature ?sh:targetClass} in mind is to keep going back.
 [Watching stock — {$focusNode}] {=#wfS .sh:PropertyShape sh:message}
@@ -538,6 +542,20 @@ Names are an overlay. Every concept has a stable IRI (`w:Forest`); an explorer l
 [East] {w:East}
 [West] {w:West}
 [Central] {w:Central}
+[Near] {w:Near}
+
+## Epithets {=w:epithets .w:Epithets label}
+Names never carry numbers. When two places would share a name the ladder says more: where it lies from the camp (*North*), how high (*Upland*), what stands close (*Forest Shrine Near Spring*), and only then an epithet from here, taken in order. These are overlay words: pure language, known to all, free to rewrite or translate.
+[Elder] {w:Elder}
+[Younger] {w:Younger}
+[Greater] {w:Greater}
+[Lesser] {w:Lesser}
+[Hither] {w:Hither}
+[Further] {w:Further}
+[Quiet] {w:Quiet}
+[Bright] {w:Bright}
+[Hidden] {w:Hidden}
+[Lonely] {w:Lonely}
 
 ## Narration {=w:narration .w:Narration label}
 How events are told. Each line is a template: `%name%` is filled from the event. A rewrite here rewrites every biography.
@@ -700,7 +718,8 @@ const ROOTS = {
 // reach: Chebyshev distance (from the tile that carries the fact) at which it becomes perceivable.
 const nodeO = v => ({ n: v }), litO = (v, dt) => ({ l: String(v), dt })
 const mk = (s, p, o, reach, kinds) => ({ s, p, o, reach, kinds, k: s + '|' + p + '|' + (o.n ?? o.l + '^' + (o.dt || '')) })
-const ATLAS = w('atlas')
+const ATLAS = w('atlas'), R_EVAL = 5
+const OVERLAY = new Set(['North', 'South', 'East', 'West', 'Central', 'Near'])
 const classTermFacts = (id, parent, lex, reach0 = SIGHT, commentReach = 0) => {
   const c = w(id), K = [CLASS], out = [
     mk(c, TYPE, nodeO(CLASS), reach0, K),
@@ -823,7 +842,7 @@ function loadWorkbench(text) {
   const lab = qs => qs.find(q => q.predicate.value === LABEL)?.object.value
   const isA = (qs, c) => qs.some(q => q.predicate.value === TYPE && q.object.value === w(c))
   const steps = [], roles = new Map(), agents = []
-  let charter = null, rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}, terms = [], hours = [], appointment = ''
+  let charter = null, rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}, terms = [], hours = [], appointment = '', epithets = []
   const pay = qs => (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim()
   const own = qs => qs.filter(q => q.predicate.value.startsWith(NS) && q.object.termType === 'Literal').map(q => [q.predicate.value.slice(NS.length), q.object.value])
   for (const [s, qs] of [...by].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
@@ -833,6 +852,7 @@ function loadWorkbench(text) {
     if (isA(qs, 'Rules')) for (const [k, v] of own(qs)) rules[k] = +v
     if (isA(qs, 'Language')) for (const [k, v] of own(qs)) language[k] = v
     if (isA(qs, 'Term')) terms.push({ id: s, label: lab(qs), order: +get(qs, 'order'), measure: get(qs, 'measure'), weight: +get(qs, 'weight'), target: +get(qs, 'target'), scale: +get(qs, 'scale'), side: get(qs, 'side') || 'over' })
+    if (isA(qs, 'Epithets')) for (const [k] of own(qs)) epithets.push(k)
     if (isA(qs, 'Hours')) for (const [k, v] of own(qs)) hours.push({ name: k, max: +v })
     if (isA(qs, 'Appointment')) appointment = get(qs, 'assembly') || ''
     if (isA(qs, 'Bands')) for (const [k, v] of own(qs)) bands.push({ name: k, max: +v })
@@ -853,7 +873,7 @@ function loadWorkbench(text) {
     for (const q of p.quads) if (q.predicate.value === SH + 'path') pathRank.set(q.object.value, Math.min(pathRank.get(q.object.value) ?? 99, s.rank))
   }
   const shell = evaluate({ quads: r.quads })
-  return { text, stages, roles, agents, charter, rules, narration, language, terms: terms.sort((a, b) => a.order - b.order), hours: hours.sort((a, b) => a.max - b.max), appointment, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
+  return { text, stages, roles, agents, charter, rules, narration, language, terms: terms.sort((a, b) => a.order - b.order), epithets, hours: hours.sort((a, b) => a.max - b.max), appointment, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
 }
 const HEADER = `[w] <${NS}>`
 const stageFor = (wb, k, roleIri) => { const mods = (wb.stages[k] || []).filter(m => !m.forRole || m.forRole === roleIri); const lead = mods.find(m => m.forRole) || mods[0]; return lead ? { text: mods.map(m => m.text).join('\n\n'), gate: lead.gate, gateRecords: lead.gateRecords, label: (lead.label || '').replace(/^Stage \d+ — /, '') } : null }
@@ -924,7 +944,20 @@ function perceive(sim, a) {
       if ((f.p === LABEL || f.p === COMMENT) && f.kinds.length === 1 && f.kinds[0] === CLASS && !a.lex.has(f.s)) { (a.held.get(f.s) || a.held.set(f.s, []).get(f.s)).push(f); continue }   // seen, but not yet agreed: no word for it
       const nf = named(sim, f); if (addFact(a, nf) || a.keys.has(nf.k)) a.stamp.set(nf.k, sim.tick)      // every sighting dates the memory
     }
+    if (d <= 1) for (const f of partFacts(sim, a, i)) if (addFact(a, f) || a.keys.has(f.k)) a.stamp.set(f.k, sim.tick)
   }
+}
+// grouping: a tile is PART OF the region and the road the explorers have named (once the explorer knows the word)
+function partFacts(sim, a, i) {
+  const out = [], ids = [[sim.regionOf?.[i], sim.regions], [sim.roadOf?.[i], sim.roads]]
+  for (const [id, list] of ids) { const c = id && list?.find(r => r.id === id); if (!c || !a.lex.has(c.iri)) continue
+    const key = i + '|' + c.iri, partCache = sim.partCache ||= new Map(); let f = partCache.get(key)
+    if (!f) { const x = i % sim.world.W, y = (i / sim.world.W) | 0, K = [w(TERRAINS[sim.world.terr[i]].id), w('Terrain')]; f = mk(tileIri(x, y), w('partOf'), nodeO(c.iri), 1, K); partCache.set(key, f) }
+    out.push(f) }
+  return out
+}
+function regroup(sim, a) {                                              // a word learned late: re-file what the explorer already knows
+  for (let i = 0; i < a.know.length; i++) if (a.know[i] >= 0) for (const f of partFacts(sim, a, i)) if (addFact(a, f) || a.keys.has(f.k)) a.stamp.set(f.k, a.seenT[i] >= 0 ? a.seenT[i] : sim.tick)
 }
 function exchange(sim, a, b) {
   // each side learns what the other knows — but only what fits its own lens
@@ -1267,7 +1300,7 @@ function ledger(sim) {
   const world = sim.world, W = world.W, cl = sim.claims
   const add = (s, p, o, wit, lit) => { const k = s + '|' + p + '|' + (o ?? lit); let c = cl.get(k); if (!c) { c = { s, p, o, lit, wit: new Set(), day: sim.day }; cl.set(k, c); sim.fresh++ } for (const x of wit) c.wit.add(x) }
   for (const c of sim.contracts.values()) {                           // what things are called, and what they are made of
-    add(c.iri, LABEL, null, c.by, c.parts ? partsLabel(sim, c.parts, c.n) : labelOf(sim, c.iri))
+    add(c.iri, LABEL, null, c.by, c.parts ? partsLabel(sim, c.parts) : labelOf(sim, c.iri))
     if (c.type) add(c.iri, TYPE, c.type, c.by)                         // a name is an instance of what it names
     if (c.parts) for (const p of c.parts) add(c.iri, w('derivedFrom'), w(p), c.by)
     else { const par = parentOf(sim, c.iri.slice(NS.length)); if (par) add(c.iri, SUB, w(par), c.by) }
@@ -1309,8 +1342,8 @@ function measures(sim, S, live) {
 // Actuality = coverage × fidelity × freshness, per class. Coverage: how much of the truth any mind holds. Fidelity: how much
 // of that is still right (numbers within tolerance). Freshness: how recently it was seen, decaying with a half-life per kind.
 function audit(sim) {
-  const world = sim.world, R = sim.rules, T = sim.tick, W = world.W, sp = k => k.slice(0, k.indexOf('|', k.indexOf('|') + 1))
-  const mem = new Map(); for (const a of sim.agents) for (const [k, t] of a.stamp) { const s = sp(k), c = mem.get(s); if (!c || t > c.t) mem.set(s, { k, t }) }
+  const world = sim.world, R = sim.rules, T = sim.tick, W = world.W, sp = k => k.slice(0, k.indexOf('|', k.indexOf('|') + 1)), mkey = k => k.includes('|' + TYPE + '|') ? k : sp(k)   // s|p for values, the whole fact for types
+  const mem = new Map(); for (const a of sim.agents) for (const [k, t] of a.stamp) { const s = mkey(k), c = mem.get(s); if (!c || t > c.t) mem.set(s, { k, t }) }
   const num = k => { const o = k.slice(k.indexOf('|', k.indexOf('|') + 1) + 1).split('^')[0]; return o === '' ? NaN : +o }
   const cls = {}, seen = new Set(), WATCH = new Set(['moisture', 'elevation', 'stock', 'population'].map(w))
   for (let i = 0; i < world.N; i++) for (const f of world.factsAt(i)) {
@@ -1319,7 +1352,7 @@ function audit(sim) {
     if (!(WATCH.has(f.p) || (f.p === TYPE && f.o.n === w(id)))) continue
     seen.add(f.k)
     const c = cls[id] ||= { id, group: own ? 'Feature' : 'Terrain', n: 0, held: 0, right: 0, fresh: 0 }; c.n++
-    const m = mem.get(sp(f.k)); if (!m) continue
+    const m = mem.get(mkey(f.k)); if (!m) continue
     c.held++; const a = num(m.k), b = num(f.k); if (m.k === f.k || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= R.tolerance)) c.right++
     c.fresh += Math.exp(-(T - m.t) / DAY / (own ? R.halfLifeFeature : R.halfLifeTerrain))
   }
@@ -1408,11 +1441,25 @@ function pieces(world, ok, same) {
   return out
 }
 const inherit = (ids, comp) => { const c = {}; for (const i of comp) if (ids[i]) c[ids[i]] = (c[ids[i]] || 0) + 1; return +Object.entries(c).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 0 }
-const everyoneKnows = (sim, parts) => parts.filter(p => /^(North|South|East|West|Central)$/.test(p) || sim.agents.every(a => a.lex.has(w(p))))
+const everyoneKnows = (sim, parts) => parts.filter(p => OVERLAY.has(p) || sim.wb.epithets.includes(p) || sim.agents.every(a => a.lex.has(w(p))))
+// no numbers in names: a clash is settled by saying more (where it lies, how high, what is near), then by an epithet from the Epithets node
+const bearing = (sim, x, y) => { const camp = [sim.world.camp % sim.world.W, (sim.world.camp / sim.world.W) | 0], dx = x - camp[0], dy = y - camp[1]; return [dy < -3 ? 'North' : dy > 3 ? 'South' : '', dx < -3 ? 'West' : dx > 3 ? 'East' : ''].filter(Boolean) }
+const bandAt = (sim, i) => sim.wb.bands.find(b => sim.world.elev[i] <= b.max)?.name
+const nearest = (sim, x, y, not) => sim.world.feats.filter(g => g.kind !== not && g.kind !== 'Settlement').sort((p, q) => cheb([p.x, p.y], [x, y]) - cheb([q.x, q.y], [x, y]))[0]?.kind
+function distinct(sim, kind, base, at) {
+  const used = sim.used ||= new Set(), tries = [base]; if (at) { const b = bearing(sim, at.x, at.y), e = bandAt(sim, at.y * sim.world.W + at.x), nr = nearest(sim, at.x, at.y, at.kind)
+    tries.push([...b, ...base], e ? [e, ...base] : base, e ? [...b, e, ...base] : base, nr ? [...base, 'Near', nr] : base) }
+  for (const t of tries) { const ok = everyoneKnows(sim, t); if (ok.length === t.length && !used.has(t.join('-'))) return t }
+  const eps = sim.wb.epithets, pre = eps.filter(e => everyoneKnows(sim, [e]).length)
+  for (const e of pre) { const t = [e, ...base]; if (!used.has(t.join('-'))) return t }
+  for (const e of pre) for (const f of pre) if (e !== f) { const t = [e, f, ...base]; if (!used.has(t.join('-'))) return t }
+  return base
+}
+const claim = (sim, kind, parts) => { (sim.used ||= new Set()).add(parts.join('-')); return parts.join('-').toLowerCase() }
 // a name is minted once, keeps its identity as the thing grows, and is a contract of everyone
-function mint(sim, lg, kind, parts, type, icon) {
-  const slug = parts.join('-').toLowerCase(), n = [...sim.contracts.values()].filter(c => c.kind === kind && c.slug === slug).length + 1
-  const iri = w(`${kind}-${slug}${n > 1 ? '-' + n : ''}`), label = partsLabel(sim, parts, n)
+function mint(sim, lg, kind, parts, type, icon, at) {
+  parts = distinct(sim, kind, parts, at); const slug = claim(sim, kind, parts), n = 1
+  const iri = w(`${kind}-${slug}`), label = partsLabel(sim, parts)
   sim.contracts.set(iri, { iri, kind, slug, parts, n, type, tick: sim.tick, day: sim.day, by: sim.agents.map(a => a.id) })
   coin(sim, iri, type, label); lg(`${icon} ${label} — named (${kind})`, 'council')
   for (const a of sim.agents) record(sim, a, kind + 'Named', { what: label })
@@ -1422,11 +1469,11 @@ function nameFeatures(sim, lg) {                                     // every pl
   const { world } = sim, W = world.W
   for (const f of world.feats) {
     const i = f.y * W + f.x, seers = sim.agents.filter(a => a.seenT[i] >= 0); if (f.place || f.kind === 'Settlement' || !seers.length) continue
-    const parts = everyoneKnows(sim, [TERRAINS[world.terr[i]].id, f.kind]); if (!parts.includes(f.kind)) continue
-    const slug = parts.join('-').toLowerCase(), n = world.feats.filter(g => g.place?.slug === slug).length + 1
+    const base = everyoneKnows(sim, [TERRAINS[world.terr[i]].id, f.kind]); if (!base.includes(f.kind)) continue
+    const parts = distinct(sim, 'feature', base, f), slug = claim(sim, 'feature', parts), n = 1
     f.place = { slug, parts, n, iri: f.id }
     sim.contracts.set(f.id, { iri: f.id, kind: 'feature', slug, parts, n, type: w(f.kind), tick: sim.tick, day: sim.day, by: seers.map(a => a.id) })
-    coin(sim, f.id, w(f.kind), partsLabel(sim, parts, n))
+    coin(sim, f.id, w(f.kind), partsLabel(sim, parts))
   }
 }
 function nameRoads(sim, lg) {                                         // a road is named by the ground it crosses, end to end
@@ -1441,7 +1488,7 @@ function nameRoads(sim, lg) {                                         // a road 
       const end = c => { const f = world.feats.filter(g => cheb([g.x, g.y], [c % W, (c / W) | 0]) <= 2).sort((p, q) => cheb([p.x, p.y], [c % W, (c / W) | 0]) - cheb([q.x, q.y], [c % W, (c / W) | 0]))[0]; return f ? [f.kind] : [] }
       const layers = run.length > R.roadLayers ? Array.from({ length: R.roadLayers }, (_, k) => run[Math.round(k * (run.length - 1) / (R.roadLayers - 1))]) : run
       const parts = everyoneKnows(sim, [...end(u), ...layers, ...end(v)]); if (!parts.length) continue
-      const m = mint(sim, lg, 'road', parts, w('Road'), '🛤️'); id = sim.roads.length + 1
+      const mid = comp[comp.length >> 1], m = mint(sim, lg, 'road', parts, w('Road'), '🛤️', { x: mid % W, y: (mid / W) | 0, kind: 'Road' }); id = sim.roads.length + 1
       sim.roads.push({ id, ...m })
     }
     for (const i of comp) ids[i] = id
@@ -1458,7 +1505,7 @@ function nameRegions(sim, lg) {                                       // a regio
     if (!reg) {
       const t = TERRAINS[world.terr[comp[0]]].id, c = [dy < -3 ? 'North' : dy > 3 ? 'South' : '', dx < -3 ? 'West' : dx > 3 ? 'East' : ''].filter(Boolean)
       const parts = everyoneKnows(sim, [...(c.length ? c : ['Central']), t]); if (!parts.includes(t)) continue
-      id = sim.regions.length + 1; reg = { id, ...mint(sim, lg, 'region', parts, w(t), '🗺️') }; sim.regions.push(reg)
+      id = sim.regions.length + 1; reg = { id, ...mint(sim, lg, 'region', parts, w(t), '🗺️', { x: Math.round(cx), y: Math.round(cy), kind: t }) }; sim.regions.push(reg)
     }
     reg.cx = cx; reg.cy = cy; reg.size = comp.length; for (const i of comp) ids[i] = reg.id
   }
@@ -1470,8 +1517,8 @@ function nameRegions(sim, lg) {                                       // a regio
 const LABELS = Object.fromEntries([...TERRAINS, ...KINDS, ...Object.entries(GROUPS).map(([id, g]) => ({ id, ...g })), ...Object.entries(ROOTS).map(([id, g]) => ({ id, ...g }))].map(x => [x.id, x.label]))
 const labelOf = (sim, iri) => { const s = String(iri).slice(NS.length); return sim.wb.language[s] ?? LABELS[s] ?? s }
 const named = (sim, f) => { if (f.p !== LABEL || f.kinds?.length !== 1 || f.kinds[0] !== CLASS) return f; const o = sim.wb.language[f.s.slice(NS.length)]; return o ? { ...f, o: litO(o), k: f.s + '|' + f.p + '|' + o + '^', q: null } : f }
-const partsLabel = (sim, parts, n = 1) => parts.map(p => labelOf(sim, w(p))).join(' ') + (n > 1 ? ' ' + n : '')
-const placeLabel = (sim, f) => f.place ? partsLabel(sim, f.place.parts, f.place.n) : `${f.x},${f.y}`
+const partsLabel = (sim, parts) => parts.map(p => labelOf(sim, w(p))).join(' ')
+const placeLabel = (sim, f) => f.place ? partsLabel(sim, f.place.parts) : `${f.x},${f.y}`
 function sign(sim, c, agents) {
   const k = sim.contracts.get(c) || sim.contracts.set(c, { iri: c, tick: sim.tick, day: sim.day, by: [] }).get(c)
   for (const a of agents) { for (const f of a.held.get(c) || []) addFact(a, named(sim, f)); a.held.delete(c); a.lex.add(c); if (!k.by.includes(a.id)) k.by.push(a.id) }
@@ -1490,10 +1537,10 @@ function nameSettlement(sim, f, water, founders) {
   const { W, H, terr } = sim.world, cnt = {}
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = f.x + dx, y = f.y + dy; if (x >= 0 && y >= 0 && x < W && y < H) { const t = TERRAINS[terr[y * W + x]].id; if (t !== 'Sea') cnt[t] = (cnt[t] || 0) + 1 } }
   const parts = Object.entries(cnt).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1)).slice(0, sim.rules.settlementLayers).map(e => e[0]).concat(water.kind).filter(p => founders.every(a => a.lex.has(w(p))))
-  const slug = parts.length ? parts.join('-').toLowerCase() : 'place', same = sim.world.feats.filter(g => g.place?.slug === slug).length
-  const iri = f.id; f.place = { slug, parts, n: same + 1, iri }
+  const named = distinct(sim, 'place', parts.length ? parts : ['Camp'], f), slug = claim(sim, 'place', named), same = 0
+  const iri = f.id; f.place = { slug, parts: named, n: 1, iri }
   const label = placeLabel(sim, f)
-  sim.contracts.set(iri, { iri, tick: sim.tick, day: sim.day, by: founders.map(a => a.id), kind: 'place', parts, n: same + 1, type: w('Settlement') })
+  sim.contracts.set(iri, { iri, tick: sim.tick, day: sim.day, by: founders.map(a => a.id), kind: 'place', parts: named, n: 1, type: w('Settlement') })
   coin(sim, iri, w('Settlement'), label)
 }
 
@@ -1531,6 +1578,7 @@ function assembly(sim, lg) {
       addFact(a, { s: q.subject.value, p: q.predicate.value, o: nm ? nodeO(v) : litO(v, q.object.datatype?.value), reach: 0, kinds: l.instance ? [NAMED] : [CLASS], k: q.subject.value + '|' + q.predicate.value + '|' + (nm ? v : v + '^' + (q.object.datatype?.value || '')), q }) }
       if (l.instance) a.lex.add(l.iri)
       if (a.lex.has(l.iri)) words.push(l.quads.find(x => x.predicate.value === LABEL)?.object.value || short(l.iri)) }
+    if (sim.lessons.some(l => l.instance && a.lex.has(l.iri))) regroup(sim, a)
     if (words.length) { taught++; record(sim, a, 'worded', { who: a.name, other: 'the commons', words: words.join(', '), n: words.length }) }
   }
   const there = sim.agents.filter(a => cheb([a.x, a.y], hub) <= 3), S0 = settlements(sim).sort((p, q) => q.population - p.population)[0]
@@ -1582,7 +1630,7 @@ function step(sim) {
         if (r.toA + r.toB) { lg(`${a.name} ⇄ ${b.name} exchanged memories (+${r.toA} / +${r.toB} facts)`, 'meet'); sim.exchanges.push({ tick: sim.tick, a: a.id, b: b.id }) }
       }
     }
-    if (a.dirty || !a.report) evaluateAgent(sim, a)
+    if (!a.report || (a.dirty && (sim.tick + a.order) % R_EVAL === 0)) evaluateAgent(sim, a)   // a dirty mind is re-read every few ticks, staggered, not on every fact
     promote(sim, a, lg)
     const before = a.task?.key
     const t = decide(sim, a, lg)
@@ -1738,17 +1786,24 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   function draw(now) {
     const sim = S.sim, { W, H, N, terr } = sim.world, a = selAgent(), agentView = S.view === 'mind'
     if (cv.width !== W * TS * Math.min(2, window.devicePixelRatio || 1)) fitCanvas()
-    ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, W * TS, H * TS)
-    const known = new Uint8Array(N); for (const g of sim.agents) for (let i = 0; i < N; i++) if (g.know[i] >= 0) known[i] = 1
-    for (let i = 0; i < N; i++) {
-      const x = i % W, y = (i / W) | 0, mine = a.know[i] >= 0
-      if (!known[i]) { ctx.fillStyle = '#0b1019'; ctx.fillRect(x * TS, y * TS, TS, TS); continue }
-      ctx.globalAlpha = agentView && !mine ? 0.32 : 1
-      ctx.fillStyle = TERRAINS[terr[i]].color; ctx.fillRect(x * TS, y * TS, TS, TS)
-      ctx.fillStyle = `rgba(0,0,0,${shade(i)})`; ctx.fillRect(x * TS, y * TS, TS, TS)
-      ctx.globalAlpha = 1
+    // the ground and the roads change slowly: paint them to an offscreen layer every few ticks, blit it every frame
+    const L = S.layer ||= document.createElement('canvas'), key = sim.tick >> 2
+    if (S.layerKey?.sim !== sim || S.layerKey.key !== key || S.layerKey.agent !== a.id || S.layerKey.view !== agentView || L.width !== cv.width) {
+      L.width = cv.width; L.height = cv.height; const g = L.getContext('2d'); g.setTransform(cv.width / (W * TS), 0, 0, cv.height / (H * TS), 0, 0)
+      g.fillStyle = '#070a10'; g.fillRect(0, 0, W * TS, H * TS)
+      const kn = new Uint8Array(N); for (const q of sim.agents) for (let i = 0; i < N; i++) if (q.know[i] >= 0) kn[i] = 1
+      for (let i = 0; i < N; i++) {
+        const x = i % W, y = (i / W) | 0, mine = a.know[i] >= 0
+        if (!kn[i]) { g.fillStyle = '#0b1019'; g.fillRect(x * TS, y * TS, TS, TS); continue }
+        g.globalAlpha = agentView && !mine ? 0.32 : 1
+        g.fillStyle = TERRAINS[terr[i]].color; g.fillRect(x * TS, y * TS, TS, TS)
+        g.fillStyle = `rgba(0,0,0,${shade(i)})`; g.fillRect(x * TS, y * TS, TS, TS)
+        g.globalAlpha = 1
+      }
+      for (let i = 0; i < N; i++) if (sim.world.road[i] && kn[i]) { g.fillStyle = `rgba(226,205,150,${Math.min(0.9, 0.3 + sim.world.wear[i] / 30)})`; g.fillRect((i % W) * TS + TS * 0.2, ((i / W) | 0) * TS + TS * 0.2, TS * 0.6, TS * 0.6) }
+      S.known = kn; S.layerKey = { sim, key, agent: a.id, view: agentView }
     }
-    for (let i = 0; i < N; i++) if (sim.world.road[i] && known[i]) { ctx.fillStyle = `rgba(226,205,150,${Math.min(0.9, 0.3 + sim.world.wear[i] / 30)})`; ctx.fillRect((i % W) * TS + TS * 0.2, ((i / W) | 0) * TS + TS * 0.2, TS * 0.6, TS * 0.6) }
+    const known = S.known; ctx.drawImage(L, 0, 0, W * TS, H * TS)
     // open obligations per feature, across all minds
     const open = new Map(), seenF = new Map()
     for (const g of sim.agents) {
@@ -1773,7 +1828,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     const pr = sim.commons?.proposal
     if (pr) { ctx.strokeStyle = `rgba(255,224,130,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pr.at[0] * TS + TS / 2, pr.at[1] * TS + TS / 2, TS * (1.2 + 0.3 * pulse), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe082'; ctx.font = '600 11px system-ui,sans-serif'; ctx.fillText('founding?', pr.at[0] * TS + TS / 2, pr.at[1] * TS - 6) }
     ctx.font = `600 ${Math.round(TS * 0.42)}px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.42)'
-    for (const r of sim.regions || []) ctx.fillText(partsLabel(sim, r.parts, r.n).toUpperCase(), (r.cx + 0.5) * TS, (r.cy + 0.5) * TS)
+    for (const r of sim.regions || []) ctx.fillText(partsLabel(sim, r.parts).toUpperCase(), (r.cx + 0.5) * TS, (r.cy + 0.5) * TS)
     if ($('#names').checked) { ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.lineJoin = 'round'     // everything on the map that has a name wears it
       for (const f of sim.world.feats) { if (!f.place || !known[f.y * W + f.x]) continue; const big = f.kind === 'Settlement', t = placeLabel(sim, f)
         ctx.font = `${big ? 700 : 500} ${Math.round(TS * (big ? 0.5 : 0.4))}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.fillStyle = big ? '#ffd479' : '#dfe6f2'
@@ -1880,7 +1935,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     ${S.sim.audit.rows.length ? `<h4>Ground-truth audit <em>actuality ${(S.sim.audit.overall * 100).toFixed(0)}% — coverage × fidelity × freshness</em></h4><table class="terms">${S.sim.audit.rows.map(r => `<tr><td>${r.group === 'Terrain' ? '🟫' : '📍'} ${esc(labelOf(S.sim, 'tag:atlas.world,2026:' + r.id))}</td><td>${(r.coverage * 100).toFixed(0)}%</td><td>${(r.fidelity * 100).toFixed(0)}%</td><td>${(r.freshness * 100).toFixed(0)}%</td><td><b>${(r.actuality * 100).toFixed(0)}%</b></td></tr>`).join('')}</table>` : ''}
     ${Object.keys(S.sim.sleeps).length ? `<h4>Who sleeps where</h4><ul class="tasks">${Object.entries(S.sim.sleeps).map(([id, ns]) => `<li>🏘️ ${esc(placeLabel(S.sim, S.sim.world.byId.get(id)))} — ${ns.length ? esc(ns.join(', ')) : '<em>nobody at dawn</em>'}</li>`).join('')}</ul>` : ''}
     ${(g => g.total ? `<h4>Golden graph <em>${g.verified} of ${g.total} claims verified · ${g.statements} elevated statements shown</em></h4><details><summary>md-ld (rdf:Statement)</summary><pre>${esc(g.text.split('\n').slice(0, 40).join('\n'))}</pre></details>` : '')(golden(S.sim, 60))}
-    ${S.sim.contracts.size ? `<h4>Lexicon <em>${S.sim.contracts.size} agreed</em></h4><ul class="tasks">${[...S.sim.contracts.values()].slice(-12).reverse().map(c => `<li><i>day ${c.day}</i><b>${{ place: '🏘️ ', road: '🛤️ ', region: '🗺️ ' }[c.kind] || ''}${esc(c.parts ? partsLabel(S.sim, c.parts, c.n) : labelOf(S.sim, c.iri))}</b> <code>${esc(short(c.iri))}</code> — ${c.by.map(id => S.sim.agents.find(a => a.id === id)?.name).join(', ')}</li>`).join('')}</ul>` : ''}
+    ${S.sim.contracts.size ? `<h4>Lexicon <em>${S.sim.contracts.size} agreed</em></h4><ul class="tasks">${[...S.sim.contracts.values()].slice(-12).reverse().map(c => `<li><i>day ${c.day}</i><b>${{ place: '🏘️ ', road: '🛤️ ', region: '🗺️ ' }[c.kind] || ''}${esc(c.parts ? partsLabel(S.sim, c.parts) : labelOf(S.sim, c.iri))}</b> <code>${esc(short(c.iri))}</code> — ${c.by.map(id => S.sim.agents.find(a => a.id === id)?.name).join(', ')}</li>`).join('')}</ul>` : ''}
     ${S.sim.released.length ? `<h4>Dormant blocks released <em>${S.sim.released.length}</em></h4><ul class="tasks">${S.sim.released.slice(-6).reverse().map(r => `<li><i>day ${r.day}</i>${esc(r.label)} — ${r.quads} quads parsed from literal text</li>`).join('')}</ul>` : ''}
     <h4>Candidate sites <em>${rows.length} joined from everyone's memory</em></h4>
     <table class="tbl"><tr><th>site</th><th>verdict</th><th>why</th></tr>${rows.slice(0, 18).map(x => `<tr><td><code>${esc(short(x.water.id).replace('w:f-', ''))}</code></td><td class="${x.status === 'viable' ? 'ok' : x.status === 'unfit' ? 'bad' : 'amber'}">${x.status}</td><td>${esc(x.reasons.join('; ') || 'every viewpoint satisfied')}</td></tr>`).join('')}</table>`
@@ -1957,7 +2012,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   let prev = performance.now()
   const frame = now => {
     const dt = Math.min(0.2, (now - prev) / 1000); prev = now
-    if (S.playing) { S.acc += dt * S.speed; let n = 0; while (S.acc >= 1 && n < 6) { step(S.sim); S.acc -= 1; n++; S.panelDirty = true } if (S.acc > 6) S.acc = 0 }
+    if (S.playing) { S.acc += dt * S.speed; let n = 0; const t0 = performance.now(); while (S.acc >= 1 && n < 6 && performance.now() - t0 < 9) { step(S.sim); S.acc -= 1; n++; S.panelDirty = true } if (S.acc > 3) S.acc = 3 }   // the frame budget wins: the simulation slows rather than the picture stuttering
     draw(now); banner()
     if (S.panelDirty && now - S.lastPanel > 220) { S.lastPanel = now; renderPanel() }
     requestAnimationFrame(frame)
