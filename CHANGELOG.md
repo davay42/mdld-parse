@@ -1,5 +1,41 @@
 # MD-LD evolution
 
+## v1.2.8 unicode-native knowledge, `sh:js` alignment & graph persistence
+
+### Added
+- **`<quad-graph>` evaluation POJO tables** — `recordTable()` renders one `evaluate()`/`extract()` record as a semantic HTML table (no CSS); the quickstart now shows violations + record tables instead of text dumps
+- **Hover neighborhood highlighting** — hovering a node dims the rest of the graph and highlights its direct connections (edges + neighbor nodes) at ~50% strength, mirroring select at 100%. Neighbor labels appear subject to normal collision rules. Select stays dominant when both apply
+- **Smooth highlight fades** — dimming and highlighting ease in/out over ~200 ms via two frame-loop scalars (`_fade`/`_fdim`) instead of snapping, eliminating flicker when sweeping across clusters. The last highlight set is retained while fading out
+- **`persist` property (opt-in)** — `graph.persist = true` persists layout across reloads via `localStorage`:
+  - **Positions**: shared ring buffer `qg:positions` (~12k entries, oldest-first eviction) keyed by a 64-bit cyrb53-style hash of each IRI — no plaintext IRIs at rest; shared by all `<quad-graph>` instances so nodes keep positions across documents and edits
+  - **Viewport**: per-document entry in `qg:views` (64-entry ring) keyed by an order-independent hash of the quad set; anchored to the node nearest screen-center with its pixel offset, falling back to the absolute transform — resize-robust
+  - Saves on `settled`, throttled during view changes, `pagehide`, and `disconnectedCallback`; all storage access guarded
+- **Store-seeded layouts reheat gently** — positions restored from the store start the simulation at `alpha = 0.25` instead of a full reheat, keeping refreshed layouts visually stable
+- **`<mdld-editor>` custom element** (~55 LOC inside `src/highlight.js`, zero-dependency) — a transparent `<textarea>` layered over a `highlight()`-painted `<pre>`: native caret, selection, IME, and undo with no contenteditable caret math. Attributes `value`/`placeholder`/`readonly`/`height`, `value` property, `input` events, `focus()`; Tab inserts two spaces; themeable via `--mdld-text`/`--mdld-caret`/`--mdld-placeholder` CSS vars. DOM-guarded like `<quad-graph>` — auto-registers in browser, `MdldEditor` export is `undefined` elsewhere
+- **Eight-variant `examples/lang/` suite** — `project.md` translated into German, Chinese, Arabic, Thai, Russian, Korean, and emoji with fully native vocabularies: native-script prefixes and local names (`projekt:`, `项目:`, `مشروع:`, `โปรเจกต์:`, `проект:`, `프로젝트:`, `🚀:`), transliterated person names, `langString` literals via `label @de` / `{pred @lang}` carriers, emoji fragment ids (`#💰`/`#🧾`), and ZWJ/VS16 sequences (`👩‍💼`, `🗂️`). W3C grounding (`rdf:`/`rdfs:`/`sh:`/`prov:`/`xsd:`) untouched; `sh:name` keys stay English — the stable POJO contract across languages
+- **`examples/lang/test.mjs`** — cross-language consistency guard: every variant must produce identical quad counts, violation counts, and POJO key/type signatures, plus the NFC cross-form regression check
+- **`docs/i18n.md`** — multilanguage authoring guide: the layering model (what translates vs. what stays canonical), `sh:name` contract stability, NFC normalization, script-specific notes (RTL, combining marks, emoji IRIs), and the `{+}`/`{=}` fence footgun
+- **`sh:js` spec alignment** — constraint signature is now the full W3C contract `fn(value, path, focusNode)` with `value` as the complete RDF term (`.value` lexical, `.datatype`, `.language`); `sh:jsFunctionName` resolves named functions via `options.jsLibraries`
+- **`examples/js.md`** — the `sh:js` lab: six stories (date validity, advisory severity, ISBN checksum, JSON payload, focusNode identity) showing what constraint scripts legitimately cover
+- **Five condensed `sh:js` catalog demos** — date, briefness, ISBN checksum, JSON validity, and URL checks in `ontologies/shacl.catalog.md`, each self-verifying via `cat:expectedViolations`
+- **`xsd:decimal` lexical check across all lang variants** — `sh:js` constraint `/^[+-]?(\d+(\.\d*)?|\.\d+)$/` on the budget property shape catches invalid lexical forms (`"$25,000"`) that `sh:datatype` cannot see (datatype IRI matches; lexical validity is shape-layer responsibility)
+- **`tests/normalization.tests.js`** — 11 core tests: unify/split behavior, predicate/object/datatype coverage, literal preservation, canonical round-trip
+- **`ontologies/shacl.shapes.md`** — meta-shapes pack: SHACL shapes validating SHACL shape documents themselves
+- **`examples/atlas/` — a real-time agentic world-model simulation** — four explorer agents (Cartographer, Naturalist, Prospector, Archivist) inhabit a procedurally spawned world whose only interface to it is a personal SHACL "worldview": perception is the conformance-gated `evaluate()` record, violations are the work list, and ontology definitions must precede instance questions. Worldviews deepen by gated, append-only promotion; agents merge memories on meeting through the receiver's lens. A Commons layer adds living needs, settlement founding, road networks, and a final loss function judging whether the seed is sustained — the whole simulation specified and inspected as MD-LD (`workbench.md` + `index.html`)
+
+### Changed
+- **NFC IRI normalization (default-on)** — `parse({ normalize })`: every IRI identifier is NFC-normalized at term construction inside `expandIRI` — the single chokepoint covering full IRIs, prefixed names, `=#`/`#` fragments, predicates, objects, and datatype IRIs. Literal lexical forms (including langStrings) are never touched. `normalize: false` opts out for deliberately opaque identity
+- **Predicate (edge) labels** enlarged 9px → 11px with adjusted collision metrics, matching node label size
+- **Playground migrated from `codejar` to `<mdld-editor>`** — `index.html` editor is now the custom element behind a thin `jar`-compatible adapter (`updateCode`/`toString`/`onUpdate`); the `codejar` dependency is unused
+- **`ontologies/shacl.md` condensed** (~3.7K lines restructured) and `docs/shacl-ecosystem.md` now hosts the SHACL ecosystem guide (formerly `shapes/README.md`); `docs/bot.md` rewritten
+
+### Rationale
+- **Canonical seals require one identity per visually-identical IRI** — NFC-`Müller` and NFD-`Müller` must hash identically, so normalization lives at parse where node identity is established (aligns with W3C Character Model NFC guidance; NFKC deliberately not used — it over-folds compatibility distinctions). `normalize: false` remains for deliberately opaque identity
+- **`sh:js` stays opt-in** (`allowJS: true`) — scripts are trusted code; the engine enforces the RDF/SHACL contract while shapes enforce domain truth, keeping lexical/datatype validation where it belongs: in the document, not the engine
+
+### Verification
+- 207 core tests, 38 catalog demos, 4 ontology packs, 8/8 lang variants consistent
+
 ## v1.2.7 rebase to clean up history from malicious bot identification
 
 - Rebased history to remove commits with malicious bot identification. All content preserved as is, the crystallized ecosystem is ready to be used in real life scenarios.
@@ -21,33 +57,6 @@
 - **ES2022 library target** — drops private/static-field helpers; ships unminified by design (~224 kB) so `dist/mdld-parse.js` stays readable like `src/`
 - **Verification** — 193 parser tests plus shapes/ontology self-tests pass
 
-## Unreleased — `<quad-graph>` interaction & persistence
-
-### Added
-- **Evaluation POJO tables** — `recordTable()` renders one `evaluate()`/`extract()` record as a semantic HTML table (no CSS); the quickstart now shows violations + record tables instead of text dumps
-- **Hover neighborhood highlighting** — hovering a node now dims the rest of the graph and highlights its direct connections (edges + neighbor nodes) at ~50% strength, mirroring select at 100%. Neighbor labels appear subject to normal collision rules. Select stays dominant when both apply
-- **Smooth highlight fades** — dimming and highlighting ease in/out over ~200 ms via two frame-loop scalars (`_fade`/`_fdim`) instead of snapping, eliminating flicker when sweeping across clusters. The last highlight set is retained while fading out
-- **`persist` property (opt-in)** — `graph.persist = true` persists layout across reloads via `localStorage`:
-  - **Positions**: shared ring buffer `qg:positions` (~12k entries, oldest-first eviction) keyed by a 64-bit cyrb53-style hash of each IRI — no plaintext IRIs at rest; shared by all `<quad-graph>` instances so nodes keep positions across documents and edits
-  - **Viewport**: per-document entry in `qg:views` (64-entry ring) keyed by an order-independent hash of the quad set; anchored to the node nearest screen-center with its pixel offset, falling back to the absolute transform — resize-robust
-  - Saves on `settled`, throttled during view changes, `pagehide`, and `disconnectedCallback`; all storage access guarded
-- **Store-seeded layouts reheat gently** — positions restored from the store start the simulation at `alpha = 0.25` instead of a full reheat, keeping refreshed layouts visually stable
-
-### Changed
-- **Predicate (edge) labels** enlarged 9px → 11px with adjusted collision metrics, matching node label size
-- **`<mdld-editor>` custom element** (~55 LOC inside `src/highlight.js`, zero-dependency) — a transparent `<textarea>` layered over a `highlight()`-painted `<pre>`: native caret, selection, IME, and undo with no contenteditable caret math. Attributes `value`/`placeholder`/`readonly`/`height`, `value` property, `input` events, `focus()`; Tab inserts two spaces; themeable via `--mdld-text`/`--mdld-caret`/`--mdld-placeholder` CSS vars. DOM-guarded like `<quad-graph>` — auto-registers in browser, `MdldEditor` export is `undefined` elsewhere
-- **Playground migrated from `codejar` to `<mdld-editor>`** — `index.html` editor is now the custom element behind a thin `jar`-compatible adapter (`updateCode`/`toString`/`onUpdate`); the `codejar` dependency is unused
-
-## Unreleased — internationalization & canonical IRI identity
-
-### Added
-- **Six-language `examples/lang/` suite** — `project.md` translated into German, Chinese, Arabic, Thai, Russian, and Korean with fully native vocabularies: native-script prefixes and local names (`projekt:`, `项目:`, `مشروع:`, `โปรเจกต์:`, `проект:`, `프로젝트:`), transliterated person names, and `langString` literals via `label @de` / `{pred @lang}` carriers. W3C grounding (`rdf:`/`rdfs:`/`sh:`/`prov:`/`xsd:`) untouched; `sh:name` keys stay English — the stable POJO contract across languages
-- **`examples/lang/test.mjs`** — cross-language consistency guard: every variant must produce identical quad counts, violation counts, and POJO key/type signatures, plus the NFC cross-form regression check
-- **NFC IRI normalization (default-on)** — `parse({ normalize })`: every IRI identifier is NFC-normalized at term construction inside `expandIRI` — the single chokepoint covering full IRIs, prefixed names, `=#`/`#` fragments, predicates, objects, and datatype IRIs. Literal lexical forms (including langStrings) are never touched. `normalize: false` opts out for deliberately opaque identity
-- **`tests/normalization.tests.js`** — 11 core tests: unify/split behavior, predicate/object/datatype coverage, literal preservation, canonical round-trip
-
-### Rationale
-- Canonical seals require one identity per visually-identical IRI — NFC-`Müller` and NFD-`Müller` must hash identically, so normalization lives at parse where node identity is established (aligns with W3C Character Model NFC guidance; NFKC deliberately not used — it over-folds compatibility distinctions)
 
 ## v1.2.4 unified single file — the complete epistemic engine
 
