@@ -38,6 +38,17 @@
 - **`<mdld-editor>` custom element** (~55 LOC inside `src/highlight.js`, zero-dependency) — a transparent `<textarea>` layered over a `highlight()`-painted `<pre>`: native caret, selection, IME, and undo with no contenteditable caret math. Attributes `value`/`placeholder`/`readonly`/`height`, `value` property, `input` events, `focus()`; Tab inserts two spaces; themeable via `--mdld-text`/`--mdld-caret`/`--mdld-placeholder` CSS vars. DOM-guarded like `<quad-graph>` — auto-registers in browser, `MdldEditor` export is `undefined` elsewhere
 - **Playground migrated from `codejar` to `<mdld-editor>`** — `index.html` editor is now the custom element behind a thin `jar`-compatible adapter (`updateCode`/`toString`/`onUpdate`); the `codejar` dependency is unused
 
+## Unreleased — internationalization & canonical IRI identity
+
+### Added
+- **Six-language `examples/lang/` suite** — `project.md` translated into German, Chinese, Arabic, Thai, Russian, and Korean with fully native vocabularies: native-script prefixes and local names (`projekt:`, `项目:`, `مشروع:`, `โปรเจกต์:`, `проект:`, `프로젝트:`), transliterated person names, and `langString` literals via `label @de` / `{pred @lang}` carriers. W3C grounding (`rdf:`/`rdfs:`/`sh:`/`prov:`/`xsd:`) untouched; `sh:name` keys stay English — the stable POJO contract across languages
+- **`examples/lang/test.mjs`** — cross-language consistency guard: every variant must produce identical quad counts, violation counts, and POJO key/type signatures, plus the NFC cross-form regression check
+- **NFC IRI normalization (default-on)** — `parse({ normalize })`: every IRI identifier is NFC-normalized at term construction inside `expandIRI` — the single chokepoint covering full IRIs, prefixed names, `=#`/`#` fragments, predicates, objects, and datatype IRIs. Literal lexical forms (including langStrings) are never touched. `normalize: false` opts out for deliberately opaque identity
+- **`tests/normalization.tests.js`** — 11 core tests: unify/split behavior, predicate/object/datatype coverage, literal preservation, canonical round-trip
+
+### Rationale
+- Canonical seals require one identity per visually-identical IRI — NFC-`Müller` and NFD-`Müller` must hash identically, so normalization lives at parse where node identity is established (aligns with W3C Character Model NFC guidance; NFKC deliberately not used — it over-folds compatibility distinctions)
+
 ## v1.2.4 unified single file — the complete epistemic engine
 
 ### Changed

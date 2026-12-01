@@ -436,7 +436,7 @@ After `generate(parse({text}))` would look like this:
 
 ## 🔧 API Reference
 
-### `parse({ text, context, dataFactory, graph })`
+### `parse({ text, context, dataFactory, graph, normalize })`
 
 Parse MDLD to RDF quads with lean origin tracking.
 
@@ -445,6 +445,7 @@ Parse MDLD to RDF quads with lean origin tracking.
 - `context` (object, optional) — Prefix mappings
 - `dataFactory` (object, optional) — Custom RDF/JS DataFactory
 - `graph` (string, optional) — Named graph IRI
+- `normalize` (boolean, optional, default `true`) — NFC-normalize IRI identifiers at term construction, so canonically-equivalent spellings (e.g. NFC vs NFD `Müller`) share one node identity — required for stable canonical hashes and seals. Literal values are never normalized. Pass `false` for deliberately opaque, spelling-sensitive IRIs.
 
 **Returns:** `{ quads, remove, statements, origin, context, primarySubject, primary, md }`
 
@@ -821,26 +822,12 @@ const pojos = extract({ quads }, 'tag:ex,PersonShape');
 // or: new Validator(shapeQuads).validate(dataQuads)
 ```
 
-- **Full SHACL 1.1 Core surface** — every constraint component (except
-  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target
-  types, all property path types (IRI structures — no blank nodes needed),
-  logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified
-  counts, closed shapes, `sh:message` templates
-  (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`,
-  and `sh:js` (opt-in). SHACL 1.2 WD additions are documented future work.
-- **SHACL-JS** (`sh:js` → `sh:JSConstraint` → `sh:script`) — opt-in via
-  `allowJS: true`, disabled by default so untrusted shapes can't execute code
+- **Full SHACL 1.1 Core surface** — every constraint component (except  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target  types, all property path types (IRI structures — no blank nodes needed), logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified counts, closed shapes, `sh:message` templates (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`, and `sh:js` (opt-in). SHACL 1.2 WD additions are documented future work.
+- **SHACL-JS** (`sh:js` → `sh:JSConstraint` → `sh:script`) — opt-in via `allowJS: true`, disabled by default so untrusted shapes can't execute code
 - **Out of scope by design** — SHACL-SPARQL, SHACL-AF, external JS libraries
-- **Shape-driven extraction (v1.2.1)** — `extract()` projects quads through
-  a shape into typed JS objects (`sh:name` keys, datatype casting, nested
-  `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only
-  fields that conform, so every key is a validated fact;
-  `extractGraph()`
-  returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero
-  dependencies
-- **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()`
-  record as a semantic HTML table: escaped text, `<time>` dates, nested
-  POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface
+- **Shape-driven extraction (v1.2.1)** — `extract()` projects quads through  a shape into typed JS objects (`sh:name` keys, datatype casting, nested `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only fields that conform, so every key is a validated fact; `extractGraph()` returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero dependencies
+- **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()` record as a semantic HTML table: escaped text, `<time>` dates, nested POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface
+- **Language-agnostic authoring** — `examples/lang/` ships `project.md` translated into six languages (de/zh/ar/th/ru/ko) with fully native vocabularies: native-script IRIs, `langString` literals via `label @de` / `{pred @lang}`, stable English `sh:name` POJO keys, and `test.mjs` guarding cross-language structural consistency — run `node examples/lang/test.mjs`
 - **Measured** — `evaluate()` sustains ~500K quads/sec end-to-end (violations + records in one pass, tri-indexed + memoized graph cache): 25,000 products / ~125K quads in ~230ms, Apple Silicon
 
 Extraction uses the same shape — `sh:name` keys, datatype casting, conformance
