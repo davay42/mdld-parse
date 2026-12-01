@@ -132,3 +132,5 @@ keys — all identical across variants.
 Nine monolingual documents → machine-readable `rdfs:seeAlso` bridges →
 one canonical multilingual graph → **same violations, same records,
 same POJO keys in every language.**
+
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*

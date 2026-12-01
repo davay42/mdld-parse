@@ -172,4 +172,4 @@ A complete application built on MD-LD: `mdld-server.js` is a git-backed RDF know
 
 ---
 
-*All examples are self-contained, commented where helpful, and designed to demonstrate real-world patterns.*
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*

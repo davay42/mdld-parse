@@ -33,3 +33,5 @@ Quick start examples demonstrating core MD-LD patterns and features.
 ---
 
 *Each demo is a complete, working MD-LD document that can be parsed and round-tripped safely.*
+
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*

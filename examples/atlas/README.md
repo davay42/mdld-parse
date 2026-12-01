@@ -75,3 +75,5 @@ The engine also runs headlessly under Node (`import * as E from './src/engine.js
 ## Where to take it
 
 Rewrite a `Language` line in another language. Add a stage to the ladder. Add a Term to the loss, say a penalty for settlements with no road. Add an episode as a new dormant block. All of these are text edits with no JavaScript changes, and that is the point of the demo.
+
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*

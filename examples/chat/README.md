@@ -106,3 +106,5 @@ rewrite around semantic carriers; agents manipulate quads and accumulate
 knowledge; hashes prove nothing drifted; signatures prove who claimed what;
 shapes prove the graph still means what it should. One file, airgappable,
 self-checking — usable by a person, an agent, or both.
+
+*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*
