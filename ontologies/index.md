@@ -44,6 +44,10 @@ The standard vocabulary for tracking *who* made *what* *when* and *how*. PROV-O 
 
 **Use case (2026):** Trace the origin and evolution of data. Track which datasets fed into a data processing pipeline, who ran the analysis, what agent (human or automated) was responsible, and how outputs were derived from inputs. Provenance chains are essential for reproducibility, auditability, and attribution in AI/ML workflows and data journalism.
 
+### [PROV-O Catalog — provenance guide](./prov-o.catalog.md)
+
+The worked companion to the PROV-O vocabulary above: categories, qualification patterns, and examples. [prov-o.shapes.md](./prov-o.shapes.md) is the validation pack for graphs that *use* PROV-O — qualified influences must cite `prov:entity`, `prov:activity`, or `prov:agent`; `node ontologies/selftest.mjs` verifies pack + demos.
+
 ---
 
 ### [XSD — XML Schema Definition Datatypes](./xsd.md)
