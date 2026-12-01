@@ -265,10 +265,14 @@ function ctxSignature(ctx) {
     return sig;
 }
 
+/** ctx flag: IRI identifiers are NFC-normalized at term construction unless set to false. */
+export const IRI_NFC = Symbol('mdld:iri-nfc')
+
 export function expandIRI(term, ctx) {
     if (term == null) return null;
 
-    const cacheKey = `${term}|${ctxSignature(ctx)}`;
+    const nfc = ctx?.[IRI_NFC] !== false;
+    const cacheKey = `${term}|${ctxSignature(ctx)}|${nfc}`;
     if (iriCache.has(cacheKey)) {
         return iriCache.get(cacheKey);
     }
@@ -289,6 +293,7 @@ export function expandIRI(term, ctx) {
         result = (ctx['@vocab'] || '') + t;
     }
 
+    if (nfc) result = result.normalize('NFC');
     iriCache.set(cacheKey, result);
     return result;
 }

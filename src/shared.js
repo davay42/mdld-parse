@@ -1,5 +1,5 @@
 import { DEFAULT_CONTEXT, RDFS_LABEL, RDF_TYPE, RDF_STATEMENT, RDF_SUBJECT, RDF_PREDICATE, RDF_OBJECT, XSD_STRING, XSD_BOOLEAN, XSD_INTEGER, XSD_DOUBLE } from './constants.js';
-import { parseSemanticBlock, expandIRI, shortenIRI } from './utils.js';
+import { parseSemanticBlock, expandIRI, shortenIRI, IRI_NFC } from './utils.js';
 
 export function matchFenceClose(line, fenceChar) {
     if (line[0] !== fenceChar) return null;
@@ -115,12 +115,13 @@ export function createLeanOriginEntry(block, subject, predicate, meta = null) {
 }
 
 // Fragment resolution utilities
-export function resolveFragment(fragment, currentSubject, dataFactory) {
+export function resolveFragment(fragment, currentSubject, dataFactory, ctx) {
     if (!currentSubject) return null;
     const subjectValue = currentSubject.value;
     const hashIndex = subjectValue.indexOf('#');
     const baseIRI = hashIndex > -1 ? subjectValue.slice(0, hashIndex) : subjectValue;
-    return dataFactory.namedNode(baseIRI + '#' + fragment);
+    const iri = baseIRI + '#' + fragment;
+    return dataFactory.namedNode(ctx?.[IRI_NFC] === false ? iri : iri.normalize('NFC'));
 }
 
 export function resolveSubject(sem, state) {
@@ -129,13 +130,13 @@ export function resolveSubject(sem, state) {
         state.currentSubject = null;
         return null;
     }
-    if (sem.subject.startsWith('=#')) return resolveFragment(sem.subject.substring(2), state.currentSubject, state.df);
+    if (sem.subject.startsWith('=#')) return resolveFragment(sem.subject.substring(2), state.currentSubject, state.df, state.ctx);
     return state.df.namedNode(expandIRI(sem.subject, state.ctx));
 }
 
 export function resolveObject(sem, state) {
     if (!sem.object) return null;
-    if (sem.object.startsWith('#')) return resolveFragment(sem.object.substring(1), state.currentSubject, state.df);
+    if (sem.object.startsWith('#')) return resolveFragment(sem.object.substring(1), state.currentSubject, state.df, state.ctx);
     return state.df.namedNode(expandIRI(sem.object, state.ctx));
 }
 

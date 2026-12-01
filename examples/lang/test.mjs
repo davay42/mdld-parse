@@ -56,6 +56,24 @@ for (const r of results) {
   console.log(`${r.file.padEnd(15)} ${String(r.quads).padStart(5)} ${String(r.violations).padStart(5)} ${String(r.recordCount).padStart(8)}  ${ok ? 'ok' : 'MISMATCH'}`)
 }
 
+// ── NFC normalization guard ──────────────────────────────────────────────────
+// Canonical seals require one identity per visually-identical IRI: NFC and
+// NFD spellings of the same name must collapse to a single subject by
+// default, and stay distinct only under the explicit normalize:false opt-out.
+{
+  const nfc = 'http://x/Müller'
+  const nfd = 'http://x/Müller'.normalize('NFD')
+  const doc = iri => `[p] <http://x/>\n# A {=${iri} .prov:Plan}\n`
+  const subjectsOf = r => new Set(r.quads.map(q => q.subject.value))
+
+  const unified = new Set([...subjectsOf(parse({ text: doc(nfc) })), ...subjectsOf(parse({ text: doc(nfd) }))])
+  const split = new Set([...subjectsOf(parse({ text: doc(nfc), normalize: false })), ...subjectsOf(parse({ text: doc(nfd), normalize: false }))])
+
+  if (unified.size !== 1) { console.error('FAIL: NFC/NFD spellings did not unify — got', unified.size, 'subjects'); process.exit(1) }
+  if (split.size !== 2) { console.error('FAIL: normalize:false did not preserve distinct forms — got', split.size, 'subjects'); process.exit(1) }
+  console.log('nfc:        ok — canonical-equivalent IRIs unify by default, split under normalize:false')
+}
+
 if (failed) {
   const base = new Set(baseline.records)
   for (const r of results.filter(x => x.file !== baseline.file)) {

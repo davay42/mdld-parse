@@ -11,6 +11,7 @@ import { generateNodeTests } from './generate-node.tests.js';
 import { canonicalRoundtripTests } from './canonical-roundtrip.tests.js';
 import { pojoTests } from './pojo.tests.js';
 import { renderTests } from './render.tests.js';
+import { normalizationTests } from './normalization.tests.js';
 
 const testGroups = [
     { name: 'Parse Tests', tests: parseTests },
@@ -25,6 +26,7 @@ const testGroups = [
     { name: 'Canonical Roundtrip Tests', tests: canonicalRoundtripTests },
     { name: 'POJO Table Tests', tests: pojoTests },
     { name: 'Render Tests', tests: renderTests },
+    { name: 'Normalization Tests', tests: normalizationTests },
 ];
 
 const allTests = testGroups.flatMap(g => g.tests);

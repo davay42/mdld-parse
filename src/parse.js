@@ -3,7 +3,8 @@ import {
     expandIRI,
     quadIndexKey,
     createLiteral,
-    hash
+    hash,
+    IRI_NFC
 } from './utils.js';
 import {
     DEFAULT_CONTEXT,
@@ -44,13 +45,16 @@ export function parse(firstArg, secondArg = {}) {
 
     const text = isNamedParams ? firstArg.text : firstArg;
     const options = isNamedParams
-        ? { context: firstArg.context, dataFactory: firstArg.dataFactory, graph: firstArg.graph }
+        ? { context: firstArg.context, dataFactory: firstArg.dataFactory, graph: firstArg.graph, normalize: firstArg.normalize }
         : secondArg;
 
+    const ctx = { ...DEFAULT_CONTEXT, ...(options.context || {}) };
+    ctx[IRI_NFC] = options.normalize !== false;
+
     const state = {
-        ctx: { ...DEFAULT_CONTEXT, ...(options.context || {}) },
+        ctx,
         df: options.dataFactory || DataFactory,
-        graph: options.graph ? DataFactory.namedNode(options.graph) : DataFactory.defaultGraph(),
+        graph: options.graph ? DataFactory.namedNode(ctx[IRI_NFC] ? options.graph.normalize('NFC') : options.graph) : DataFactory.defaultGraph(),
         quads: [],
         quadBuffer: new Map(),
         removeSet: new Set(),
