@@ -11,6 +11,10 @@ MD-LD's claims are not decoration — they are the *output* of mechanisms that
 ship in the tarball. This document enumerates every invariant closure in the
 system, what each composes into, and where closure honestly stops.
 
+The machine-readable twin lives in [catalog.md](./catalog.md) — the same
+eleven loops as a self-validating graph — and [verify.mjs](./verify.mjs)
+proves the prose and the graph still agree (`node docs/loops/verify.mjs`).
+
 ## Closure requires decidable equality
 
 Before any loop can close: **are these two graphs the same?**
@@ -29,18 +33,34 @@ collapses graph equality to string equality — no canonicalization algorithm,
 no isomorphism search. **Named identity → decidable equality → runnable
 closure.** Every other loop depends on this one.
 
-## Two species of loop
+## Four families of closure
 
-- **Conservation loops** assert nothing is lost — `g(f(a)) ≡ a`. Round-trip,
-  HTML codec, canonical fixed point. Statements about *fidelity*.
-- **Admission loops** assert nothing false passes — projections, not
-  identities. `evaluate()` splits a graph into violations and records;
-  `extract()` emits only conforming fields. Statements about *integrity*.
+The eleven loops sort into four families — two species of invariant plus
+the two strata that make them usable:
 
-Nothing lost, nothing false — the fidelity/integrity pair any knowledge
-system needs and almost none assert mechanically.
+- **Fidelity** — nothing is lost. `g(f(a)) ≡ a`: the echo, the envelope,
+  the distiller. Statements about *fidelity*.
+- **Admission** — nothing false passes. `evaluate()` splits a graph into
+  violations and records; `extract()` emits only conforming fields; the
+  triangle and the seeds keep the system's self-description honest.
+  Statements about *integrity*.
+- **Lineage** — every quad has an address and a history. `locate()`
+  reaches the exact characters; `merge()` composes documents without
+  coordination. Statements about *provenance*.
+- **Practice** — the graph reaches a judge. Perception (the eye, the
+  workbench) and the loom that composes everything. Statements about *use*.
 
-## Loop I — The fixed point
+Nothing lost, nothing false, nothing untraceable, nothing unusable — the
+fidelity/integrity/provenance/use stack any knowledge system needs and
+almost none assert mechanically.
+
+## Fidelity — the graph survives every carrier
+
+`g(f(a)) ≡ a` — every transformation returns to its starting space
+carrying the same quads: canonical text, semantic HTML, compressed
+narrative. Statements about *fidelity*.
+
+### The Echo
 
 MD-LD text is a *rendering* of truth, not a container of it:
 
@@ -88,7 +108,7 @@ to a quad (which is exactly what `rdf:Statement` is for). The prose layer
 stays agentic all the way: agents write it, agents read it, agents rewrite
 it — carriers carry the graph, readers carry the judgment.
 
-## Loop II — The codec
+### The Envelope
 
 `render()` and `deconstruct()` establish HTML as a carrier, not a sink:
 
@@ -110,7 +130,41 @@ the choice is deployment (SEO vs offline-first), not architecture. The lossy
 mode (`render(parse(mdld).md)` strips annotations) is opt-in and explicit:
 losslessness is the default; loss is a decision, not an accident.
 
-## Loop III — The gate
+### The Distiller
+
+Canonical MD-LD is machine-optimal, not human-optimal: carrier-dense,
+structurally regular, verbose between the brackets. Agents exist to close
+the gap — rewriting the oracle into narrative that says the same thing in
+fewer words:
+
+```
+generate(parse(oracle)) ≡ generate(parse(rewrite))   // nothing lost   (the echo)
+∧ criticalAgenticRead(parse(rewrite).md)             // still true     (reader)
+∧ countLOC(rewrite) < countLOC(oracle)               // actually less (metric)
+```
+
+Three conjuncts, three different failure modes. Drop a carrier and the
+first fails — the echo is the safety gate. Write prose that reads as noise,
+or worse, as a lie, and the second fails — the independent reader is the
+semantic gate. Produce "compression" that is not smaller, and the third
+fails — `countLOC` is the honest metric, because an agent that cannot
+shrink the text has not understood it.
+
+The division of labor is the same as the eye's: **carriers carry the
+graph, readers carry the judgment, `countLOC` carries the score.** An
+agent compresses until the read degrades or the count stops falling —
+each iteration is a smaller document asserting the same quads. Canonical
+text is the oracle; narrative is the compression; quads are the truth.
+The rewrite loop is how "meaningful" becomes measurable: not by vibes,
+but by a graph equality, a critical read, and a line count.
+
+## Admission — nothing false passes
+
+`evaluate()` splits the graph into violations and records; `extract()`
+emits only conforming fields. Projections, not identities — statements
+about *integrity*, and about the system's honesty toward itself.
+
+### The Gate
 
 `evaluate()` performs one traversal and returns two views:
 
@@ -136,7 +190,7 @@ const { conforms, violations, records } = evaluate({ quads, context })
 Downstream consumers cannot receive invalid data; there is no `if (valid)`
 branch to forget. The type of the output is the guarantee.
 
-## Loop IV — The triangle
+### The Triangle
 
 Every spec implementation drifts along three axes: what the spec says, what
 the code does, what the docs claim. MD-LD locks all three with set-equality:
@@ -156,7 +210,7 @@ least resistance.
 node tests/shacl-selftest.mjs   # coverage: every sh: term accounted for or declared-excluded
 ```
 
-## Loop V — The seeds
+### The Seeds
 
 `catalog.md` holds 33 executable worlds — each simultaneously documentation,
 test fixture, and expected output. `selftest.js` closes five loops in one
@@ -180,7 +234,13 @@ For agents this is the bootstrap: 33 small business stories with shapes, data,
 expected violations, and expected extractions — worked examples guaranteed
 current because the guarantee is executed, not promised.
 
-## Loop VI — Origin
+## Lineage — every quad has an address and a history
+
+`locate()` maps quads to byte ranges; `merge()` replays documents
+without coordination. Statements about *provenance* — where knowledge
+came from and how it combines.
+
+### The Address
 
 Every parse emits origin tracking: `quadIndex`, blocks, spans. Spans store no
 text — content is recovered by slicing source — so the topology is free.
@@ -200,7 +260,7 @@ const pos = locate(q, origin)          // → { start, end, valueStart, valueEnd
 updateValue({ text, quad: q, value: 'Alicia' })  // writes back into the carrier
 ```
 
-## Loop VII — Merge
+### The Confluence
 
 Append-only documents with polarity (`+`/`-`) and a hard invariant:
 `quads ∩ remove = ∅`. Assertion and retraction sets are disjoint by
@@ -219,7 +279,13 @@ import { merge } from 'mdld-parse'
 const merged = merge([docA, docB])
 ```
 
-## Loop VIII — The Gestalt loop (vision)
+## Practice — perceive, render, curate
+
+The graph reaches human and agent judges: topology on canvas, records as
+tables, violations as a work list — and the SDKC cycle that turns the
+work list into knowledge. Statements about *use*.
+
+### The Eye
 
 SHACL is a local logic engine — exceptional at per-node rules, blind to global
 topology. It cannot say "you have an island of 50 orphaned nodes" or "these
@@ -255,10 +321,10 @@ dormant where there's no retina to serve.
 </script>
 ```
 
-## Loop IX — The workbench
+### The Workbench
 
 `evaluate()` already splits the graph into violations and records;
-`recordTable()` closes the human side of Loop III by rendering each record as
+`recordTable()` closes the human side of the gate by rendering each record as
 a semantic HTML table — escaped text, `<time>` dates, nested POJOs and arrays,
 no CSS required.
 
@@ -270,7 +336,7 @@ quads → evaluate() → records → recordTable() → readable tables in place
 The point is not a prettier JSON dump. A folder of `.md`/`.mdld` files plus
 `mdld-parse.js` becomes a workbench: open a document, see admitted facts as
 tables, and read violations as the driving force of a Shapes Driven Knowledge
-Curation cycle. Each violation is a task — focus node, path, value, component,
+Curation cycle (the loom). Each violation is a task — focus node, path, value, component,
 message — and shapes + `sh:js` turn those tasks into text vortices that pull
 prose toward meaningful knowledge. Drive violations to zero, then improve the
 shapes themselves — clearer `sh:name` keys, tighter paths, better `sh:message`
@@ -289,52 +355,121 @@ SHACL evaluator/projection, record renderer, live editor, and graph cortex —
 about 60 kB gzip — enough to carry text → quads → tables → violations → shapes
 → text vortices → knowledge without leaving the document.
 
-## Loop X — The compression
+### The Loom
 
-Canonical MD-LD is machine-optimal, not human-optimal: carrier-dense,
-structurally regular, verbose between the brackets. Agents exist to close
-the gap — rewriting the oracle into narrative that says the same thing in
-fewer words:
+The ten mechanism loops are the substrate. **SDKC — Shapes-Driven Knowledge Curation — is
+the method they exist for**, demonstrated end-to-end in
+`examples/chat/llm-chat.md`. Its thesis is elevated in that document's own
+golden graph:
+
+> declare the shapes that describe the knowledge you wish you had, let the
+> validator's violations become the work list, author prose until every
+> violation resolves and every record becomes meaningful — then tighten the
+> shapes and repeat. Nothing enters the graph unjudged; nothing is claimed
+> without a signed statement willing to stand behind it.
 
 ```
-generate(parse(oracle)) ≡ generate(parse(rewrite))   // nothing lost   (Loop I)
-∧ criticalAgenticRead(parse(rewrite).md)             // still true     (reader)
-∧ countLOC(rewrite) < countLOC(oracle)               // actually less (metric)
+        ┌──────── tighten shapes ◀──────────────┐
+        │           (contract improves)         │
+        ▼                                      │
+   shapes ──evaluate()──▶ violations           │
+                          = the work list      │
+                          │                     │
+                          ▼                     │
+              author prose / quads              │
+                    │                           │
+                    ▼                           │
+              parse() → quads ──evaluate()──────┘
+                    ▲
+        records meaningful? (the reader judges —
+        the echo's boundary, never bypassed)
 ```
 
-Three conjuncts, three different failure modes. Drop a carrier and the
-first fails — Loop I is the safety gate. Write prose that reads as noise,
-or worse, as a lie, and the second fails — the independent reader is the
-semantic gate. Produce "compression" that is not smaller, and the third
-fails — `countLOC` is the honest metric, because an agent that cannot
-shrink the text has not understood it.
+Three conjuncts, three failure modes — the same discipline as the distiller:
 
-The division of labor is the same as Loop VIII's: **carriers carry the
-graph, readers carry the judgment, `countLOC` carries the score.** An
-agent compresses until the read degrades or the count stops falling —
-each iteration is a smaller document asserting the same quads. Canonical
-text is the oracle; narrative is the compression; quads are the truth.
-The rewrite loop is how "meaningful" becomes measurable: not by vibes,
-but by a graph equality, a critical read, and a line count.
+- **Violations reach zero** — `evaluate()` is the gate (the gate). The
+  reporting rule is absolute: *zero violations and meaningful records
+  before any work is reported complete* — violations are the work list,
+  never bypassed.
+- **Records are meaningful** — conformance is decidable; meaningfulness is
+  not. A record can satisfy every shape and still say nothing. The reader —
+  human or agent — judges, exactly as the echo's prose boundary requires.
+- **Shapes tighten each round** — curation that never edits the contract is
+  just data entry. Each cycle should leave the shapes *more honest* than it
+  found them: clearer `sh:name` keys, tighter paths, better `sh:message`
+  text — validation keeps authoring the schema instead of merely checking it.
+
+#### Sealed modules — the per-module oracle
+
+The walkthrough's document is a navigable root graph whose payloads stay
+dormant: each `llm:Step` carries its draft as `llm:payload` plus a seal —
+`llm:canonicalText` while being worked on, `llm:canonicalHash` once sealed.
+Verification is the echo applied per module:
+
+```js
+sha256(generate(parse({ text: module.payload }).quads).text) === module.canonicalHash
+```
+
+A `verify` tool regenerates canonical text for every module and compares
+digests — "all four oracles MATCH." This is the fast, reliable feedback
+loop the method runs on: **text + JS quad arrays + one equivalence check**.
+Any environment that supplies those three primitives can seal and verify
+modules the same way — the oracle is a function of the quad set, not of
+the repository.
+
+#### The golden graph — claims that must survive
+
+Some facts are not data — they are *elevated*: decisions, conclusions,
+hard rules. The parser detects the `rdf:Statement` pattern and elevates it
+into `result.statements` automatically; each carries `prov:wasAttributedTo`,
+an `llm:credential` of **rule / guideline / suggestion**, an
+`llm:signature`, and an `llm:previous` chain — an append-only ledger of
+decisions, immutable by construction rather than policy. The credential
+ceiling is the point: an agent's proposals enter at `suggestion` and reach
+`rule` only when countersigned by a human-held key. The golden graph stays
+small on purpose — it stores only what must survive everything else.
+
+#### Work is data
+
+The curation process itself is graph content: day logs are
+`llm:Conversation`s chained by `llm:follows`; every `llm:ToolCall` carries
+its `startedAt`/`endedAt` window; every `llm:ToolResult` names the call it
+`returned` from; every message answers who/what/when/on-whose-authority —
+all enforced by shapes. The audit trail is not a log file beside the graph;
+it is the graph, subject to the same loops as everything else (the addressI
+merge replays it; the address locates any claim to its exact characters).
+
+#### Why this generalizes
+
+The entire method needs exactly three primitives: **parseable text**,
+**JS quad arrays**, and **decidable equality** (generate-compare or hash).
+MD-LD ships all three in one ~60 kB file, but nothing in the cycle is
+MD-LD-specific — the shapes are data, the violations are a work list, the
+seals are hashes, the ledger is statements. Hand this document and the
+library to an agent in any environment and the loop closes the same way:
+*the contract proposes, the validator objects, the author answers, the
+oracle confirms.*
 
 ## The composition
 
 ```
 agent builds quads in JS
-  → generate()            syntax guaranteed        (Loop I)
+  → generate()            syntax guaranteed        (the echo)
   → rewrite prose         narrative freedom
-  → compress              same graph, fewer lines (Loop X)
-  → parse() → generate()  graph preservation       (Loop I)
-  → evaluate()            meaning admitted         (Loop III)
-  → extract()             only validated facts     (Loop III)
-  → recordTable()         admitted facts readable  (Loop IX)
-  → <quad-graph>          topology perceived       (Loop VIII)
+  → compress              same graph, fewer lines (the distiller)
+  → parse() → generate()  graph preservation       (the echo)
+  → evaluate()            violations = work list  (the gate)
+  → curate                author → re-evaluate → tighten shapes (the loom)
+  → seal                  canonicalHash oracles   (the loom)
+  → extract()             only validated facts     (the gate)
+  → recordTable()         admitted facts readable  (the workbench)
+  → <quad-graph>          topology perceived       (the eye)
   → JS iteration          business logic
 ```
 
 Each stage inherits its own invariant; each failure is **local and named** —
 this focus node, this path, this value, this constraint component, with a byte
-range attached (Loop VI). The agent's search space collapses from "rewrite
+range attached (the address). The agent's search space collapses from "rewrite
 everything" to "change this."
 
 Two properties complete the picture:
@@ -356,10 +491,13 @@ it — perception is gated by conformance.
 
 ## Where closure honestly stops
 
-- **Prose truth** — Loop I proves carriers survive any rewrite; free
+- **Prose truth** — the echo proves carriers survive any rewrite; free
   text between them is fidelity-checked, not truth-checked. Narrative
   is judged by readers — human or agent — never by the loop itself;
   durable claims belong in quads
+- **Record meaning** — the loom's second conjunct is the same boundary one
+  level up: `evaluate()` decides conformance, never meaningfulness. A
+  record can satisfy every shape and still say nothing; the reader judges
 - **Coherence, not correspondence** — a perfectly closed system can be
   perfectly wrong about the world. No loop detects error between graph and
   reality. PROV is in the core five for this reason: loops establish the
