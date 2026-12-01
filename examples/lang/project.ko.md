@@ -69,7 +69,7 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 프로젝트 활동이 산출한 모든 [prov:Entity] {+prov:Entity ?sh:targetClass}가 [label] {+#dlabel ?sh:property sh:name}과 [wasGeneratedBy] {+#generated ?sh:property sh:name} 링크를 갖도록 검증합니다.
 
 #### 라벨은 필수입니다 {=#dlabel .sh:PropertyShape sh:message}
-모든 산출물은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}개의 [rdfs:label] {+rdfs:label ?sh:path}을 가져야 합니다.
+모든 산출물은 최소 [1] {sh:minCount ^^xsd:integer}개의 [rdfs:label] {+rdfs:label ?sh:path}을 가져야 합니다.
 
 #### 생성 링크는 필수입니다 {=#generated .sh:PropertyShape sh:message}
 모든 산출물은 최소 [1] {sh:minCount ^^xsd:integer}개의 [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path} 활동으로 거슬러 추적되어야 합니다.

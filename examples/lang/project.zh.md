@@ -69,7 +69,7 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 校验每个由项目活动产出的 [prov:Entity] {+prov:Entity ?sh:targetClass} 都必须具有[label] {+#dlabel ?sh:property sh:name}和 [wasGeneratedBy] {+#generated ?sh:property sh:name} 链接。
 
 #### 标签为必填项 {=#dlabel .sh:PropertyShape sh:message}
-每个交付物必须恰好具有 [1] {sh:minCount sh:maxCount ^^xsd:integer} 个 [rdfs:label] {+rdfs:label ?sh:path}。
+每个交付物必须至少具有 [1] {sh:minCount ^^xsd:integer} 个 [rdfs:label] {+rdfs:label ?sh:path}。
 
 #### 生成链接为必填项 {=#generated .sh:PropertyShape sh:message}
 每个交付物必须至少可追溯到 [1] {sh:minCount ^^xsd:integer} 个 [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path} 活动。

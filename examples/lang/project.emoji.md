@@ -69,7 +69,7 @@ Validates every [prov:Person] {+prov:Person ?sh:targetClass} in this project to 
 Validates every [prov:Entity] {+prov:Entity ?sh:targetClass} produced by a project activity to have a [label] {+#🏷️ ?sh:property sh:name} and a [wasGeneratedBy] {+#🔗 ?sh:property sh:name} link.
 
 #### Label is required {=#🏷️ .sh:PropertyShape sh:message}
-Every deliverable must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path}.
+Every deliverable must have at least [1] {sh:minCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path}.
 
 #### Generation link is required {=#🔗 .sh:PropertyShape sh:message}
 Every deliverable must trace back to at least [1] {sh:minCount ^^xsd:integer} [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path} activity.

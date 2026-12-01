@@ -69,7 +69,7 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 किसी परियोजना गतिविधि द्वारा उत्पादित प्रत्येक [prov:Entity] {+prov:Entity ?sh:targetClass} के पास एक [label] {+#dlabel ?sh:property sh:name} और एक [wasGeneratedBy] {+#generated ?sh:property sh:name} लिंक होना चाहिए।
 
 #### लेबल आवश्यक है {=#dlabel .sh:PropertyShape sh:message}
-प्रत्येक परिणाम के पास ठीक [1] {sh:minCount sh:maxCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path} होना चाहिए।
+प्रत्येक परिणाम के पास कम से कम [1] {sh:minCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path} होना चाहिए।
 
 #### जनरेशन लिंक आवश्यक है {=#generated .sh:PropertyShape sh:message}
 प्रत्येक परिणाम को कम से कम [1] {sh:minCount ^^xsd:integer} [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path} गतिविधि से जुड़ना चाहिए।

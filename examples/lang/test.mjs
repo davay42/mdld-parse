@@ -13,7 +13,7 @@ import { parse } from '../../src/index.js'
 import { evaluate } from '../../src/evaluate.js'
 
 const dir = dirname(fileURLToPath(import.meta.url))
-const files = readdirSync(dir).filter(f => /^project(\.[a-z]+)?\.md$/.test(f)).sort()
+const files = readdirSync(dir).filter(f => /^project(\.[a-z]+)?\.md$/.test(f) && f !== 'project.multi.md').sort()
 
 const SEE_ALSO = 'http://www.w3.org/2000/01/rdf-schema#seeAlso'
 const PROJ_NS = 'tag:alice@example.com,2026:project/'

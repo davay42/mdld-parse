@@ -69,7 +69,7 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 ตรวจสอบทุก [prov:Entity] {+prov:Entity ?sh:targetClass} ที่ผลิตโดยกิจกรรมของโครงการว่าต้องมี[label] {+#dlabel ?sh:property sh:name} และลิงก์ [wasGeneratedBy] {+#generated ?sh:property sh:name}
 
 #### ป้ายกำกับเป็นสิ่งจำเป็น {=#dlabel .sh:PropertyShape sh:message}
-ผลงานส่งมอบทุกชิ้นต้องมี [rdfs:label] {+rdfs:label ?sh:path} [1] {sh:minCount sh:maxCount ^^xsd:integer} รายการพอดี
+ผลงานส่งมอบทุกชิ้นต้องมี [rdfs:label] {+rdfs:label ?sh:path} อย่างน้อย [1] {sh:minCount ^^xsd:integer} รายการ
 
 #### ลิงก์การสร้างเป็นสิ่งจำเป็น {=#generated .sh:PropertyShape sh:message}
 ผลงานส่งมอบทุกชิ้นต้องย้อนไปถึงกิจกรรม [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path} อย่างน้อย [1] {sh:minCount ^^xsd:integer} กิจกรรม

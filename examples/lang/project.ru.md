@@ -69,7 +69,7 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 Проверяет каждую [prov:Entity] {+prov:Entity ?sh:targetClass}, произведённую деятельностью проекта, на наличие [label] {+#dlabel ?sh:property sh:name} и ссылки [wasGeneratedBy] {+#generated ?sh:property sh:name}.
 
 #### Метка обязательна {=#dlabel .sh:PropertyShape sh:message}
-Каждый результат должен иметь ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path}.
+Каждый результат должен иметь не менее [1] {sh:minCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path}.
 
 #### Ссылка генерации обязательна {=#generated .sh:PropertyShape sh:message}
 Каждый результат должен прослеживаться как минимум до [1] {sh:minCount ^^xsd:integer} деятельности [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path}.

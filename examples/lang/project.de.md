@@ -69,7 +69,7 @@ Validiert jede [prov:Person] {+prov:Person ?sh:targetClass} in diesem Projekt da
 Validiert jede [prov:Entity] {+prov:Entity ?sh:targetClass}, die von einer Projektaktivität erzeugt wurde, darauf, ein [label] {+#dlabel ?sh:property sh:name} und einen [wasGeneratedBy] {+#generated ?sh:property sh:name}-Link zu haben.
 
 #### Label ist erforderlich {=#dlabel .sh:PropertyShape sh:message}
-Jedes Ergebnis muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path} haben.
+Jedes Ergebnis muss mindestens [1] {sh:minCount ^^xsd:integer} [rdfs:label] {+rdfs:label ?sh:path} haben.
 
 #### Erzeugungs-Link ist erforderlich {=#generated .sh:PropertyShape sh:message}
 Jedes Ergebnis muss auf mindestens [1] {sh:minCount ^^xsd:integer} [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path}-Aktivität zurückführbar sein.

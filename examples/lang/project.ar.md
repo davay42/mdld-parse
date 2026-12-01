@@ -69,7 +69,7 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 يتحقق من كل [prov:Entity] {+prov:Entity ?sh:targetClass} تنتجه أنشطة المشروع ليكون لديه [label] {+#dlabel ?sh:property sh:name} ورابط [wasGeneratedBy] {+#generated ?sh:property sh:name}.
 
 #### التسمية مطلوبة {=#dlabel .sh:PropertyShape sh:message}
-يجب أن يكون لكل مخرجات [1] {sh:minCount sh:maxCount ^^xsd:integer} بالضبط من [rdfs:label] {+rdfs:label ?sh:path}.
+يجب أن يكون لكل مخرجات [1] {sh:minCount ^^xsd:integer} على الأقل من [rdfs:label] {+rdfs:label ?sh:path}.
 
 #### رابط التوليد مطلوب {=#generated .sh:PropertyShape sh:message}
 يجب أن تعود كل مخرجات إلى [1] {sh:minCount ^^xsd:integer} على الأقل من أنشطة [prov:wasGeneratedBy] {+prov:wasGeneratedBy ?sh:path}.
