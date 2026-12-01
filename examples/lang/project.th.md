@@ -1,4 +1,5 @@
 [โปรเจกต์] <tag:alice@example.com,2026:โปรเจกต์/>
+[proj] <tag:alice@example.com,2026:project/>
 
 # การออกแบบเว็บไซต์ใหม่ {=โปรเจกต์:เว็บไซต์ .โปรเจกต์:โปรเจกต์ .prov:Plan label @th}
 
@@ -86,3 +87,81 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 สร้างโดย: [เฟสออกแบบ] {+โปรเจกต์:เฟสออกแบบ ?prov:wasGeneratedBy}
 สืบทอดจาก: [การจัดทีม] {+โปรเจกต์:การจัดทีม ?prov:wasDerivedFrom}
 กำหนดเมื่อ: [2026-06-15T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
+
+
+## English Anchors
+
+{=โปรเจกต์:อลิซ}
+[alice] {+proj:alice ?rdfs:seeAlso}
+{=โปรเจกต์:เอกสาร-api}
+[api-docs] {+proj:api-docs ?rdfs:seeAlso}
+{=โปรเจกต์:บ็อบ}
+[bob] {+proj:bob ?rdfs:seeAlso}
+{=โปรเจกต์:งบประมาณ}
+[budget] {+proj:budget ?rdfs:seeAlso}
+{=โปรเจกต์:แคโรล}
+[carol] {+proj:carol ?rdfs:seeAlso}
+{=โปรเจกต์:DecimalCheck}
+[DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบผลงานส่งมอบ}
+[DeliverableShape] {+proj:DeliverableShape ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบผลงานส่งมอบ#dlabel}
+[DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบผลงานส่งมอบ#generated}
+[DeliverableShape#generated] {+proj:DeliverableShape#generated ?rdfs:seeAlso}
+{=โปรเจกต์:วันที่ส่งมอบ}
+[deliveredBy] {+proj:deliveredBy ?rdfs:seeAlso}
+{=โปรเจกต์:เอกสารออกแบบ}
+[design-docs] {+proj:design-docs ?rdfs:seeAlso}
+{=โปรเจกต์:เฟสออกแบบ}
+[design-phase] {+proj:design-phase ?rdfs:seeAlso}
+{=โปรเจกต์:ระบบออกแบบ}
+[design-system] {+proj:design-system ?rdfs:seeAlso}
+{=โปรเจกต์:เฟสพัฒนา}
+[dev-phase] {+proj:dev-phase ?rdfs:seeAlso}
+{=โปรเจกต์:อีเมล}
+[email] {+proj:email ?rdfs:seeAlso}
+{=โปรเจกต์:ฝ่ายการตลาด}
+[marketing] {+proj:marketing ?rdfs:seeAlso}
+{=โปรเจกต์:กำหนดการเดิม}
+[original-timeline] {+proj:original-timeline ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบบุคคล}
+[PersonShape] {+proj:PersonShape ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบบุคคล#email}
+[PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบบุคคล#role}
+[PersonShape#role] {+proj:PersonShape#role ?rdfs:seeAlso}
+{=โปรเจกต์:โปรเจกต์}
+[Project] {+proj:Project ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบโปรเจกต์}
+[ProjectShape] {+proj:ProjectShape ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบโปรเจกต์#budget}
+[ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบโปรเจกต์#sponsor}
+[ProjectShape#sponsor] {+proj:ProjectShape#sponsor ?rdfs:seeAlso}
+{=โปรเจกต์:รูปแบบโปรเจกต์#status}
+[ProjectShape#status] {+proj:ProjectShape#status ?rdfs:seeAlso}
+{=โปรเจกต์:ต้นแบบ}
+[prototype] {+proj:prototype ?rdfs:seeAlso}
+{=โปรเจกต์:แผน-q2}
+[q2-plan] {+proj:q2-plan ?rdfs:seeAlso}
+{=โปรเจกต์:บทบาท}
+[role] {+proj:role ?rdfs:seeAlso}
+{=โปรเจกต์:ผู้สนับสนุน}
+[sponsor] {+proj:sponsor ?rdfs:seeAlso}
+{=โปรเจกต์:ผู้มีส่วนได้ส่วนเสีย}
+[stakeholder] {+proj:stakeholder ?rdfs:seeAlso}
+{=โปรเจกต์:สถานะ}
+[status] {+proj:status ?rdfs:seeAlso}
+{=โปรเจกต์:แถลงการณ์ระบบออกแบบ}
+[stmt-design-system] {+proj:stmt-design-system ?rdfs:seeAlso}
+{=โปรเจกต์:แถลงการณ์กำหนดการ}
+[stmt-schedule] {+proj:stmt-schedule ?rdfs:seeAlso}
+{=โปรเจกต์:ฝ่ายสนับสนุนลูกค้า}
+[support] {+proj:support ?rdfs:seeAlso}
+{=โปรเจกต์:การจัดทีม}
+[team-formation] {+proj:team-formation ?rdfs:seeAlso}
+{=โปรเจกต์:โครงสร้างทีม}
+[team-structure] {+proj:team-structure ?rdfs:seeAlso}
+{=โปรเจกต์:เว็บไซต์}
+[website] {+proj:website ?rdfs:seeAlso}

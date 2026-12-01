@@ -1,4 +1,5 @@
 [项目] <tag:alice@example.com,2026:项目/>
+[proj] <tag:alice@example.com,2026:project/>
 
 # 网站改版项目 {=项目:网站 .项目:项目 .prov:Plan label @zh}
 
@@ -86,3 +87,81 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 生成于:[设计阶段] {+项目:设计阶段 ?prov:wasGeneratedBy}
 派生自:[团队组建] {+项目:团队组建 ?prov:wasDerivedFrom}
 确定于: [2026-06-15T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
+
+
+## English Anchors
+
+{=项目:爱丽丝}
+[alice] {+proj:alice ?rdfs:seeAlso}
+{=项目:接口文档}
+[api-docs] {+proj:api-docs ?rdfs:seeAlso}
+{=项目:鲍勃}
+[bob] {+proj:bob ?rdfs:seeAlso}
+{=项目:预算}
+[budget] {+proj:budget ?rdfs:seeAlso}
+{=项目:卡罗尔}
+[carol] {+proj:carol ?rdfs:seeAlso}
+{=项目:DecimalCheck}
+[DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}
+{=项目:交付物形状}
+[DeliverableShape] {+proj:DeliverableShape ?rdfs:seeAlso}
+{=项目:交付物形状#dlabel}
+[DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?rdfs:seeAlso}
+{=项目:交付物形状#generated}
+[DeliverableShape#generated] {+proj:DeliverableShape#generated ?rdfs:seeAlso}
+{=项目:交付日期}
+[deliveredBy] {+proj:deliveredBy ?rdfs:seeAlso}
+{=项目:设计文档}
+[design-docs] {+proj:design-docs ?rdfs:seeAlso}
+{=项目:设计阶段}
+[design-phase] {+proj:design-phase ?rdfs:seeAlso}
+{=项目:设计系统}
+[design-system] {+proj:design-system ?rdfs:seeAlso}
+{=项目:开发阶段}
+[dev-phase] {+proj:dev-phase ?rdfs:seeAlso}
+{=项目:邮箱}
+[email] {+proj:email ?rdfs:seeAlso}
+{=项目:市场部}
+[marketing] {+proj:marketing ?rdfs:seeAlso}
+{=项目:原定时间线}
+[original-timeline] {+proj:original-timeline ?rdfs:seeAlso}
+{=项目:人员形状}
+[PersonShape] {+proj:PersonShape ?rdfs:seeAlso}
+{=项目:人员形状#email}
+[PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso}
+{=项目:人员形状#role}
+[PersonShape#role] {+proj:PersonShape#role ?rdfs:seeAlso}
+{=项目:项目}
+[Project] {+proj:Project ?rdfs:seeAlso}
+{=项目:项目形状}
+[ProjectShape] {+proj:ProjectShape ?rdfs:seeAlso}
+{=项目:项目形状#budget}
+[ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso}
+{=项目:项目形状#sponsor}
+[ProjectShape#sponsor] {+proj:ProjectShape#sponsor ?rdfs:seeAlso}
+{=项目:项目形状#status}
+[ProjectShape#status] {+proj:ProjectShape#status ?rdfs:seeAlso}
+{=项目:原型}
+[prototype] {+proj:prototype ?rdfs:seeAlso}
+{=项目:二季度计划}
+[q2-plan] {+proj:q2-plan ?rdfs:seeAlso}
+{=项目:角色}
+[role] {+proj:role ?rdfs:seeAlso}
+{=项目:赞助方}
+[sponsor] {+proj:sponsor ?rdfs:seeAlso}
+{=项目:利益相关方}
+[stakeholder] {+proj:stakeholder ?rdfs:seeAlso}
+{=项目:状态}
+[status] {+proj:status ?rdfs:seeAlso}
+{=项目:设计系统声明}
+[stmt-design-system] {+proj:stmt-design-system ?rdfs:seeAlso}
+{=项目:时间表声明}
+[stmt-schedule] {+proj:stmt-schedule ?rdfs:seeAlso}
+{=项目:客服部}
+[support] {+proj:support ?rdfs:seeAlso}
+{=项目:团队组建}
+[team-formation] {+proj:team-formation ?rdfs:seeAlso}
+{=项目:团队结构}
+[team-structure] {+proj:team-structure ?rdfs:seeAlso}
+{=项目:网站}
+[website] {+proj:website ?rdfs:seeAlso}

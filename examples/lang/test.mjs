@@ -15,10 +15,31 @@ import { evaluate } from '../../src/evaluate.js'
 const dir = dirname(fileURLToPath(import.meta.url))
 const files = readdirSync(dir).filter(f => /^project(\.[a-z]+)?\.md$/.test(f)).sort()
 
+const SEE_ALSO = 'http://www.w3.org/2000/01/rdf-schema#seeAlso'
+const PROJ_NS = 'tag:alice@example.com,2026:project/'
+const isCustom = v => typeof v === 'string' && v.includes('alice@example.com,2026:')
+
 /** Structural signature: everything except literal values and node IRIs. */
 function signature(file) {
   const { quads, context } = parse({ text: readFileSync(join(dir, file), 'utf8') })
   const report = evaluate({ quads, context, allowJS: true })
+
+  // rdfs:seeAlso anchors are cross-language links, not structure — excluded
+  // from the quad count so variants stay comparable to the English baseline.
+  const structural = quads.filter(q => q.predicate.value !== SEE_ALSO)
+  const seeAlso = quads.filter(q => q.predicate.value === SEE_ALSO)
+
+  // Every native (non-proj:) custom IRI must anchor to its proj: English
+  // counterpart via rdfs:seeAlso — the machine-readable language bridge.
+  const anchored = new Set(seeAlso.map(q => q.subject.value))
+  const nativeIRIs = new Set()
+  for (const q of quads) {
+    for (const t of [q.subject, q.predicate, q.object]) {
+      if (t?.termType === 'NamedNode' && isCustom(t.value) && !t.value.startsWith(PROJ_NS)) nativeIRIs.add(t.value)
+    }
+  }
+  const unanchored = [...nativeIRIs].filter(iri => !anchored.has(iri))
+  const badTargets = seeAlso.filter(q => q.object.termType !== 'NamedNode' || !q.object.value.startsWith(PROJ_NS))
 
   // Per record: sorted sh:name keys + value JS types. Node keys differ per
   // language (native IRIs), so records are compared as an unordered multiset.
@@ -35,7 +56,10 @@ function signature(file) {
 
   return {
     file,
-    quads: quads.length,
+    quads: structural.length,
+    seeAlso: seeAlso.length,
+    unanchored,
+    badTargets,
     violations: report.violations.length,
     recordCount: records.length,
     records,
@@ -48,12 +72,15 @@ let failed = false
 // Baseline = English project.md (or first file alphabetically if absent)
 const baseline = results.find(r => r.file === 'project.md') ?? results[0]
 
-console.log('file            quads  viol  records')
+console.log('file            quads  see  viol  records')
 for (const r of results) {
   const ok = r.quads === baseline.quads && r.violations === baseline.violations
     && r.recordCount === baseline.recordCount && JSON.stringify(r.records) === JSON.stringify(baseline.records)
+    && r.unanchored.length === 0 && r.badTargets.length === 0
   if (!ok) failed = true
-  console.log(`${r.file.padEnd(15)} ${String(r.quads).padStart(5)} ${String(r.violations).padStart(5)} ${String(r.recordCount).padStart(8)}  ${ok ? 'ok' : 'MISMATCH'}`)
+  console.log(`${r.file.padEnd(15)} ${String(r.quads).padStart(5)} ${String(r.seeAlso).padStart(4)} ${String(r.violations).padStart(5)} ${String(r.recordCount).padStart(8)}  ${ok ? 'ok' : 'MISMATCH'}`)
+  if (r.unanchored.length) console.log(`  unanchored: ${r.unanchored.slice(0, 3).join(', ')}`)
+  if (r.badTargets.length) console.log(`  bad seeAlso targets: ${r.badTargets.length}`)
 }
 
 // ── NFC normalization guard ──────────────────────────────────────────────────

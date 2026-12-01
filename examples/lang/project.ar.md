@@ -1,4 +1,5 @@
 [مشروع] <tag:alice@example.com,2026:مشروع/>
+[proj] <tag:alice@example.com,2026:project/>
 
 # إعادة تصميم الموقع {=مشروع:موقع .مشروع:مشروع .prov:Plan label @ar}
 
@@ -86,3 +87,81 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 أُنتج بواسطة: [مرحلة التصميم] {+مشروع:مرحلة-التصميم ?prov:wasGeneratedBy}
 مشتق من: [تشكيل الفريق] {+مشروع:تشكيل-الفريق ?prov:wasDerivedFrom}
 ثُبّت في: [2026-06-15T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
+
+
+## English Anchors
+
+{=مشروع:أليس}
+[alice] {+proj:alice ?rdfs:seeAlso}
+{=مشروع:وثائق-الواجهة}
+[api-docs] {+proj:api-docs ?rdfs:seeAlso}
+{=مشروع:بوب}
+[bob] {+proj:bob ?rdfs:seeAlso}
+{=مشروع:الميزانية}
+[budget] {+proj:budget ?rdfs:seeAlso}
+{=مشروع:كارول}
+[carol] {+proj:carol ?rdfs:seeAlso}
+{=مشروع:DecimalCheck}
+[DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}
+{=مشروع:شكل-التسليم}
+[DeliverableShape] {+proj:DeliverableShape ?rdfs:seeAlso}
+{=مشروع:شكل-التسليم#dlabel}
+[DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?rdfs:seeAlso}
+{=مشروع:شكل-التسليم#generated}
+[DeliverableShape#generated] {+proj:DeliverableShape#generated ?rdfs:seeAlso}
+{=مشروع:تاريخ-التسليم}
+[deliveredBy] {+proj:deliveredBy ?rdfs:seeAlso}
+{=مشروع:وثائق-التصميم}
+[design-docs] {+proj:design-docs ?rdfs:seeAlso}
+{=مشروع:مرحلة-التصميم}
+[design-phase] {+proj:design-phase ?rdfs:seeAlso}
+{=مشروع:نظام-التصميم}
+[design-system] {+proj:design-system ?rdfs:seeAlso}
+{=مشروع:مرحلة-التطوير}
+[dev-phase] {+proj:dev-phase ?rdfs:seeAlso}
+{=مشروع:البريد-الإلكتروني}
+[email] {+proj:email ?rdfs:seeAlso}
+{=مشروع:التسويق}
+[marketing] {+proj:marketing ?rdfs:seeAlso}
+{=مشروع:الجدول-الزمني-الأصلي}
+[original-timeline] {+proj:original-timeline ?rdfs:seeAlso}
+{=مشروع:شكل-الشخص}
+[PersonShape] {+proj:PersonShape ?rdfs:seeAlso}
+{=مشروع:شكل-الشخص#email}
+[PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso}
+{=مشروع:شكل-الشخص#role}
+[PersonShape#role] {+proj:PersonShape#role ?rdfs:seeAlso}
+{=مشروع:مشروع}
+[Project] {+proj:Project ?rdfs:seeAlso}
+{=مشروع:شكل-المشروع}
+[ProjectShape] {+proj:ProjectShape ?rdfs:seeAlso}
+{=مشروع:شكل-المشروع#budget}
+[ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso}
+{=مشروع:شكل-المشروع#sponsor}
+[ProjectShape#sponsor] {+proj:ProjectShape#sponsor ?rdfs:seeAlso}
+{=مشروع:شكل-المشروع#status}
+[ProjectShape#status] {+proj:ProjectShape#status ?rdfs:seeAlso}
+{=مشروع:نموذج-أولي}
+[prototype] {+proj:prototype ?rdfs:seeAlso}
+{=مشروع:خطة-الربع-الثاني}
+[q2-plan] {+proj:q2-plan ?rdfs:seeAlso}
+{=مشروع:الدور}
+[role] {+proj:role ?rdfs:seeAlso}
+{=مشروع:الراعي}
+[sponsor] {+proj:sponsor ?rdfs:seeAlso}
+{=مشروع:صاحب-مصلحة}
+[stakeholder] {+proj:stakeholder ?rdfs:seeAlso}
+{=مشروع:الحالة}
+[status] {+proj:status ?rdfs:seeAlso}
+{=مشروع:بيان-نظام-التصميم}
+[stmt-design-system] {+proj:stmt-design-system ?rdfs:seeAlso}
+{=مشروع:بيان-الجدول-الزمني}
+[stmt-schedule] {+proj:stmt-schedule ?rdfs:seeAlso}
+{=مشروع:دعم-العملاء}
+[support] {+proj:support ?rdfs:seeAlso}
+{=مشروع:تشكيل-الفريق}
+[team-formation] {+proj:team-formation ?rdfs:seeAlso}
+{=مشروع:هيكل-الفريق}
+[team-structure] {+proj:team-structure ?rdfs:seeAlso}
+{=مشروع:موقع}
+[website] {+proj:website ?rdfs:seeAlso}

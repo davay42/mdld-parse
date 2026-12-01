@@ -1,4 +1,5 @@
 [projekt] <tag:alice@example.com,2026:projekt/>
+[proj] <tag:alice@example.com,2026:project/>
 
 # Website-Relaunch {=projekt:website .projekt:Projekt .prov:Plan label @de}
 
@@ -86,3 +87,81 @@ Festgelegt: [2026-07-30T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
 Erzeugt durch: [Designphase] {+projekt:design-phase ?prov:wasGeneratedBy}
 Abgeleitet aus: [Team-Bildung] {+projekt:team-bildung ?prov:wasDerivedFrom}
 Festgelegt: [2026-06-15T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
+
+
+## English Anchors
+
+{=projekt:alice}
+[alice] {+proj:alice ?rdfs:seeAlso}
+{=projekt:api-doku}
+[api-docs] {+proj:api-docs ?rdfs:seeAlso}
+{=projekt:bob}
+[bob] {+proj:bob ?rdfs:seeAlso}
+{=projekt:budget}
+[budget] {+proj:budget ?rdfs:seeAlso}
+{=projekt:carol}
+[carol] {+proj:carol ?rdfs:seeAlso}
+{=projekt:DecimalCheck}
+[DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}
+{=projekt:ErgebnisShape}
+[DeliverableShape] {+proj:DeliverableShape ?rdfs:seeAlso}
+{=projekt:ErgebnisShape#dlabel}
+[DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?rdfs:seeAlso}
+{=projekt:ErgebnisShape#generated}
+[DeliverableShape#generated] {+proj:DeliverableShape#generated ?rdfs:seeAlso}
+{=projekt:geliefert-am}
+[deliveredBy] {+proj:deliveredBy ?rdfs:seeAlso}
+{=projekt:design-doku}
+[design-docs] {+proj:design-docs ?rdfs:seeAlso}
+{=projekt:design-phase}
+[design-phase] {+proj:design-phase ?rdfs:seeAlso}
+{=projekt:designsystem}
+[design-system] {+proj:design-system ?rdfs:seeAlso}
+{=projekt:entwicklung}
+[dev-phase] {+proj:dev-phase ?rdfs:seeAlso}
+{=projekt:email}
+[email] {+proj:email ?rdfs:seeAlso}
+{=projekt:marketing}
+[marketing] {+proj:marketing ?rdfs:seeAlso}
+{=projekt:ursprungs-zeitplan}
+[original-timeline] {+proj:original-timeline ?rdfs:seeAlso}
+{=projekt:PersonShape}
+[PersonShape] {+proj:PersonShape ?rdfs:seeAlso}
+{=projekt:PersonShape#email}
+[PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso}
+{=projekt:PersonShape#role}
+[PersonShape#role] {+proj:PersonShape#role ?rdfs:seeAlso}
+{=projekt:Projekt}
+[Project] {+proj:Project ?rdfs:seeAlso}
+{=projekt:ProjektShape}
+[ProjectShape] {+proj:ProjectShape ?rdfs:seeAlso}
+{=projekt:ProjektShape#budget}
+[ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso}
+{=projekt:ProjektShape#sponsor}
+[ProjectShape#sponsor] {+proj:ProjectShape#sponsor ?rdfs:seeAlso}
+{=projekt:ProjektShape#status}
+[ProjectShape#status] {+proj:ProjectShape#status ?rdfs:seeAlso}
+{=projekt:prototyp}
+[prototype] {+proj:prototype ?rdfs:seeAlso}
+{=projekt:q2-plan}
+[q2-plan] {+proj:q2-plan ?rdfs:seeAlso}
+{=projekt:rolle}
+[role] {+proj:role ?rdfs:seeAlso}
+{=projekt:sponsor}
+[sponsor] {+proj:sponsor ?rdfs:seeAlso}
+{=projekt:stakeholder}
+[stakeholder] {+proj:stakeholder ?rdfs:seeAlso}
+{=projekt:status}
+[status] {+proj:status ?rdfs:seeAlso}
+{=projekt:aussage-designsystem}
+[stmt-design-system] {+proj:stmt-design-system ?rdfs:seeAlso}
+{=projekt:aussage-zeitplan}
+[stmt-schedule] {+proj:stmt-schedule ?rdfs:seeAlso}
+{=projekt:support}
+[support] {+proj:support ?rdfs:seeAlso}
+{=projekt:team-bildung}
+[team-formation] {+proj:team-formation ?rdfs:seeAlso}
+{=projekt:team-struktur}
+[team-structure] {+proj:team-structure ?rdfs:seeAlso}
+{=projekt:website}
+[website] {+proj:website ?rdfs:seeAlso}

@@ -1,4 +1,5 @@
 [проект] <tag:alice@example.com,2026:проект/>
+[proj] <tag:alice@example.com,2026:project/>
 
 # Редизайн сайта {=проект:сайт .проект:Проект .prov:Plan label @ru}
 
@@ -86,3 +87,81 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 Сгенерировано: [фаза дизайна] {+проект:фаза-дизайна ?prov:wasGeneratedBy}
 Выведено из: [формирование команды] {+проект:формирование-команды ?prov:wasDerivedFrom}
 Установлено: [2026-06-15T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
+
+
+## English Anchors
+
+{=проект:алиса}
+[alice] {+proj:alice ?rdfs:seeAlso}
+{=проект:документация-api}
+[api-docs] {+proj:api-docs ?rdfs:seeAlso}
+{=проект:боб}
+[bob] {+proj:bob ?rdfs:seeAlso}
+{=проект:бюджет}
+[budget] {+proj:budget ?rdfs:seeAlso}
+{=проект:карол}
+[carol] {+proj:carol ?rdfs:seeAlso}
+{=проект:DecimalCheck}
+[DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}
+{=проект:форма-результата}
+[DeliverableShape] {+proj:DeliverableShape ?rdfs:seeAlso}
+{=проект:форма-результата#dlabel}
+[DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?rdfs:seeAlso}
+{=проект:форма-результата#generated}
+[DeliverableShape#generated] {+proj:DeliverableShape#generated ?rdfs:seeAlso}
+{=проект:дата-поставки}
+[deliveredBy] {+proj:deliveredBy ?rdfs:seeAlso}
+{=проект:документация-дизайна}
+[design-docs] {+proj:design-docs ?rdfs:seeAlso}
+{=проект:фаза-дизайна}
+[design-phase] {+proj:design-phase ?rdfs:seeAlso}
+{=проект:дизайн-система}
+[design-system] {+proj:design-system ?rdfs:seeAlso}
+{=проект:фаза-разработки}
+[dev-phase] {+proj:dev-phase ?rdfs:seeAlso}
+{=проект:электронная-почта}
+[email] {+proj:email ?rdfs:seeAlso}
+{=проект:маркетинг}
+[marketing] {+proj:marketing ?rdfs:seeAlso}
+{=проект:исходный-график}
+[original-timeline] {+proj:original-timeline ?rdfs:seeAlso}
+{=проект:форма-персоны}
+[PersonShape] {+proj:PersonShape ?rdfs:seeAlso}
+{=проект:форма-персоны#email}
+[PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso}
+{=проект:форма-персоны#role}
+[PersonShape#role] {+proj:PersonShape#role ?rdfs:seeAlso}
+{=проект:Проект}
+[Project] {+proj:Project ?rdfs:seeAlso}
+{=проект:форма-проекта}
+[ProjectShape] {+proj:ProjectShape ?rdfs:seeAlso}
+{=проект:форма-проекта#budget}
+[ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso}
+{=проект:форма-проекта#sponsor}
+[ProjectShape#sponsor] {+proj:ProjectShape#sponsor ?rdfs:seeAlso}
+{=проект:форма-проекта#status}
+[ProjectShape#status] {+proj:ProjectShape#status ?rdfs:seeAlso}
+{=проект:прототип}
+[prototype] {+proj:prototype ?rdfs:seeAlso}
+{=проект:план-q2}
+[q2-plan] {+proj:q2-plan ?rdfs:seeAlso}
+{=проект:роль}
+[role] {+proj:role ?rdfs:seeAlso}
+{=проект:спонсор}
+[sponsor] {+proj:sponsor ?rdfs:seeAlso}
+{=проект:заинтересованная-сторона}
+[stakeholder] {+proj:stakeholder ?rdfs:seeAlso}
+{=проект:статус}
+[status] {+proj:status ?rdfs:seeAlso}
+{=проект:утверждение-дизайн-система}
+[stmt-design-system] {+proj:stmt-design-system ?rdfs:seeAlso}
+{=проект:утверждение-график}
+[stmt-schedule] {+proj:stmt-schedule ?rdfs:seeAlso}
+{=проект:поддержка}
+[support] {+proj:support ?rdfs:seeAlso}
+{=проект:формирование-команды}
+[team-formation] {+proj:team-formation ?rdfs:seeAlso}
+{=проект:структура-команды}
+[team-structure] {+proj:team-structure ?rdfs:seeAlso}
+{=проект:сайт}
+[website] {+proj:website ?rdfs:seeAlso}

@@ -1,4 +1,5 @@
 [프로젝트] <tag:alice@example.com,2026:프로젝트/>
+[proj] <tag:alice@example.com,2026:project/>
 
 # 웹사이트 리디자인 {=프로젝트:웹사이트 .프로젝트:프로젝트 .prov:Plan label @ko}
 
@@ -86,3 +87,81 @@ return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
 생성 주체: [디자인 단계] {+프로젝트:디자인-단계 ?prov:wasGeneratedBy}
 파생 출처: [팀 구성] {+프로젝트:팀-구성 ?prov:wasDerivedFrom}
 확정 시각: [2026-06-15T00:00:00Z] {prov:generatedAtTime ^^xsd:dateTime}
+
+
+## English Anchors
+
+{=프로젝트:앨리스}
+[alice] {+proj:alice ?rdfs:seeAlso}
+{=프로젝트:api-문서}
+[api-docs] {+proj:api-docs ?rdfs:seeAlso}
+{=프로젝트:밥}
+[bob] {+proj:bob ?rdfs:seeAlso}
+{=프로젝트:예산}
+[budget] {+proj:budget ?rdfs:seeAlso}
+{=프로젝트:캐럴}
+[carol] {+proj:carol ?rdfs:seeAlso}
+{=프로젝트:DecimalCheck}
+[DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}
+{=프로젝트:산출물-셰이프}
+[DeliverableShape] {+proj:DeliverableShape ?rdfs:seeAlso}
+{=프로젝트:산출물-셰이프#dlabel}
+[DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?rdfs:seeAlso}
+{=프로젝트:산출물-셰이프#generated}
+[DeliverableShape#generated] {+proj:DeliverableShape#generated ?rdfs:seeAlso}
+{=프로젝트:납품일}
+[deliveredBy] {+proj:deliveredBy ?rdfs:seeAlso}
+{=프로젝트:디자인-문서}
+[design-docs] {+proj:design-docs ?rdfs:seeAlso}
+{=프로젝트:디자인-단계}
+[design-phase] {+proj:design-phase ?rdfs:seeAlso}
+{=프로젝트:디자인-시스템}
+[design-system] {+proj:design-system ?rdfs:seeAlso}
+{=프로젝트:개발-단계}
+[dev-phase] {+proj:dev-phase ?rdfs:seeAlso}
+{=프로젝트:이메일}
+[email] {+proj:email ?rdfs:seeAlso}
+{=프로젝트:마케팅팀}
+[marketing] {+proj:marketing ?rdfs:seeAlso}
+{=프로젝트:원래-일정}
+[original-timeline] {+proj:original-timeline ?rdfs:seeAlso}
+{=프로젝트:사람-셰이프}
+[PersonShape] {+proj:PersonShape ?rdfs:seeAlso}
+{=프로젝트:사람-셰이프#email}
+[PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso}
+{=프로젝트:사람-셰이프#role}
+[PersonShape#role] {+proj:PersonShape#role ?rdfs:seeAlso}
+{=프로젝트:프로젝트}
+[Project] {+proj:Project ?rdfs:seeAlso}
+{=프로젝트:프로젝트-셰이프}
+[ProjectShape] {+proj:ProjectShape ?rdfs:seeAlso}
+{=프로젝트:프로젝트-셰이프#budget}
+[ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso}
+{=프로젝트:프로젝트-셰이프#sponsor}
+[ProjectShape#sponsor] {+proj:ProjectShape#sponsor ?rdfs:seeAlso}
+{=프로젝트:프로젝트-셰이프#status}
+[ProjectShape#status] {+proj:ProjectShape#status ?rdfs:seeAlso}
+{=프로젝트:프로토타입}
+[prototype] {+proj:prototype ?rdfs:seeAlso}
+{=프로젝트:2분기-계획}
+[q2-plan] {+proj:q2-plan ?rdfs:seeAlso}
+{=프로젝트:역할}
+[role] {+proj:role ?rdfs:seeAlso}
+{=프로젝트:후원사}
+[sponsor] {+proj:sponsor ?rdfs:seeAlso}
+{=프로젝트:이해관계자}
+[stakeholder] {+proj:stakeholder ?rdfs:seeAlso}
+{=프로젝트:상태}
+[status] {+proj:status ?rdfs:seeAlso}
+{=프로젝트:디자인시스템-진술}
+[stmt-design-system] {+proj:stmt-design-system ?rdfs:seeAlso}
+{=프로젝트:일정-진술}
+[stmt-schedule] {+proj:stmt-schedule ?rdfs:seeAlso}
+{=프로젝트:고객지원팀}
+[support] {+proj:support ?rdfs:seeAlso}
+{=프로젝트:팀-구성}
+[team-formation] {+proj:team-formation ?rdfs:seeAlso}
+{=프로젝트:팀-구조}
+[team-structure] {+proj:team-structure ?rdfs:seeAlso}
+{=프로젝트:웹사이트}
+[website] {+proj:website ?rdfs:seeAlso}

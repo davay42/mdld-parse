@@ -12,7 +12,7 @@
   - Saves on `settled`, throttled during view changes, `pagehide`, and `disconnectedCallback`; all storage access guarded
 - **Store-seeded layouts reheat gently** — positions restored from the store start the simulation at `alpha = 0.25` instead of a full reheat, keeping refreshed layouts visually stable
 - **`<mdld-editor>` custom element** (~55 LOC inside `src/highlight.js`, zero-dependency) — a transparent `<textarea>` layered over a `highlight()`-painted `<pre>`: native caret, selection, IME, and undo with no contenteditable caret math. Attributes `value`/`placeholder`/`readonly`/`height`, `value` property, `input` events, `focus()`; Tab inserts two spaces; themeable via `--mdld-text`/`--mdld-caret`/`--mdld-placeholder` CSS vars. DOM-guarded like `<quad-graph>` — auto-registers in browser, `MdldEditor` export is `undefined` elsewhere
-- **Eight-variant `examples/lang/` suite** — `project.md` translated into German, Chinese, Arabic, Thai, Russian, Korean, and emoji with fully native vocabularies: native-script prefixes and local names (`projekt:`, `项目:`, `مشروع:`, `โปรเจกต์:`, `проект:`, `프로젝트:`, `🚀:`), transliterated person names, `langString` literals via `label @de` / `{pred @lang}` carriers, emoji fragment ids (`#💰`/`#🧾`), and ZWJ/VS16 sequences (`👩‍💼`, `🗂️`). W3C grounding (`rdf:`/`rdfs:`/`sh:`/`prov:`/`xsd:`) untouched; `sh:name` keys stay English — the stable POJO contract across languages
+- **Nine-variant `examples/lang/` suite** — `project.md` translated into German, Chinese, Arabic, Thai, Russian, Korean, Hindi, and emoji with fully native vocabularies: native-script prefixes and local names (`projekt:`, `项目:`, `مشروع:`, `โปรเจกต์:`, `проект:`, `프로젝트:`, `परियोजना:`, `🚀:`), transliterated person names, `langString` literals via `label @de` / `{pred @lang}` carriers, emoji fragment ids (`#💰`/`#🧾`), and ZWJ/VS16 sequences (`👩‍💼`, `🗂️`). W3C grounding (`rdf:`/`rdfs:`/`sh:`/`prov:`/`xsd:`) untouched; `sh:name` keys stay English — the stable POJO contract across languages
 - **`examples/lang/test.mjs`** — cross-language consistency guard: every variant must produce identical quad counts, violation counts, and POJO key/type signatures, plus the NFC cross-form regression check
 - **`docs/i18n.md`** — multilanguage authoring guide: the layering model (what translates vs. what stays canonical), `sh:name` contract stability, NFC normalization, script-specific notes (RTL, combining marks, emoji IRIs), and the `{+}`/`{=}` fence footgun
 - **`sh:js` spec alignment** — constraint signature is now the full W3C contract `fn(value, path, focusNode)` with `value` as the complete RDF term (`.value` lexical, `.datatype`, `.language`); `sh:jsFunctionName` resolves named functions via `options.jsLibraries`
@@ -34,7 +34,7 @@
 - **`sh:js` stays opt-in** (`allowJS: true`) — scripts are trusted code; the engine enforces the RDF/SHACL contract while shapes enforce domain truth, keeping lexical/datatype validation where it belongs: in the document, not the engine
 
 ### Verification
-- 207 core tests, 38 catalog demos, 4 ontology packs, 8/8 lang variants consistent
+- 207 core tests, 38 catalog demos, 4 ontology packs, 9/9 lang variants consistent
 
 ## v1.2.7 rebase to clean up history from malicious bot identification
 
