@@ -90,6 +90,61 @@ for (const file of packs) {
   }
 }
 
-console.log(`\n${packs.length} pack(s): ${failures === 0 ? 'all pass' : failures + ' failure(s)'}`)
+// Catalog contracts — *.catalog.md */Demo nodes verified against sibling packs.
+const catalogs = readdirSync(here).filter(f => f.endsWith('.catalog.md') && f !== 'shacl.catalog.md').sort()
+const localName = v => String(v || '').split(/[#/]/).pop()
+for (const file of catalogs) {
+  const base = file.replace(/\.catalog\.md$/, '')
+  console.log(`\n${file}`)
+  const { quads: catQuads } = parse({ text: readFileSync(join(here, file), 'utf8') })
+  let shapeQuads = []
+  try { shapeQuads = parse({ text: readFileSync(join(here, base + '.shapes.md'), 'utf8') }).quads } catch { /* catalog demos may be self-contained */ }
+  const isType = q => q.predicate.value.endsWith('type')
+  const shapeIris = shapeQuads.filter(q => isType(q) && localName(q.object.value) === 'NodeShape').map(q => q.subject.value)
+  const shapeByLocal = new Map(shapeIris.map(s => [localName(s), s]))
+  const demos = new Map()
+  for (const q of catQuads) {
+    if (isType(q) && localName(q.object.value) === 'Demo') {
+      const iri = q.subject.value
+      if (!demos.has(iri)) demos.set(iri, { name: iri.split(/[#/]/).pop(), source: null, expected: null, messages: [], pojo: null })
+    }
+  }
+  for (const q of catQuads) {
+    const d = demos.get(q.subject.value)
+    if (!d) continue
+    const p = localName(q.predicate.value)
+    if (p === 'demo') d.source = q.object.value
+    else if (p === 'expectedViolations') d.expected = parseInt(q.object.value, 10)
+    else if (p === 'expectedViolationMessage') d.messages.push(q.object.value)
+    else if (p === 'extractedPOJO') d.pojo = q.object.value
+  }
+  if (demos.size === 0) { console.log('  no */Demo contracts') ; continue }
+  for (const d of demos.values()) {
+    if (!d.source) { fail(`${file} ${d.name}: no demo source`); continue }
+    let parsed
+    try { parsed = parse({ text: d.source }) } catch (e) { fail(`${file} ${d.name} source parse error: ${e.message}`); continue }
+    const report = evaluate({ shapes: shapeQuads, data: parsed.quads, context: parsed.context, allowJS: true })
+    if (d.expected != null && report.violations.length === d.expected) ok(`${d.name}: ${d.expected} violation(s) as declared`)
+    else if (d.expected != null) fail(`${file} ${d.name}: expected ${d.expected} violations, got ${report.violations.length}`)
+    for (const m of d.messages) {
+      if (!report.violations.some(v => (v.message || '').includes(m))) fail(`${file} ${d.name}: expected violation message unmatched: ${m}`)
+    }
+    if (d.pojo != null) {
+      try {
+        const expected = JSON.parse(d.pojo)
+        const actual = {}
+        for (const key of Object.keys(expected)) {
+          const si = shapeByLocal.get(key) || shapeIris.find(s => s === key || s.endsWith('/' + key))
+          if (!si) { fail(`${file} ${d.name}: no shape for POJO key ${key}`); continue }
+          actual[key] = report.records[si] ?? {}
+        }
+        if (JSON.stringify(sortKeys(actual)) === JSON.stringify(sortKeys(expected))) ok(`${d.name} POJO matches graph contract`)
+        else fail(`${file} ${d.name} POJO mismatch — graph contract drifted`)
+      } catch (e) { fail(`${file} ${d.name} extractedPOJO check error: ${e.message}`) }
+    }
+  }
+}
+
+console.log(`\n${packs.length} pack(s), ${catalogs.length} catalog(s): ${failures === 0 ? 'all pass' : failures + ' failure(s)'}`)
 for (const p of problems) console.log('  FAIL', p)
 process.exit(failures === 0 ? 0 : 1)

@@ -41,7 +41,7 @@ var Literal = class extends Term {
 		this.value = "";
 		this.language = "";
 		this.datatype = null;
-		const dtMatch = id.match(/^"([^"\\]*(?:\\.[^"\\]*)*)"(\^\^([^"]+))?(@([^-]+)(--(.+))?)?$/);
+		const dtMatch = id.match(/^"([^"\\]*(?:\\.[^"\\]*)*)"(\^\^([^"]+))?(@([a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)(--(.+))?)?$/);
 		if (dtMatch) {
 			this.value = dtMatch[1].replace(/\\"/g, "\"").replace(/\\\\/g, "\\");
 			if (dtMatch[5]) {
