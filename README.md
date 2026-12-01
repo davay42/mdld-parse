@@ -827,7 +827,7 @@ const pojos = extract({ quads }, 'tag:ex,PersonShape');
 - **Out of scope by design** — SHACL-SPARQL, SHACL-AF, external JS libraries
 - **Shape-driven extraction (v1.2.1)** — `extract()` projects quads through  a shape into typed JS objects (`sh:name` keys, datatype casting, nested `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only fields that conform, so every key is a validated fact; `extractGraph()` returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero dependencies
 - **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()` record as a semantic HTML table: escaped text, `<time>` dates, nested POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface
-- **Language-agnostic authoring** — `examples/lang/` ships `project.md` translated into six languages (de/zh/ar/th/ru/ko) with fully native vocabularies: native-script IRIs, `langString` literals via `label @de` / `{pred @lang}`, stable English `sh:name` POJO keys, and `test.mjs` guarding cross-language structural consistency — run `node examples/lang/test.mjs`
+- **Language-agnostic authoring** — `examples/lang/` ships `project.md` translated into eight languages plus an emoji variant, with fully native vocabularies bridged to English by `rdfs:seeAlso` glosses and compilable into one canonical multilingual graph — see [`examples/lang/README.md`](./examples/lang/README.md)
 - **Measured** — `evaluate()` sustains ~500K quads/sec end-to-end (violations + records in one pass, tri-indexed + memoized graph cache): 25,000 products / ~125K quads in ~230ms, Apple Silicon
 
 Extraction uses the same shape — `sh:name` keys, datatype casting, conformance

@@ -54,6 +54,14 @@ The precise invariant is canonical **idempotence**:
 generate(parse(canonical)) ≡ canonical
 ```
 
+Stated as a three-way equality it becomes the full rewrite contract. Keep
+the canonical rendering as the **oracle** — the reference every rewrite is
+diffed against:
+
+```
+generate(quads) ≡ generate(parse(oracle)) ≡ generate(parse(narrative))
+```
+
 ```js
 import { parse, generate } from 'mdld-parse'
 const text = `# Alice {=ex:alice .prov:Person label}
@@ -69,6 +77,15 @@ projection is unchanged. "Did I break the data by editing the story?" becomes
 computation, not care. An agent that never touches bracket syntax works in
 quads — the thing it is most reliable at — and `generate()` compiles them into
 flawless text. Syntactic hallucination has no surface to occur on.
+
+One boundary deserves naming: the loop proves **fidelity, not prose truth**
+— no quad objects to a sentence *between* carriers. But the narrative is
+not unaccountable: it is *read*, critically, by an independent reader —
+human or agent. Meaningfulness, coherence, and fidelity to the knowledge
+presented are judged there, and any claim worth trusting can be promoted
+to a quad (which is exactly what `rdf:Statement` is for). The prose layer
+stays agentic all the way: agents write it, agents read it, agents rewrite
+it — carriers carry the graph, readers carry the judgment.
 
 ## Loop II — The codec
 
@@ -309,6 +326,10 @@ it — perception is gated by conformance.
 
 ## Where closure honestly stops
 
+- **Prose truth** — Loop I proves carriers survive any rewrite; free
+  text between them is fidelity-checked, not truth-checked. Narrative
+  is judged by readers — human or agent — never by the loop itself;
+  durable claims belong in quads
 - **Coherence, not correspondence** — a perfectly closed system can be
   perfectly wrong about the world. No loop detects error between graph and
   reality. PROV is in the core five for this reason: loops establish the
