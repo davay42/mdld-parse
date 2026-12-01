@@ -913,7 +913,7 @@ promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof
 | **The Crucible** | Substrate | records ⊕ violations partition `evaluate()`; records are pure functions of quads+shapes — knowledge as JSON, text optional | JS quad arrays → `evaluate()` → `{violations, records}` |
 | **The Echo** | Fidelity | `generate(parse(canonical)) ≡ canonical` | canonical serializer |
 | **The Envelope** | Fidelity | MD-LD → HTML → MD-LD → same quads | `render()`/`deconstruct()` |
-| **The Distiller** | Fidelity | rewrite preserves graph ∧ survives critical read ∧ fewer lines | `generate(parse(n))` + `countLOC` |
+| **The Narrative Condenser** | Fidelity | rewrite preserves graph ∧ `.md` narrative survives critical read ∧ fewer lines | `generate(parse(n))` + `countLOC` |
 | **The Gate** | Admission | violations and records are mutually exclusive | `evaluate()` single traversal |
 | **The Triangle** | Admission | spec ↔ docs ↔ code, 101/101 terms | catalog coverage+sync selftest |
 | **The Seeds** | Admission | examples carry source+violations+POJOs in-graph | `cat:Demo`/`pack:Demo` nodes |
@@ -925,7 +925,7 @@ promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof
 
 The strata: **substrate** (knowledge before text — the crucible: JS
 quads → `evaluate()` → records, SDKC's kernel), **fidelity** (nothing
-lost — the echo, the envelope, the distiller), **admission** (nothing
+lost — the echo, the envelope, the condenser), **admission** (nothing
 false passes — the gate, the triangle, the seeds), **lineage** (every
 quad has an address and a history — the address, the confluence), and
 **practice** (perceive, render, curate — the eye, the workbench, the

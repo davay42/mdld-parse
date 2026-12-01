@@ -138,21 +138,47 @@ const runners = {
     return [same && html.includes('data-'), `codec: ${p1.quads.length} quads survive HTML (${html.length}b)`]
   },
 
-  'The Distiller': () => {
+  'The Narrative Condenser': () => {
+    const CORE = `## NeedsName {=ex:NeedsName .sh:NodeShape label}
+[Widget] {+ex:Widget ?sh:targetClass}
+[name] {+#nn ?sh:property sh:name}
+## Name required {=#nn .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[name] {+ex:name ?sh:path}
+## Widget one {=ex:w1 .ex:Widget label}
+[w1-name] {ex:name}
+## Widget two {=ex:w2 .ex:Widget label}`
     const oracle = `[ex] <https://example.org/d/>
-# Doc {=ex:doc label}
-This sentence exists only to make the oracle verbose.
-[alpha] {ex:value}
-[beta] {+ex:beta ?ex:links}
-Another sentence of pure narrative padding.`
+# Widgets {=ex:doc label}
+This document describes a widget naming contract at some length.
+${CORE}
+A second paragraph of pure narrative padding that carries no knowledge.`
     const rewrite = `[ex] <https://example.org/d/>
-# Doc {=ex:doc label}
-[alpha] {ex:value}
-[beta] {+ex:beta ?ex:links}`
+# Widgets {=ex:doc label}
+*w1 carries its name and conforms; w2 has none — it violates the contract.*
+${CORE}`
     const pO = parse({ text: oracle }), pR = parse({ text: rewrite })
     const sameGraph = canon(pO.quads, pO.context) === canon(pR.quads, pR.context)
     const shrunk = rewrite.split('\n').length < oracle.split('\n').length
-    return [sameGraph && shrunk, `graph equal ∧ ${oracle.split('\n').length}→${rewrite.split('\n').length} lines (read conjunct is reader-judged)`]
+
+    // Agent A — blind reader: predicts the evaluation from parse().md alone
+    const md = pR.md
+    const near = (id, words) => new RegExp(`\\b${id}\\b[^.\\n]{0,60}(${words})|(${words})[^.\\n]{0,60}\\b${id}\\b`, 'i').test(md)
+    const aPredicts = {
+      w1Conforms: near('w1', 'conform|carry|pass|admit|valid'),
+      w2Violates: near('w2', 'violat|fail|miss|lack|absent|none'),
+    }
+    // ground truth — actual evaluate() on the same quads
+    const ev = evaluate({ quads: pR.quads })
+    const w1 = 'https://example.org/d/w1', w2 = 'https://example.org/d/w2'
+    const violators = new Set(ev.violations.map(v => v.focusNode?.value ?? v.focusNode))
+    const truth = {
+      w1Conforms: !violators.has(w1) && w1 in (ev.records['https://example.org/d/NeedsName'] ?? {}),
+      w2Violates: violators.has(w2),
+    }
+    const divergence = Object.keys(truth).filter(k => aPredicts[k] !== truth[k]).length
+    return [sameGraph && shrunk && divergence === 0,
+      `graph equal ∧ ${oracle.split('\n').length}→${rewrite.split('\n').length} lines ∧ blind .md predicts evaluate() (divergence ${divergence})`]
   },
 
   'The Gate': () => {

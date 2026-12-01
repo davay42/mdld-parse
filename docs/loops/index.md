@@ -42,7 +42,7 @@ presupposes, and families of closure above it:
   `evaluate()`, admitted as records. The boundary every conversion
   crosses; SDKC's kernel.
 - **Fidelity** — nothing is lost. `g(f(a)) ≡ a`: the echo, the envelope,
-  the distiller. Statements about *fidelity*.
+  the condenser. Statements about *fidelity*.
 - **Admission** — nothing false passes. `evaluate()` splits a graph into
   violations and records; `extract()` emits only conforming fields; the
   triangle and the seeds keep the system's self-description honest.
@@ -66,7 +66,7 @@ writes itself:
   on it.
 - **Fidelity** is *conservation* — quantities that survive every
   transformation, the way charge survives a circuit. Canonical form is
-  the conserved quantity; the echo, the envelope, and the distiller are
+  the conserved quantity; the echo, the envelope, and the condenser are
   three proofs that nothing leaks.
 - **Admission** is the *membrane* — selective permeability deciding what
   may enter, including the system's own self-description (the triangle)
@@ -184,7 +184,7 @@ the choice is deployment (SEO vs offline-first), not architecture. The lossy
 mode (`render(parse(mdld).md)` strips annotations) is opt-in and explicit:
 losslessness is the default; loss is a decision, not an accident.
 
-### The Distiller
+### The Narrative Condenser
 
 Canonical MD-LD is machine-optimal, not human-optimal: carrier-dense,
 structurally regular, verbose between the brackets. Agents exist to close
@@ -193,14 +193,14 @@ fewer words:
 
 ```
 generate(parse(oracle)) ≡ generate(parse(rewrite))   // nothing lost   (the echo)
-∧ criticalAgenticRead(parse(rewrite).md)             // still true     (reader)
+∧ criticalAgenticReadAsANarrative(parse(rewrite).md) // still true     (reader)
 ∧ countLOC(rewrite) < countLOC(oracle)               // actually less (metric)
 ```
 
 Three conjuncts, three different failure modes. Drop a carrier and the
 first fails — the echo is the safety gate. Write prose that reads as noise,
-or worse, as a lie, and the second fails — the independent reader is the
-semantic gate. Produce "compression" that is not smaller, and the third
+or worse, as a lie, and the second fails — the independent reader of the
+stripped narrative, `parse().md` as bare text, is the semantic gate. Produce "compression" that is not smaller, and the third
 fails — `countLOC` is the honest metric, because an agent that cannot
 shrink the text has not understood it.
 
@@ -211,6 +211,32 @@ each iteration is a smaller document asserting the same quads. Canonical
 text is the oracle; narrative is the compression; quads are the truth.
 The rewrite loop is how "meaningful" becomes measurable: not by vibes,
 but by a graph equality, a critical read, and a line count.
+
+The reader conjunct has a sharper form — **analysis by synthesis**. Two
+agents split the work along the same membrane the document does:
+
+- **Agent A — the blind reader.** Sees only `parse().md`: carriers
+  stripped, pure narrative. From that alone it predicts the evaluation —
+  which nodes conform, which violate, what the records contain.
+- **Agent B — the editor.** Sees the full source and does the rewriting:
+  moving semantic blocks, changing carrier markers, gluing prose —
+  minimizing the divergence between A's prediction and `evaluate()`'s
+  actual output.
+
+The `.md` is *sufficient for evaluation* exactly when a blind reader can
+reconstruct it — that is the operational definition of meaningful
+narrative. And the arrangement is a homeostat: `evaluate()` is the
+setpoint, A's prediction the sensor, the divergence the error signal, B
+the effector, `countLOC` the cost that keeps the prose honest. Canonical
+`generate()` output fails this test by construction — same literals,
+hostile structure; no blind reader predicts an evaluation from IRI soup.
+The condensation is not cosmetic: it is the difference between a graph
+that is *stored* and a graph that is *legible*.
+
+The blind test is runnable, not rhetorical: [`condenser/`](./condenser/)
+ships a canonical fixture, a portable prompt template, and a scorer —
+`fixture.md` against `canonical.md` is the experiment, on any chat
+service, with `evaluate()` as the referee.
 
 ## Admission — nothing false passes
 
@@ -449,7 +475,7 @@ at which point the setpoint itself is tightened. Ashby's homeostat, with
 `countLOC` as the cost function and the reader as the judge no sensor
 can replace.
 
-Three conjuncts, three failure modes — the same discipline as the distiller:
+Three conjuncts, three failure modes — the same discipline as the condenser:
 
 - **Violations reach zero** — `evaluate()` is the gate (the gate). The
   reporting rule is absolute: *zero violations and meaningful records
@@ -552,7 +578,7 @@ exactly why the coherence boundary below is a boundary and not a hole.
 agent builds quads in JS — born in code, judged before prose (the crucible)
   → generate()            syntax guaranteed        (the echo)
   → rewrite prose         narrative freedom
-  → compress              same graph, fewer lines (the distiller)
+  → compress              same graph, fewer lines (the condenser)
   → parse() → generate()  graph preservation       (the echo)
   → evaluate()            violations = work list  (the gate)
   → curate                author → re-evaluate → tighten shapes (the loom)
