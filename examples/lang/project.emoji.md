@@ -40,8 +40,12 @@ Every project document should be self-consistent. These shapes enforce the minim
 
 Validates every [🚀:🗂️] {+🚀:🗂️ ?sh:targetClass} to carry a [budget] {+#💰 ?sh:property sh:name}, a [status] {+#🚦 ?sh:property sh:name}, and at least one [sponsor] {+#🫶 ?sh:property sh:name}.
 
-#### Budget is required {=#💰 .sh:PropertyShape sh:message}
-[🚀:💰] {+🚀:💰 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and be a [decimal] {+xsd:decimal ?sh:datatype}.
+#### Budget decimal is required {=#💰 .sh:PropertyShape sh:message}
+[🚀:💰] {+🚀:💰 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time, be a [decimal] {+xsd:decimal ?sh:datatype} and pass the [decimal check] {+🚀:DecimalCheck ?sh:js}.
+
+```js {+🚀:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### Status is required {=#🚦 .sh:PropertyShape sh:message}
 [🚀:🚦] {+🚀:🚦 ?sh:path} must appear at least [1] {sh:minCount ^^xsd:integer} time.

@@ -40,8 +40,12 @@ Jedes Projekt-Dokument sollte in sich stimmig sein. Diese Shapes erzwingen die m
 
 Validiert jedes [projekt:Projekt] {+projekt:Projekt ?sh:targetClass} darauf, ein [budget] {+#budget ?sh:property sh:name}, einen [status] {+#status ?sh:property sh:name} und mindestens einen [sponsor] {+#sponsor ?sh:property sh:name} zu tragen.
 
-#### Budget ist erforderlich {=#budget .sh:PropertyShape sh:message}
-[projekt:budget] {+projekt:budget ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen und ein [decimal] {+xsd:decimal ?sh:datatype} sein.
+#### Budget-Dezimalzahl ist erforderlich {=#budget .sh:PropertyShape sh:message}
+[projekt:budget] {+projekt:budget ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen, ein [decimal] {+xsd:decimal ?sh:datatype} sein und die [decimal check] {+projekt:DecimalCheck ?sh:js} bestehen.
+
+```js {+projekt:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### Status ist erforderlich {=#status .sh:PropertyShape sh:message}
 [projekt:status] {+projekt:status ?sh:path} muss mindestens [1] {sh:minCount ^^xsd:integer} Mal vorkommen.

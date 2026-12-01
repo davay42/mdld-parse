@@ -40,8 +40,12 @@
 
 Проверяет каждый [проект:Проект] {+проект:Проект ?sh:targetClass} на наличие [budget] {+#budget ?sh:property sh:name}, [status] {+#status ?sh:property sh:name} и хотя бы одного [sponsor] {+#sponsor ?sh:property sh:name}.
 
-#### Бюджет обязателен {=#budget .sh:PropertyShape sh:message}
-[проект:бюджет] {+проект:бюджет ?sh:path} должен встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз и иметь тип [decimal] {+xsd:decimal ?sh:datatype}.
+#### Десятичный бюджет обязателен {=#budget .sh:PropertyShape sh:message}
+[проект:бюджет] {+проект:бюджет ?sh:path} должен встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз, иметь тип [decimal] {+xsd:decimal ?sh:datatype} и пройти [decimal check] {+проект:DecimalCheck ?sh:js}.
+
+```js {+проект:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### Статус обязателен {=#status .sh:PropertyShape sh:message}
 [проект:статус] {+проект:статус ?sh:path} должен встречаться не менее [1] {sh:minCount ^^xsd:integer} раза.

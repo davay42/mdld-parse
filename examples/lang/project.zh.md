@@ -40,8 +40,12 @@
 
 校验每个[项目:项目] {+项目:项目 ?sh:targetClass}都必须携带[budget] {+#budget ?sh:property sh:name}、[status] {+#status ?sh:property sh:name}以及至少一名[sponsor] {+#sponsor ?sh:property sh:name}。
 
-#### 预算为必填项 {=#budget .sh:PropertyShape sh:message}
-[项目:预算] {+项目:预算 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,且为 [decimal] {+xsd:decimal ?sh:datatype} 类型。
+#### 预算十进制为必填项 {=#budget .sh:PropertyShape sh:message}
+[项目:预算] {+项目:预算 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,为 [decimal] {+xsd:decimal ?sh:datatype} 类型并通过[decimal check] {+项目:DecimalCheck ?sh:js}。
+
+```js {+项目:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### 状态为必填项 {=#status .sh:PropertyShape sh:message}
 [项目:状态] {+项目:状态 ?sh:path} 必须至少出现 [1] {sh:minCount ^^xsd:integer} 次。

@@ -40,8 +40,12 @@
 
 모든 [프로젝트:프로젝트] {+프로젝트:프로젝트 ?sh:targetClass}가 [budget] {+#budget ?sh:property sh:name}, [status] {+#status ?sh:property sh:name}, 그리고 최소 한 명의 [sponsor] {+#sponsor ?sh:property sh:name}를 갖도록 검증합니다.
 
-#### 예산은 필수입니다 {=#budget .sh:PropertyShape sh:message}
-[프로젝트:예산] {+프로젝트:예산 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 [decimal] {+xsd:decimal ?sh:datatype} 타입이어야 합니다.
+#### 예산 십진수는 필수입니다 {=#budget .sh:PropertyShape sh:message}
+[프로젝트:예산] {+프로젝트:예산 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 [decimal] {+xsd:decimal ?sh:datatype} 타입이어야 하고 [decimal check] {+프로젝트:DecimalCheck ?sh:js}을(를) 통과해야 합니다.
+
+```js {+프로젝트:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### 상태는 필수입니다 {=#status .sh:PropertyShape sh:message}
 [프로젝트:상태] {+프로젝트:상태 ?sh:path}은 최소 [1] {sh:minCount ^^xsd:integer}번 나타나야 합니다.

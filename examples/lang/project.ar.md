@@ -40,8 +40,12 @@
 
 يتحقق من كل [مشروع:مشروع] {+مشروع:مشروع ?sh:targetClass} ليحمل [budget] {+#budget ?sh:property sh:name} و[status] {+#status ?sh:property sh:name} و[sponsor] {+#sponsor ?sh:property sh:name} واحدًا على الأقل.
 
-#### الميزانية مطلوبة {=#budget .sh:PropertyShape sh:message}
-يجب أن يظهر [مشروع:الميزانية] {+مشروع:الميزانية ?sh:path} بالضبط [1] {sh:minCount sh:maxCount ^^xsd:integer} مرة وأن يكون من نوع [decimal] {+xsd:decimal ?sh:datatype}.
+#### الميزانية العشرية مطلوبة {=#budget .sh:PropertyShape sh:message}
+يجب أن يظهر [مشروع:الميزانية] {+مشروع:الميزانية ?sh:path} بالضبط [1] {sh:minCount sh:maxCount ^^xsd:integer} مرة، وأن يكون من نوع [decimal] {+xsd:decimal ?sh:datatype}، وأن يجتاز [decimal check] {+مشروع:DecimalCheck ?sh:js}.
+
+```js {+مشروع:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### الحالة مطلوبة {=#status .sh:PropertyShape sh:message}
 يجب أن يظهر [مشروع:الحالة] {+مشروع:الحالة ?sh:path} مرة واحدة على الأقل [1] {sh:minCount ^^xsd:integer}.

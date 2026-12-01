@@ -40,8 +40,12 @@
 
 ตรวจสอบทุก[โปรเจกต์:โปรเจกต์] {+โปรเจกต์:โปรเจกต์ ?sh:targetClass} ว่าต้องมี[budget] {+#budget ?sh:property sh:name}, [status] {+#status ?sh:property sh:name} และ[sponsor] {+#sponsor ?sh:property sh:name} อย่างน้อยหนึ่งราย
 
-#### งบประมาณเป็นสิ่งจำเป็น {=#budget .sh:PropertyShape sh:message}
-[โปรเจกต์:งบประมาณ] {+โปรเจกต์:งบประมาณ ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดีและเป็นชนิด [decimal] {+xsd:decimal ?sh:datatype}
+#### งบประมาณทศนิยมเป็นสิ่งจำเป็น {=#budget .sh:PropertyShape sh:message}
+[โปรเจกต์:งบประมาณ] {+โปรเจกต์:งบประมาณ ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดี เป็นชนิด [decimal] {+xsd:decimal ?sh:datatype} และผ่าน [decimal check] {+โปรเจกต์:DecimalCheck ?sh:js}
+
+```js {+โปรเจกต์:DecimalCheck .sh:JSConstraint sh:script}
+return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
+```
 
 #### สถานะเป็นสิ่งจำเป็น {=#status .sh:PropertyShape sh:message}
 [โปรเจกต์:สถานะ] {+โปรเจกต์:สถานะ ?sh:path} ต้องปรากฏอย่างน้อย [1] {sh:minCount ^^xsd:integer} ครั้ง
