@@ -799,7 +799,7 @@ Use CSS attribute selectors to style elements by their RDF types:
 
 MD-LD documents link to each other, so the graph is already on the wire.
 Link-following is a **client concern**, not a library one — it lives in the
-playground (`demo/crawl.js`) and is documented in `docs/crawl.md`. The core
+playground (`web/crawl.js`) and is documented in `docs/crawl.md`. The core
 stays pure: given knowledge, it parses, validates, extracts, renders, and
 displays it — acquisition is the caller's job.
 

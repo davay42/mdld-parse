@@ -1,6 +1,6 @@
 # Crawl — client-side knowledge acquisition
 
-`demo/crawl.js` is a **client concern**, deliberately outside the library core.
+`web/crawl.js` is a **client concern**, deliberately outside the library core.
 The core (`mdld-parse`) operates on knowledge it is given — parse, generate,
 evaluate, extract, render. Crawling answers a different question: *how do we
 acquire knowledge?* It is transport, not meaning.
@@ -8,7 +8,7 @@ acquire knowledge?* It is transport, not meaning.
 ## API
 
 ```js
-import { crawl, memoryCache } from './demo/crawl.js'
+import { crawl, memoryCache } from './web/crawl.js'
 
 const result = await crawl(startUrl, {
   maxDepth: 3,        // link-following depth

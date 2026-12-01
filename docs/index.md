@@ -69,7 +69,7 @@ Deep dive into parser internals: token structures, state machines, and processin
 ## 🚀 Performance & Philosophy
 
 ### [Crawling the Graph](./crawl.md)
-Link-following as a client concern — BFS bounds, ETag revalidation, soft-fail cache, AbortSignal. Lives in `demo/crawl.js`, documented for reuse.
+Link-following as a client concern — BFS bounds, ETag revalidation, soft-fail cache, AbortSignal. Lives in `web/crawl.js`, documented for reuse.
 
 ### [Performance Benchmarks](./Performance.md)
 Measured wall-clock report: parse ~105K q/s, `evaluate()` ~500K q/s end-to-end (violations + records in one pass, tri-indexed + memoized store), 200 ms real-time envelope ≈ 100K quads.
