@@ -197,9 +197,12 @@ function ctxSignature(ctx) {
 	}
 	return sig;
 }
+/** ctx flag: IRI identifiers are NFC-normalized at term construction unless set to false. */
+var IRI_NFC = Symbol("mdld:iri-nfc");
 function expandIRI(term, ctx) {
 	if (term == null) return null;
-	const cacheKey = `${term}|${ctxSignature(ctx)}`;
+	const nfc = ctx?.[IRI_NFC] !== false;
+	const cacheKey = `${term}|${ctxSignature(ctx)}|${nfc}`;
 	if (iriCache$1.has(cacheKey)) return iriCache$1.get(cacheKey);
 	const t = (typeof term === "string" ? term : typeof term === "object" && typeof term.value === "string" ? term.value : String(term)).trim();
 	let result;
@@ -209,6 +212,7 @@ function expandIRI(term, ctx) {
 		if (prefix && !ctx[prefix] && prefix !== "@vocab") console.warn(`Undefined prefix "${prefix}" in IRI "${t}" - treating as literal`);
 		result = ctx[prefix] ? ctx[prefix] + ref : t;
 	} else result = (ctx["@vocab"] || "") + t;
+	if (nfc) result = result.normalize("NFC");
 	iriCache$1.set(cacheKey, result);
 	return result;
 }
@@ -1134,12 +1138,12 @@ function createLeanOriginEntry(block, subject, predicate, meta = null) {
 		value: block.text || ""
 	};
 }
-function resolveFragment(fragment, currentSubject, dataFactory) {
+function resolveFragment(fragment, currentSubject, dataFactory, ctx) {
 	if (!currentSubject) return null;
 	const subjectValue = currentSubject.value;
 	const hashIndex = subjectValue.indexOf("#");
-	const baseIRI = hashIndex > -1 ? subjectValue.slice(0, hashIndex) : subjectValue;
-	return dataFactory.namedNode(baseIRI + "#" + fragment);
+	const iri = (hashIndex > -1 ? subjectValue.slice(0, hashIndex) : subjectValue) + "#" + fragment;
+	return dataFactory.namedNode(ctx?.[IRI_NFC] === false ? iri : iri.normalize("NFC"));
 }
 function resolveSubject(sem, state) {
 	if (!sem.subject) return null;
@@ -1147,12 +1151,12 @@ function resolveSubject(sem, state) {
 		state.currentSubject = null;
 		return null;
 	}
-	if (sem.subject.startsWith("=#")) return resolveFragment(sem.subject.substring(2), state.currentSubject, state.df);
+	if (sem.subject.startsWith("=#")) return resolveFragment(sem.subject.substring(2), state.currentSubject, state.df, state.ctx);
 	return state.df.namedNode(expandIRI(sem.subject, state.ctx));
 }
 function resolveObject(sem, state) {
 	if (!sem.object) return null;
-	if (sem.object.startsWith("#")) return resolveFragment(sem.object.substring(1), state.currentSubject, state.df);
+	if (sem.object.startsWith("#")) return resolveFragment(sem.object.substring(1), state.currentSubject, state.df, state.ctx);
 	return state.df.namedNode(expandIRI(sem.object, state.ctx));
 }
 function escapeHtml$1(text) {
@@ -1332,15 +1336,18 @@ function parse(firstArg, secondArg = {}) {
 	const options = isNamedParams ? {
 		context: firstArg.context,
 		dataFactory: firstArg.dataFactory,
-		graph: firstArg.graph
+		graph: firstArg.graph,
+		normalize: firstArg.normalize
 	} : secondArg;
+	const ctx = {
+		...DEFAULT_CONTEXT,
+		...options.context || {}
+	};
+	ctx[IRI_NFC] = options.normalize !== false;
 	const state = {
-		ctx: {
-			...DEFAULT_CONTEXT,
-			...options.context || {}
-		},
+		ctx,
 		df: options.dataFactory || DataFactory,
-		graph: options.graph ? DataFactory.namedNode(options.graph) : DataFactory.defaultGraph(),
+		graph: options.graph ? DataFactory.namedNode(ctx[IRI_NFC] ? options.graph.normalize("NFC") : options.graph) : DataFactory.defaultGraph(),
 		quads: [],
 		quadBuffer: /* @__PURE__ */ new Map(),
 		removeSet: /* @__PURE__ */ new Set(),

@@ -59,6 +59,12 @@ Complex project management with team structure, phases, dependencies, and comple
 - Budget and timeline management
 - Perfect for project tracking and workflow documentation
 
+#### [Website Redesign — six languages](./lang/)
+The same project authored natively in German, Chinese, Arabic, Thai,
+Russian, and Korean: native-script IRIs, `langString` literals, stable
+POJO keys — with `test.mjs` proving structural consistency across all
+variants. Run `node examples/lang/test.mjs`.
+
 #### [Task Management System](./demo/tasks.md)
 Comprehensive task system combining RDF/RDFS for ontology definition with practical task modeling. Shows class hierarchies, property constraints, and domain integration.
 
