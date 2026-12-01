@@ -903,35 +903,40 @@ import {
 } from 'mdld-parse';
 ```
 
-## 🧬 Epistemology — the ten closures
+## 🧬 Epistemology — the eleven closures
 
 Every claim in this library is the output of an executed invariant, not a
 promise. If a loop fails, it fails loudly — `npm run test-shapes` is the proof.
 
-| # | Loop | Invariant | Mechanism |
-|---|------|-----------|-----------|
-| I | **Fixed point** | `generate(parse(canonical)) ≡ canonical` | canonical serializer |
-| II | **Codec** | MD-LD → HTML → MD-LD → same quads | `render()`/`deconstruct()` |
-| III | **Gate** | violations and records are mutually exclusive | `evaluate()` single traversal |
-| IV | **Triangle** | spec ↔ docs ↔ code, 101/101 terms | catalog coverage+sync selftest |
-| V | **Seeds** | examples carry source+violations+POJOs in-graph | `cat:Demo`/`pack:Demo` nodes |
-| VI | **Origin** | every quad maps to byte range in source | `locate()`/`updateValue()` |
-| VII | **Merge** | assertion ∩ retraction = ∅, order-independent | `merge()` polarity replay |
-| VIII | **Gestalt** | human sees global topology SHACL can't | `<quad-graph>` (browser-only) |
-| IX | **Workbench** | admitted facts render as tables; violations curate shapes | `evaluate()` + `recordTable()` |
-| X | **Compression** | rewrite preserves graph ∧ survives critical read ∧ fewer lines | `generate(parse(n))` + `countLOC` |
+| Loop | Family | Invariant | Mechanism |
+|------|--------|-----------|-----------|
+| **The Echo** | Fidelity | `generate(parse(canonical)) ≡ canonical` | canonical serializer |
+| **The Envelope** | Fidelity | MD-LD → HTML → MD-LD → same quads | `render()`/`deconstruct()` |
+| **The Distiller** | Fidelity | rewrite preserves graph ∧ survives critical read ∧ fewer lines | `generate(parse(n))` + `countLOC` |
+| **The Gate** | Admission | violations and records are mutually exclusive | `evaluate()` single traversal |
+| **The Triangle** | Admission | spec ↔ docs ↔ code, 101/101 terms | catalog coverage+sync selftest |
+| **The Seeds** | Admission | examples carry source+violations+POJOs in-graph | `cat:Demo`/`pack:Demo` nodes |
+| **The Address** | Lineage | every quad maps to byte range in source | `locate()`/`updateValue()` |
+| **The Confluence** | Lineage | assertion ∩ retraction = ∅, order-independent | `merge()` polarity replay |
+| **The Eye** | Practice | human sees global topology SHACL can't | `<quad-graph>` (browser-only) |
+| **The Workbench** | Practice | admitted facts render as tables; violations curate shapes | `evaluate()` + `recordTable()` |
+| **The Loom** | Practice | violations = work list → author → tighten shapes; sealed modules + signed golden graph | `evaluate()` cycle + `canonicalHash` + `rdf:Statement` |
 
-Two rules follow: **conservation** (nothing lost — loops I, II) and **admission**
-(nothing false passes — loops III–V). VI–IX close the loop to the human:
-origin makes violations clickable, merge makes collaboration safe, the graph
-makes topology visible, and `recordTable()` makes admitted facts readable.
+Four families: **fidelity** (nothing lost — the echo, the envelope, the
+distiller), **admission** (nothing false passes — the gate, the triangle,
+the seeds), **lineage** (every quad has an address and a history — the
+address, the confluence), and **practice** (perceive, render, curate —
+the eye, the workbench, the loom). Lineage and practice close the loop
+to the human: the address makes violations clickable, the confluence
+makes collaboration safe, the eye makes topology visible, and
+`recordTable()` makes admitted facts readable.
 
 **Conventions for agents**: shapes are contracts (`sh:property` + `sh:path` +
 `sh:name`), examples are executable (`cat:Demo`/`pack:Demo` nodes), and
 `evaluate({quads})` returns both `violations` and `records` in one pass —
 every emitted key is a validated fact. The full catalog
 (`ontologies/shacl.catalog.md`, `ontologies/*.shapes.md`) and essays
-(`docs/loops.md`, `docs/kernel-alignment.md`)
+(`docs/loops/`, `docs/kernel-alignment.md`)
 are in the repo — this README + the single `.js` file are the operational kernel.
 
 ## 🏗️ Architecture
