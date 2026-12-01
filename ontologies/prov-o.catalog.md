@@ -6,7 +6,7 @@
 
 > W3C standard for provenance chains working in MDLD text with SHACL validation {comment}
 
-> Authoritative source: the [prov-o.ontology.md](./prov-o.ontology.md) direct W3C conversion {+mdp:ttl ?member}
+> Vocabulary: [prov-o.md](./prov-o.md) — cleaned from the W3C PROV-O conversion; validation pack: [prov-o.shapes.md](./prov-o.shapes.md)
 
 ## Overview
 

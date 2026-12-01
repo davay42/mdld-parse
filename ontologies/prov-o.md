@@ -1,20 +1,21 @@
-[prov] <http://www.w3.org/ns/prov#>
-[rdfs] <http://www.w3.org/2000/01/rdf-schema#>
 [owl] <http://www.w3.org/2002/07/owl#>
-[xsd] <http://www.w3.org/2001/XMLSchema#>
-
 
 # comment {=comment .owl:AnnotationProperty}
+[[object Object]] {comment @en}
 [W3C PROVenance Interchange Ontology (PROV-O)] {+http://www.w3.org/ns/prov-o# ?isDefinedBy}
 
 # isDefinedBy {=isDefinedBy .owl:AnnotationProperty}
 
 # label {=label .owl:AnnotationProperty}
+[[object Object]] {comment @en}
 [W3C PROVenance Interchange Ontology (PROV-O)] {+http://www.w3.org/ns/prov-o# ?isDefinedBy}
 
 # seeAlso {=seeAlso .owl:AnnotationProperty}
+[[object Object]] {comment @en}
 
 # versionInfo {=owl:versionInfo .owl:AnnotationProperty}
+
+#  {=prov: .owl:Ontology}
 
 # Activity {=prov:Activity .owl:Class label}
 [starting-point] {prov:category}
@@ -820,7 +821,7 @@ Note how the value of the unqualified influence (prov:wasGeneratedBy :activity1)
 [W3C PROVenance Interchange Ontology (PROV-O)] {+http://www.w3.org/ns/prov-o# ?isDefinedBy}
 [seeAlso] {+seeAlso ?subPropertyOf}
 
-# specializationOf {=prov:specializationOf .owl:ObjectProperty label}
+# specializationOf {=prov:specializationOf .owl:AnnotationProperty .owl:ObjectProperty label}
 [expanded] {prov:category}
 [alternate] {prov:component}
 [http://www.w3.org/TR/2013/REC-prov-constraints-20130430/#prov-dm-constraints-fig] {prov:constraints ^^xsd:anyURI}
@@ -990,7 +991,7 @@ prov:wasInfluencedBy should not be used without also using one of its subpropert
 [qualifiedQuotation] {+prov:qualifiedQuotation ?prov:qualifiedForm}
 [Quotation] {+prov:Quotation ?prov:qualifiedForm}
 
-# wasRevisionOf {=prov:wasRevisionOf .owl:ObjectProperty label}
+# wasRevisionOf {=prov:wasRevisionOf .owl:AnnotationProperty .owl:ObjectProperty label}
 [A revision is a derivation that revises an entity into a revised version.] {comment @en}
 [expanded] {prov:category}
 [derivations] {prov:component}
