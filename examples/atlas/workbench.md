@@ -299,6 +299,82 @@ Springs and groves run low and settlements grow: to keep the **stock** {+#wfS ?s
 [population] {+w:population ?sh:path}
 ~~~~~~
 
+## The Quests {=w:quests .w:Quests label}
+Writing shapes from scratch is slow. A **quest** is a shape someone else already wrote: one click on the Orders tab appends it to an explorer's worldview, and the explorer turns toward whatever it now cannot answer. A quest is done when enough nodes conform to its gate shape; finishing it is written into the explorer's biography, and may open the quest it leads *to*. The ladder above is just the quests the workbench issues by itself.
+
+## Survey the Heights {=w:q-heights .w:Quest label}
+[Every tile has a height, and nobody has stood on most of them. Climb, look, write it down.] {w:brief}
+[⛰️] {w:glyph}
+[HeightsShape] {+w:HeightsShape ?w:gate}
+[120] {w:gateRecords ^^xsd:integer}
+[q-wells] {+w:q-wells ?w:then}
+
+~~~~~~md {=w:q-heights w:payload}
+## Heights {=w:HeightsShape .sh:NodeShape label}
+Every [Terrain] {+w:Terrain ?sh:targetClass} needs its **elevation** {+#qhe ?sh:property sh:name} known.
+[Heights: elevation unknown — {$focusNode}] {=#qhe .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[elevation] {+w:elevation ?sh:path}
+~~~~~~
+
+## Sound the Wells {=w:q-wells .w:Quest label}
+[Springs run low. Whoever knows how much each holds knows where the island can afford to live.] {w:brief}
+[💧] {w:glyph}
+[WellsShape] {+w:WellsShape ?w:gate}
+[2] {w:gateRecords ^^xsd:integer}
+[q-census] {+w:q-census ?w:then}
+
+~~~~~~md {=w:q-wells w:payload}
+## Wells {=w:WellsShape .sh:NodeShape label}
+Every [Spring] {+w:Spring ?sh:targetClass} needs its **stock** {+#qwe ?sh:property sh:name} known.
+[Wells: stock unknown — {$focusNode}] {=#qwe .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[stock] {+w:stock ?sh:path}
+~~~~~~
+
+## Count Heads {=w:q-census .w:Quest label}
+[A settlement that is not counted is only a rumour with a roof.] {w:brief}
+[🏘️] {w:glyph}
+[CensusShape] {+w:CensusShape ?w:gate}
+[2] {w:gateRecords ^^xsd:integer}
+
+~~~~~~md {=w:q-census w:payload}
+## Census {=w:CensusShape .sh:NodeShape label}
+Every [Settlement] {+w:Settlement ?sh:targetClass} needs its **population** {+#qce ?sh:property sh:name} known.
+[Census: population unknown — {$focusNode}] {=#qce .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[population] {+w:population ?sh:path}
+~~~~~~
+
+## Date the Ruins {=w:q-ruins .w:Quest label}
+[Walls and wrecks that nobody has dated might be a thousand years old, or last winter.] {w:brief}
+[🏛️] {w:glyph}
+[RuinsShape] {+w:RuinsShape ?w:gate}
+[3] {w:gateRecords ^^xsd:integer}
+[q-pilgrim] {+w:q-pilgrim ?w:then}
+
+~~~~~~md {=w:q-ruins w:payload}
+## Ruins {=w:RuinsShape .sh:NodeShape label}
+Every [Ruin] {+w:Ruin ?sh:targetClass} [Wreck] {+w:Wreck ?sh:targetClass} needs its **age** {+#qru ?sh:property sh:name} known.
+[Ruins: age unknown — {$focusNode}] {=#qru .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[age] {+w:age ?sh:path}
+~~~~~~
+
+## Walk the Pilgrim’s Road {=w:q-pilgrim .w:Quest label}
+[Every shrine is said to stand on two roads. Find them, and find out who was walking.] {w:brief}
+[⛩️] {w:glyph}
+[PilgrimShape] {+w:PilgrimShape ?w:gate}
+[2] {w:gateRecords ^^xsd:integer}
+
+~~~~~~md {=w:q-pilgrim w:payload}
+## Pilgrim {=w:PilgrimShape .sh:NodeShape label}
+Every [Shrine] {+w:Shrine ?sh:targetClass} needs its **linkedTo** {+#qpi ?sh:property sh:name} known twice over.
+[Pilgrim: linkedTo unknown — {$focusNode}] {=#qpi .sh:PropertyShape sh:message}
+[2] {sh:minCount ^^xsd:integer}
+[linkedTo] {+w:linkedTo ?sh:path}
+~~~~~~
+
 ---
 
 ## The Charter {=w:charter .w:Charter label}
@@ -541,6 +617,8 @@ Names never carry numbers. When two places would share a name the ladder says mo
 How events are told. Each line is a template: `%name%` is filled from the event. A rewrite here rewrites every biography.
 [%who% set out from the camp.] {w:began}
 [%who% learned a new way of seeing: %what%.] {w:learned}
+[%who% took up a quest: %what%.] {w:questTaken}
+[%who% finished a quest: %what%.] {w:questDone}
 [%who% carried %n% %good% to the settlement at %where%.] {w:carried}
 [%who% helped found the settlement at %where% beside %water%.] {w:founded}
 [%who% and %other% compared maps for the first time.] {w:met}
