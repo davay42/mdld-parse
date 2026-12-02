@@ -27,6 +27,10 @@ Time is also vocabulary. The hours (*Morning*, *Midday*, ...) are words that mus
 
 **3. Judgement is a readable contract.** The success test is not hard-coded. `## The Loss` in `workbench.md` is a list of terms with a `measure`, `weight`, `target`, `scale` and `side`. The loss is the weighted sum, and the verdict at day 24 compares it with the charter's limit. The terms mix survival (unmet needs, isolation, collapse) with curiosity and knowledge (unverified claims, fragmented knowledge, unnamed wonder, new claims per day) and a stale-map term. Change a weight and a different island succeeds or fails.
 
+**4. The world is text too.** `genesis(seed)` writes an island as md-ld: a legend, three grids (ground letters, height digits, wetness digits) and one node per place. `worldFrom(text)` reads it back, and a run from the text is identical to a run from the seed. The World tab shows the text; edit it, save it in the browser, or snapshot the island as it is today, then start a run from it. Trails between places are not stored: they are drawn from nearest neighbours, so edits stay consistent.
+
+**5. Quests are shapes someone already wrote.** Authoring a worldview from scratch is slow, so the workbench holds **quests**: a brief, a payload shape and a gate. On the Orders tab one click appends the payload to an explorer's worldview and the explorer turns toward whatever it can't yet answer. When enough nodes conform to the gate, the quest is finished, the shape is struck from the worldview, the event enters the biography, and the quest it leads *to* opens. Five ship: Survey the Heights → Sound the Wells → Count Heads, and Date the Ruins → Walk the Pilgrim's Road. Add a node of type `w:Quest` to add one.
+
 ## What's in the page
 
 | Area | Where it lives |
@@ -36,6 +40,8 @@ Time is also vocabulary. The hours (*Morning*, *Midday*, ...) are words that mus
 | Rates and thresholds | `Rules`, `Evolution`, `Elevation`, `Goods`, `Hours`, `Appointment` nodes |
 | Loss function | `The Loss` and its Term nodes |
 | Names, epithets, narration templates | `Language`, `Epithets`, `Narration` nodes |
+| Quests | `The Quests` and their `w:Quest` nodes |
+| The island | generated as md-ld text; edited in the World tab |
 | Timed events (drought, bloom, landslide) | Dormant `~~~~~~md` blocks released on schedule |
 | Biographies | `The Chronicle`: each life is a chain of `prov:`-linked events, readable as md-ld |
 | World, agents, pathfinding, trade, naming | `src/engine.js` |
@@ -53,19 +59,29 @@ Each explorer has a Mind tab with its memory, worldview and open tasks. The Comm
 
 ## Running and building
 
-The shipped file is generated. Sources are `workbench.md`, `src/engine.js`, `src/ui.js` and `build.mjs`.
+Both shipped files are generated and nothing is minified: what you read in `src/` is what ships. Sources are `workbench.md`, `src/engine.js`, `src/ui.js` and `build.mjs`.
 
 ```sh
-node build.mjs          # strips imports/exports, embeds workbench.md, writes index.html
+node build.mjs          # writes index.html (the game) and index.js (headless), workbench.md embedded in both
+                        # warns if the page passes the 160 kB budget (currently about 176 kB)
 ```
 
-The engine also runs headlessly under Node (`import * as E from './src/engine.js'`, then `E.createSim({ workbench, seed })` and `E.step(sim)`). This is how the verdicts were tested across seeds.
+`index.js` is the same engine as one headless file (`npm i mdld-parse` first):
+
+```sh
+node index.js 3 24            # seed 3, run to day 24, print the verdict
+node index.js 3 24 --world    # ...and the island as md-ld
+node index.js 3 24 --golden   # ...and the verified claims as md-ld
+node index.js --workbench     # the embedded workbench.md
+```
+
+It also imports as a module (`createSim`, `step`, `worldText`, `order`, ...). This is how the verdicts were tested across seeds.
 
 ## Honest limits
 
 - **The explorers do not learn.** They follow fixed rules over whatever their shapes surface. The interesting part is what the shapes make visible and what the contracts require, not intelligence.
 - **The md-ld / JS split is not 50/50.** The rules and judgement are in text, but movement, pathfinding, trade and naming are still code. I have not measured the ratio precisely.
-- **Seeds are not md-ld world state.** The engine builds the island from typed arrays, so the world itself is not yet text.
+- **The world text is a snapshot, not the whole state.** Settlements founded during a run, stocks and roads are left out; a run restarts from the island as drawn.
 - **Some seeds fail.** Seeds 5 and 11 missed the day-24 verdict at an earlier 30% limit. That is the loss contract working, not a bug, but it means a given seed is not guaranteed to succeed.
 - **Sea tiles drag the audit down** (roughly 4 points) because they are rarely revisited.
 - **Performance.** Each mind's evaluation re-indexes its whole memory, and that dominates the cost. Evaluations are staggered every few ticks and the UI caches the static map layer, with a per-frame step budget. Late in a run it can still fall short of 60 fps.
@@ -75,5 +91,3 @@ The engine also runs headlessly under Node (`import * as E from './src/engine.js
 ## Where to take it
 
 Rewrite a `Language` line in another language. Add a stage to the ladder. Add a Term to the loss, say a penalty for settlements with no road. Add an episode as a new dormant block. All of these are text edits with no JavaScript changes, and that is the point of the demo.
-
-*Shared as-is — compact, readable technical art demonstrating MD-LD's capabilities, not a product. No responsibility is taken for any use or misuse.*

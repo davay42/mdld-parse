@@ -319,6 +319,82 @@ Springs and groves run low and settlements grow: to keep the **stock** {+#wfS ?s
 [population] {+w:population ?sh:path}
 ~~~~~~
 
+## The Quests {=w:quests .w:Quests label}
+Writing shapes from scratch is slow. A **quest** is a shape someone else already wrote: one click on the Orders tab appends it to an explorer's worldview, and the explorer turns toward whatever it now cannot answer. A quest is done when enough nodes conform to its gate shape; finishing it is written into the explorer's biography, and may open the quest it leads *to*. The ladder above is just the quests the workbench issues by itself.
+
+## Survey the Heights {=w:q-heights .w:Quest label}
+[Every tile has a height, and nobody has stood on most of them. Climb, look, write it down.] {w:brief}
+[⛰️] {w:glyph}
+[HeightsShape] {+w:HeightsShape ?w:gate}
+[120] {w:gateRecords ^^xsd:integer}
+[q-wells] {+w:q-wells ?w:then}
+
+~~~~~~md {=w:q-heights w:payload}
+## Heights {=w:HeightsShape .sh:NodeShape label}
+Every [Terrain] {+w:Terrain ?sh:targetClass} needs its **elevation** {+#qhe ?sh:property sh:name} known.
+[Heights: elevation unknown — {$focusNode}] {=#qhe .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[elevation] {+w:elevation ?sh:path}
+~~~~~~
+
+## Sound the Wells {=w:q-wells .w:Quest label}
+[Springs run low. Whoever knows how much each holds knows where the island can afford to live.] {w:brief}
+[💧] {w:glyph}
+[WellsShape] {+w:WellsShape ?w:gate}
+[2] {w:gateRecords ^^xsd:integer}
+[q-census] {+w:q-census ?w:then}
+
+~~~~~~md {=w:q-wells w:payload}
+## Wells {=w:WellsShape .sh:NodeShape label}
+Every [Spring] {+w:Spring ?sh:targetClass} needs its **stock** {+#qwe ?sh:property sh:name} known.
+[Wells: stock unknown — {$focusNode}] {=#qwe .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[stock] {+w:stock ?sh:path}
+~~~~~~
+
+## Count Heads {=w:q-census .w:Quest label}
+[A settlement that is not counted is only a rumour with a roof.] {w:brief}
+[🏘️] {w:glyph}
+[CensusShape] {+w:CensusShape ?w:gate}
+[2] {w:gateRecords ^^xsd:integer}
+
+~~~~~~md {=w:q-census w:payload}
+## Census {=w:CensusShape .sh:NodeShape label}
+Every [Settlement] {+w:Settlement ?sh:targetClass} needs its **population** {+#qce ?sh:property sh:name} known.
+[Census: population unknown — {$focusNode}] {=#qce .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[population] {+w:population ?sh:path}
+~~~~~~
+
+## Date the Ruins {=w:q-ruins .w:Quest label}
+[Walls and wrecks that nobody has dated might be a thousand years old, or last winter.] {w:brief}
+[🏛️] {w:glyph}
+[RuinsShape] {+w:RuinsShape ?w:gate}
+[3] {w:gateRecords ^^xsd:integer}
+[q-pilgrim] {+w:q-pilgrim ?w:then}
+
+~~~~~~md {=w:q-ruins w:payload}
+## Ruins {=w:RuinsShape .sh:NodeShape label}
+Every [Ruin] {+w:Ruin ?sh:targetClass} [Wreck] {+w:Wreck ?sh:targetClass} needs its **age** {+#qru ?sh:property sh:name} known.
+[Ruins: age unknown — {$focusNode}] {=#qru .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[age] {+w:age ?sh:path}
+~~~~~~
+
+## Walk the Pilgrim’s Road {=w:q-pilgrim .w:Quest label}
+[Every shrine is said to stand on two roads. Find them, and find out who was walking.] {w:brief}
+[⛩️] {w:glyph}
+[PilgrimShape] {+w:PilgrimShape ?w:gate}
+[2] {w:gateRecords ^^xsd:integer}
+
+~~~~~~md {=w:q-pilgrim w:payload}
+## Pilgrim {=w:PilgrimShape .sh:NodeShape label}
+Every [Shrine] {+w:Shrine ?sh:targetClass} needs its **linkedTo** {+#qpi ?sh:property sh:name} known twice over.
+[Pilgrim: linkedTo unknown — {$focusNode}] {=#qpi .sh:PropertyShape sh:message}
+[2] {sh:minCount ^^xsd:integer}
+[linkedTo] {+w:linkedTo ?sh:path}
+~~~~~~
+
 ---
 
 ## The Charter {=w:charter .w:Charter label}
@@ -561,6 +637,8 @@ Names never carry numbers. When two places would share a name the ladder says mo
 How events are told. Each line is a template: `%name%` is filled from the event. A rewrite here rewrites every biography.
 [%who% set out from the camp.] {w:began}
 [%who% learned a new way of seeing: %what%.] {w:learned}
+[%who% took up a quest: %what%.] {w:questTaken}
+[%who% finished a quest: %what%.] {w:questDone}
 [%who% carried %n% %good% to the settlement at %where%.] {w:carried}
 [%who% helped found the settlement at %where% beside %water%.] {w:founded}
 [%who% and %other% compared maps for the first time.] {w:met}
@@ -737,8 +815,8 @@ const stubClassFacts = (id, parent, lex) => stubbed(classTermFacts(id, parent, l
 const tileIri = (x, y) => w(`t-${x}-${y}`)
 const tileFromIri = s => { const m = /t-(\d+)-(\d+)$/.exec(s); return m && String(s).startsWith(NS) ? [+m[1], +m[2]] : null }
 
-// ───────── world generation ─────────
-function makeWorld(seed = 7, W = 44, H = 30, bands = []) {
+// ───────── genesis: a seed becomes a world, and a world is md-ld text (see worldText / worldFrom) ─────────
+function genesis(seed = 7, W = 44, H = 30) {
   const N = W * H, terr = new Int8Array(N), elev = new Uint8Array(N), moist = new Uint8Array(N)
   const idx = (x, y) => y * W + x
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -792,8 +870,41 @@ function makeWorld(seed = 7, W = 44, H = 30, bands = []) {
     if (Math.hypot(x - camp % W, y - ((camp / W) | 0)) <= 4) continue
     place(ok[Math.floor(hash(x, y, seed + 4) * ok.length)], i)
   }
+  feats.sort((p, q) => (p.id < q.id ? -1 : 1))                          // a world has no memory of the order it was made in
+  return { seed, W, H, terr, elev, moist, camp, feats }
+}
+
+// ───────── the world as md-ld: a legend, three grids of rows, one node per place ─────────
+const CODE = { Sea: 'o', Sand: 'a', Plains: 'p', Forest: 'f', Hills: 'h', Mountain: 'm', Dunes: 'd' }
+function worldText(spec) {
+  const { seed, W, H, terr, elev, moist, camp, feats } = spec, row = (y, f) => { let r = ''; for (let x = 0; x < W; x++) r += f(y * W + x); return r }
+  const grid = (id, title, f) => `## ${title} {=w:${id} .w:Grid label}\n` + Array.from({ length: H }, (_, y) => `[${row(y, f)}] {w:r${y}}`).join('\n') + '\n\n'
+  return `[w] <${NS}>\n\n# The Island {=w:island .w:World label}\nA world is text. Rows run north to south; each letter is a terrain from the legend, each digit a height or a wetness. Edit a row and the ground changes. Every place is one node below; the trails between them are drawn from nearest neighbours.\n[${W}] {w:width ^^xsd:integer}\n[${H}] {w:height ^^xsd:integer}\n[${seed}] {w:seed ^^xsd:integer}\n[Camp] {+${tileIri(camp % W, (camp / W) | 0).replace(NS, 'w:')} ?w:camp}\n\n` +
+    `## Legend {=w:legend .w:Legend label}\n` + TERRAINS.map(t => `[${CODE[t.id]}] {w:${t.id}}`).join('\n') + '\n\n' +
+    grid('ground', 'Ground', i => CODE[TERRAINS[terr[i]].id]) + grid('heights', 'Heights', i => elev[i]) + grid('wetness', 'Wetness', i => moist[i]) +
+    feats.filter(f => f.kind !== 'Settlement').map(f => `## ${f.kind} at ${f.x},${f.y} {=${f.id.replace(NS, 'w:')} .w:${f.kind} label}\n[${f.richness}] {w:richness ^^xsd:integer}\n[${f[GROUPS[f.group].prop]}] {w:${GROUPS[f.group].prop} ^^xsd:integer}\n`).join('\n')
+}
+function worldFrom(text) {
+  const by = new Map(); for (const q of parse({ text }).quads) (by.get(q.subject.value) || by.set(q.subject.value, []).get(q.subject.value)).push(q)
+  const get = (s, p) => by.get(w(s))?.find(q => q.predicate.value === w(p))?.object.value
+  const W = +get('island', 'width'), H = +get('island', 'height'), seed = +(get('island', 'seed') || 1), c = tileFromIri(get('island', 'camp'))
+  if (!(W > 4 && H > 4 && W * H <= 4000)) throw new Error('the world needs a width and a height (5 to 4000 tiles)')
+  if (!c) throw new Error('the world needs a camp: [Camp] {+w:t-x-y ?w:camp}')
+  const code = Object.fromEntries((by.get(w('legend')) || []).filter(q => q.object.termType === 'Literal' && q.predicate.value.startsWith(NS)).map(q => [q.object.value, TID[q.predicate.value.slice(NS.length)] ?? 0]))
+  const grid = (g, f) => { const out = new Uint8Array(W * H); for (let y = 0; y < H; y++) { const r = get(g, 'r' + y) || ''; for (let x = 0; x < W; x++) out[y * W + x] = f(r[x]) } return out }
+  const terr = Int8Array.from(grid('ground', ch => code[ch] ?? 0)), elev = grid('heights', ch => +ch || 0), moist = grid('wetness', ch => +ch || 0), feats = []
+  for (const [s, qs] of by) { const m = /f-(\d+)-(\d+)$/.exec(s), kind = KIND[qs.find(q => q.predicate.value === TYPE && q.object.value.startsWith(NS))?.object.value.slice(NS.length)]; if (!m || !kind || !s.startsWith(NS)) continue
+    const x = +m[1], y = +m[2], g = GROUPS[kind.group], f = { id: s, kind: kind.id, group: kind.group, x, y, richness: +get(s.slice(NS.length), 'richness') || 1, links: [] }; f[g.prop] = +get(s.slice(NS.length), g.prop) || 1
+    if (x >= 0 && y >= 0 && x < W && y < H && terr[y * W + x] !== TID.Sea) feats.push(f) }
+  feats.sort((p, q) => (p.id < q.id ? -1 : 1))
+  return { seed, W, H, terr, elev, moist, camp: c[1] * W + c[0], feats }
+}
+function makeWorld(spec, bands = []) {
+  const { seed, W, H, terr, elev, moist, camp, feats } = spec, N = W * H, idx = (x, y) => y * W + x, at = new Map(feats.map(f => [idx(f.x, f.y), f]))
+  let land = 0; for (let i = 0; i < N; i++) if (terr[i] !== TID.Sea) land++
   // trails: every feature links to its two nearest neighbours (symmetric)
   const byId = new Map(feats.map(f => [f.id, f]))
+  for (const f of feats) f.links = []
   for (const f of feats) {
     const near = feats.filter(g => g !== f).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y) || (a.id < b.id ? -1 : 1)).slice(0, 2)
     for (const g of near) { if (!f.links.includes(g.id)) f.links.push(g.id); if (!g.links.includes(f.id)) g.links.push(f.id) }
@@ -842,7 +953,7 @@ function loadWorkbench(text) {
   const lab = qs => qs.find(q => q.predicate.value === LABEL)?.object.value
   const isA = (qs, c) => qs.some(q => q.predicate.value === TYPE && q.object.value === w(c))
   const steps = [], roles = new Map(), agents = []
-  let charter = null, rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}, terms = [], hours = [], appointment = '', epithets = []
+  let charter = null, rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}, terms = [], hours = [], appointment = '', epithets = [], quests = []
   const pay = qs => (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim()
   const own = qs => qs.filter(q => q.predicate.value.startsWith(NS) && q.object.termType === 'Literal').map(q => [q.predicate.value.slice(NS.length), q.object.value])
   for (const [s, qs] of [...by].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
@@ -852,6 +963,7 @@ function loadWorkbench(text) {
     if (isA(qs, 'Rules')) for (const [k, v] of own(qs)) rules[k] = +v
     if (isA(qs, 'Language')) for (const [k, v] of own(qs)) language[k] = v
     if (isA(qs, 'Term')) terms.push({ id: s, label: lab(qs), order: +get(qs, 'order'), measure: get(qs, 'measure'), weight: +get(qs, 'weight'), target: +get(qs, 'target'), scale: +get(qs, 'scale'), side: get(qs, 'side') || 'over' })
+    if (isA(qs, 'Quest')) quests.push({ id: s.slice(NS.length), label: lab(qs), brief: get(qs, 'brief'), glyph: get(qs, 'glyph'), gate: get(qs, 'gate'), need: +(get(qs, 'gateRecords') || 1), then: qs.filter(q => q.predicate.value === w('then')).map(q => q.object.value.slice(NS.length)), text: pay(qs) })
     if (isA(qs, 'Epithets')) for (const [k] of own(qs)) epithets.push(k)
     if (isA(qs, 'Hours')) for (const [k, v] of own(qs)) hours.push({ name: k, max: +v })
     if (isA(qs, 'Appointment')) appointment = get(qs, 'assembly') || ''
@@ -873,7 +985,7 @@ function loadWorkbench(text) {
     for (const q of p.quads) if (q.predicate.value === SH + 'path') pathRank.set(q.object.value, Math.min(pathRank.get(q.object.value) ?? 99, s.rank))
   }
   const shell = evaluate({ quads: r.quads })
-  return { text, stages, roles, agents, charter, rules, narration, language, terms: terms.sort((a, b) => a.order - b.order), epithets, hours: hours.sort((a, b) => a.max - b.max), appointment, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
+  return { text, stages, roles, agents, charter, rules, narration, language, quests, terms: terms.sort((a, b) => a.order - b.order), epithets, hours: hours.sort((a, b) => a.max - b.max), appointment, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
 }
 const HEADER = `[w] <${NS}>`
 const stageFor = (wb, k, roleIri) => { const mods = (wb.stages[k] || []).filter(m => !m.forRole || m.forRole === roleIri); const lead = mods.find(m => m.forRole) || mods[0]; return lead ? { text: mods.map(m => m.text).join('\n\n'), gate: lead.gate, gateRecords: lead.gateRecords, label: (lead.label || '').replace(/^Stage \d+ — /, '') } : null }
@@ -902,7 +1014,7 @@ function newAgent(sim, def, i) {
     x: 0, y: 0, know: new Int8Array(sim.world.N).fill(-1), seenAt: new Map(),
     mem: [], keys: new Set(), types: new Map(), instances: new Map(), atOf: new Map(),
     stage: 0, stageGate: st0, worldview: HEADER + '\n\n' + (st0?.text || ''), sh: null, shError: null,
-    report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, doing: '', story: [], recent: [], lex: new Set(), held: new Map(), stamp: new Map(), seenT: new Int32Array(sim.world.N).fill(-1), met: new Set(), bio: null, request: null, reqDone: new Set() }
+    report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, quests: {}, doing: '', story: [], recent: [], lex: new Set(), held: new Map(), stamp: new Map(), seenT: new Int32Array(sim.world.N).fill(-1), met: new Set(), bio: null, request: null, reqDone: new Set() }
   setWorldview(sim, a, a.worldview)
   // the atlas starts as a bare node: a thing that can be asked about
   addFact(a, mk(ATLAS, TYPE, nodeO(w('Atlas')), 0, []), true)
@@ -1033,6 +1145,23 @@ function evaluateAgent(sim, a) {
   for (const v of a.report.violations) if (v.component !== MIN_CHECK) { const k = v.focusNode + '|' + v.path + '|' + v.component; if (!seen.has(k)) { seen.add(k); a.findings.push(v) } }
 }
 
+// ───────── quests: a shape somebody else wrote, ordered with one click ─────────
+// a quest is open once every quest that leads to it has been finished by someone
+const questOpen = (sim, q) => sim.wb.quests.filter(p => p.then.includes(q.id)).every(p => sim.agents.some(a => a.quests[p.id]?.done !== undefined))
+function order(sim, quest, agents, log = () => {}) {
+  const q = sim.wb.quests.find(x => x.id === quest); if (!q || !questOpen(sim, q)) return 0; let n = 0
+  for (const a of agents) {
+    if (a.quests[q.id] || a.stage < 1) continue                         // an explorer must first know what a place is
+    if (!setWorldview(sim, a, a.worldview.trimEnd() + '\n\n' + q.text + '\n')) continue
+    a.quests[q.id] = { since: sim.tick, done: undefined }; n++; log(`${q.glyph} ${a.name} is ordered: ${q.label}`, 'task'); record(sim, a, 'questTaken', { who: a.name, what: q.label })
+  }
+  return n
+}
+function questCheck(sim, a, log) {
+  for (const q of sim.wb.quests) { const st = a.quests[q.id]; if (!st || st.done !== undefined || !a.report) continue
+    if (completeCount(a.report, q.gate) >= q.need) { st.done = sim.tick; if (a.worldview.includes(q.text)) setWorldview(sim, a, a.worldview.replace('\n\n' + q.text + '\n', '\n'))   // done: the shape is struck, what was learned stays in memory
+   ; log(`${q.glyph} ${a.name} finished: ${q.label}`, 'promote'); record(sim, a, 'questDone', { who: a.name, what: q.label }, { mood: 'good' }) } }
+}
 function promote(sim, a, log) {
   for (let guard = 0; guard < 8; guard++) {
     const g = a.stageGate; if (!g || a.stage + 1 >= sim.wb.stages.length) return
@@ -1598,10 +1727,10 @@ function biography(sim, a) {
 }
 
 // ───────── the simulation ─────────
-function createSim({ workbench, seed = 7, W = 44, H = 30 }) {
-  const wb = loadWorkbench(workbench), world = makeWorld(seed, W, H, wb.bands)
+function createSim({ workbench, seed = 7, W = 44, H = 30, world: text = '' }) {
+  const wb = loadWorkbench(workbench), spec = text ? worldFrom(text) : genesis(seed, W, H), start = text || worldText(spec), world = makeWorld(spec, wb.bands); seed = spec.seed
   for (const k of Object.keys(GOOD)) delete GOOD[k]; Object.assign(GOOD, wb.goods)
-  const sim = { wb, world, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], audit: { rows: [], overall: 0 }, sleeps: {}, contracts: new Map(), claims: new Map(), fresh: 0, growth: [], chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
+  const sim = { wb, world, start, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], audit: { rows: [], overall: 0 }, sleeps: {}, contracts: new Map(), claims: new Map(), fresh: 0, growth: [], chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
   if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, wants: [], ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
   for (const f of world.feats) if (GOOD[f.kind]) f.stock = f.cap = 3 * f.richness
   // the explorers wake in seeded random places, far apart: they must find each other to agree on a first word
@@ -1631,7 +1760,7 @@ function step(sim) {
       }
     }
     if (!a.report || (a.dirty && (sim.tick + a.order) % R_EVAL === 0)) evaluateAgent(sim, a)   // a dirty mind is re-read every few ticks, staggered, not on every fact
-    promote(sim, a, lg)
+    promote(sim, a, lg); questCheck(sim, a, lg)
     const before = a.task?.key
     const t = decide(sim, a, lg)
     if (t && t.key !== before && !t.explore) lg(`${a.name} takes up: ${t.message.replace(/ — .*$/, '')} (${short(t.focus)})`, 'task')
@@ -1724,7 +1853,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       <div id="agents" class="agents"></div>
     </section>
     <section class="right">
-      <nav id="tabs"><button data-t="mind" class="on">Mind</button><button data-t="worldview">Worldview</button><button data-t="commons">Commons</button><button data-t="atlas">Atlas</button><button data-t="story">Story</button><button data-t="workbench">Workbench</button><button data-t="log">Log</button><button data-t="about">About</button></nav>
+      <nav id="tabs"><button data-t="mind" class="on">Mind</button><button data-t="worldview">Worldview</button><button data-t="commons">Commons</button><button data-t="atlas">Atlas</button><button data-t="orders">Orders</button><button data-t="world">World</button><button data-t="story">Story</button><button data-t="workbench">Workbench</button><button data-t="log">Log</button><button data-t="about">About</button></nav>
       <div class="tab" id="t-mind"></div>
       <div class="tab" id="t-worldview" hidden>
         <div class="bar"><span id="wvStatus"></span><span class="sp"></span>
@@ -1744,6 +1873,12 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
         <quad-graph id="qg" height="330"></quad-graph>
         <pre id="atPre" hidden></pre>
         <p class="hint">Union of everything any explorer has admitted. The hub edges (atlas → defines / holds) and tile addresses are hidden here; the download is the full canonical MD-LD.</p>
+      </div>
+      <div class="tab" id="t-orders" hidden></div>
+      <div class="tab" id="t-world" hidden>
+        <div class="bar"><span id="wdStatus"></span><span class="sp"></span><button id="wdSnap">Snapshot now</button><button id="wdSave">Save</button><button id="wdLoad">Load saved</button><button id="wdRun" class="pri">Start a run from this world</button></div>
+        <textarea id="wdTxt" spellcheck="false" rows="22" style="width:100%;font:12px/1.3 ui-monospace,monospace;white-space:pre"></textarea>
+        <p class="hint">The island is this text: rows of letters (terrain), digits (heights, wetness) and one node per place. Move a spring, raise a ridge, drown a bay, then start a run. “Snapshot now” writes the world as it is today (drifted moisture included, settlements left out); “New world” makes a fresh one from the seed.</p>
       </div>
       <div class="tab" id="t-workbench" hidden>
         <div class="bar"><span id="wbStatus"></span><span class="sp"></span><label class="file">Load .md<input id="wbFile" type="file" accept=".md,.txt" hidden></label><button id="wbReset">Reset</button><button id="wbApply" class="pri">Apply &amp; restart</button></div>
@@ -1769,9 +1904,9 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
 
   // ───────── lifecycle ─────────
   const wbEd = $('#wbEd'), wvEd = $('#wvEd'), cmEd = $('#cmEd')
-  function restart(wbText, seed) {
+  function restart(wbText, seed, world = '') {
     try {
-      S.sim = createSim({ workbench: wbText, seed }); S.seed = seed; S.wbText = wbText; S.sel = 0; S.lastWV = ''; S.graphN = -1; if (S.sim.commons) cmEd.value = S.sim.commons.worldview
+      S.sim = createSim({ workbench: wbText, seed, world }); if (world) seed = S.sim.world.seed; $('#wdTxt').value = S.sim.start; S.seed = seed; S.wbText = wbText; S.sel = 0; S.lastWV = ''; S.graphN = -1; if (S.sim.commons) cmEd.value = S.sim.commons.worldview
       S.sim.events.push({ tick: 0, text: `New world (seed ${seed}) · ${S.sim.agents.length} explorers · workbench shell ${S.sim.wb.shellViolations.length ? S.sim.wb.shellViolations.length + ' violation(s)' : 'clean'}`, kind: 'info' })
       $('#wbStatus').innerHTML = S.sim.wb.shellViolations.length ? `<b class="bad">✗ ${S.sim.wb.shellViolations.length} shell violation(s)</b>` : `<b class="ok">✓ shell clean</b> · ${S.sim.wb.stages.length} stages · ${S.sim.wb.agents.length} explorers`
       S.panelDirty = true; return true
@@ -1963,11 +2098,21 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       S.graphN = quads.length; S.graphT = performance.now()
     }
   }
+  // the Orders tab: quests are shapes someone already wrote; one click puts one in an explorer's worldview
+  function ordersHTML() {
+    const sim = S.sim, mark = (a, q) => { const st = a.quests[q.id]; return st ? (st.done !== undefined ? '✓' : '◐') : '○' }
+    return `<p class="hint">A quest is a ready-made shape. Order it and the explorer turns toward whatever it cannot yet answer; finish it and it is written into the biography and may open the next.</p>` + sim.wb.quests.map(q => {
+      const open = questOpen(sim, q), pre = sim.wb.quests.filter(p => p.then.includes(q.id)).map(p => p.label).join(', ')
+      return `<div class="rec" style="opacity:${open ? 1 : 0.5}"><h4>${q.glyph} ${esc(q.label)}<em>${q.need} nodes · opens ${q.then.map(t => esc(sim.wb.quests.find(x => x.id === t)?.label || t)).join(', ') || 'nothing'}</em></h4><div>${esc(q.brief || '')}</div>` +
+        (open ? sim.agents.map(a => `<button data-q="${q.id}" data-a="${a.id}" ${a.quests[q.id] || a.stage < 1 ? 'disabled' : ''}>${mark(a, q)} ${esc(a.name)}</button>`).join(' ') + ` <button data-q="${q.id}" data-a="*">All</button>` : `<span class="hint">🔒 after ${esc(pre)}</span>`) + '</div>'
+    }).join('')
+  }
   function renderPanel() {
     S.panelDirty = false; renderChips(); renderAgents()
     if (S.tab === 'mind') $('#t-mind').innerHTML = mindHTML()
     else if (S.tab === 'worldview') renderWorldview(false)
     else if (S.tab === 'commons') { $('#cmInfo').innerHTML = commonsHTML(); const cm = S.sim.commons; if (cm) $('#cmStatus').innerHTML = cm.error ? `<b class="bad">✗ ${esc(cm.error)}</b>` : `<b class="ok">✓ Charter</b> · ${cm.sh.quads.length} quads` }
+    else if (S.tab === 'orders') $('#t-orders').innerHTML = ordersHTML()
     else if (S.tab === 'atlas') renderAtlas()
     else if (S.tab === 'log') renderLog()
     else if (S.tab === 'story') renderStory()
@@ -1991,6 +2136,13 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   $('#wvDl').onclick = () => download(`${selAgent().id}-worldview.md`, selAgent().worldview)
   $('#atDl').onclick = () => download('atlas.md', generate({ quads: unionQuads(S.sim), context: { w: NS } }).text)
   $('#atTxt').onclick = () => { const p = $('#atPre'); p.hidden = !p.hidden; if (!p.hidden) { const t = generate({ quads: unionQuads(S.sim), context: { w: NS } }).text; p.textContent = t.length > 14000 ? t.slice(0, 14000) + '\n… (' + t.length + ' chars — download for all)' : t } }
+  $('#t-orders').onclick = e => { const b = e.target.closest('button[data-q]'); if (!b) return; const sim = S.sim, who = b.dataset.a === '*' ? sim.agents : sim.agents.filter(a => a.id === b.dataset.a)
+    const n = order(sim, b.dataset.q, who, (text, kind) => sim.events.push({ tick: sim.tick, text, kind })); S.panelDirty = true; renderPanel(); if (!n) b.title = 'not possible yet' }
+  const wdMsg = (t, bad) => $('#wdStatus').innerHTML = `<b class="${bad ? 'bad' : 'ok'}">${esc(t)}</b>`, KEY = 'atlas.world'
+  $('#wdRun').onclick = () => { setPlay(false); if (restart(S.wbText, S.seed, $('#wdTxt').value)) { wdMsg('✓ run started from this world'); setTab('mind') } else wdMsg('✗ ' + $('#wbStatus').textContent, true) }
+  $('#wdSnap').onclick = () => { $('#wdTxt').value = worldText(S.sim.world); wdMsg('snapshot of the world as it is now') }
+  $('#wdSave').onclick = () => { try { localStorage.setItem(KEY, $('#wdTxt').value); wdMsg('saved in this browser') } catch { wdMsg('storage is not available here — copy the text instead', true) } }
+  $('#wdLoad').onclick = () => { try { const t = localStorage.getItem(KEY); if (t) { $('#wdTxt').value = t; wdMsg('loaded') } else wdMsg('nothing saved yet', true) } catch { wdMsg('storage is not available here', true) } }
   $('#wbApply').onclick = () => { setPlay(false); if (restart(wbEd.value, +$('#seed').value || S.seed)) setTab('mind') }
   $('#wbReset').onclick = () => { wbEd.value = BASE_WB }
   $('#wbFile').onchange = async e => { const f = e.target.files[0]; if (f) wbEd.value = await f.text() }
