@@ -19,6 +19,14 @@ Grammar reference and few-shot learning examples showing syntax in context.
 
 ---
 
+## 🎮 Interactive Examples
+
+[Atlas](/examples/atlas/README.md) - example world-model game builder driven by graph shapes evaluation with [mdld-parse.js](https://mdld.js.org/mdld-parse.js)
+
+
+
+<iframe loading="lazy" src="/examples/atlas/embed.html" width="100%" height="600px"></iframe>
+
 ## 📚 Domain Examples: Rich & Comprehensive
 
 These examples demonstrate MD-LD applied to realistic domains:
