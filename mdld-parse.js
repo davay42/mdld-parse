@@ -1578,8 +1578,7 @@ function scanTokens(text) {
 	function handleHeading(line, lineStart, pos) {
 		const result = detectHeading(line);
 		const attrs = result.attrs;
-		const afterHashes = result.depth;
-		const rangeInfo = calcRangeInfo(line, attrs, lineStart, afterHashes, result.content.length);
+		const rangeInfo = calcRangeInfo(line, attrs, lineStart, result.depth, result.content.length);
 		tokens.push(createToken("heading", [lineStart, pos - 1], result.content, attrs, rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
 		const cleanHeading = `${"#".repeat(result.depth)} ${result.content}`;
 		mdLines.push(cleanHeading);
@@ -3616,21 +3615,21 @@ var viewStore = () => viewStorage.load();
 var posFlush = () => posStorage.flush();
 var viewFlush = () => viewStorage.flush();
 var posHash = (s) => {
-	let h1 = 3735928559, h2 = 1103547991;
+	let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
 	for (let i = 0; i < s.length; i++) {
 		const ch = s.charCodeAt(i);
-		h1 = Math.imul(h1 ^ ch, 2654435761);
-		h2 = Math.imul(h2 ^ ch, 1597334677);
+		h1 = Math.imul(h1 ^ ch, 0x9e3779b1);
+		h2 = Math.imul(h2 ^ ch, 0x5f356495);
 	}
-	h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507) ^ Math.imul(h2 ^ h2 >>> 13, 3266489909);
-	h2 = Math.imul(h2 ^ h2 >>> 16, 2246822507) ^ Math.imul(h1 ^ h1 >>> 13, 3266489909);
+	h1 = Math.imul(h1 ^ h1 >>> 16, 0x85ebca6b) ^ Math.imul(h2 ^ h2 >>> 13, 0xc2b2ae35);
+	h2 = Math.imul(h2 ^ h2 >>> 16, 0x85ebca6b) ^ Math.imul(h1 ^ h1 >>> 13, 0xc2b2ae35);
 	return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
 };
 var quadsKey = (quads) => {
 	let sum = 0, xr = 0;
 	for (const q of quads) {
 		if (!q?.subject || !q?.predicate || !q?.object) continue;
-		let h = 2166136261;
+		let h = 0x811c9dc5;
 		for (const t of [
 			q.subject,
 			q.predicate,
@@ -3638,7 +3637,7 @@ var quadsKey = (quads) => {
 			q.graph
 		]) {
 			const s = (t?.termType ?? "") + "\n" + (t?.value ?? "") + "\n" + (t?.datatype?.value ?? t?.language ?? "");
-			h ^= 2654435769;
+			h ^= 0x9e3779b9;
 			for (let i = 0; i < s.length; i++) {
 				h ^= s.charCodeAt(i);
 				h = Math.imul(h, 16777619);
@@ -3651,13 +3650,13 @@ var quadsKey = (quads) => {
 	return sum.toString(36) + "." + xr.toString(36);
 };
 var hash$1 = (s) => {
-	let h = 2166136261;
+	let h = 0x811c9dc5;
 	for (let i = 0; i < s.length; i++) {
 		h ^= s.charCodeAt(i);
 		h = Math.imul(h, 16777619);
 	}
 	h ^= h >>> 15;
-	h = Math.imul(h, 2246822507);
+	h = Math.imul(h, 0x85ebca6b);
 	h ^= h >>> 13;
 	return h >>> 0;
 };
@@ -3785,7 +3784,7 @@ var Layout = class {
 	/** Rebuild Barnes-Hut quadtree. nb: -2 empty leaf, -1 internal, >=0 leaf body. */
 	_build() {
 		const { x, y, n } = this;
-		let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+		let x0 = 1e400, y0 = 1e400, x1 = -1e400, y1 = -1e400;
 		for (let i = 0; i < n; i++) {
 			const a = x[i], b = y[i];
 			if (a < x0) x0 = a;
@@ -4475,7 +4474,7 @@ var QuadGraph = class extends Base {
 	}
 	_saveView() {
 		const L = this._L, v = this._v, k = this._viewKey(), o = viewStore();
-		let bi = -1, bd = Infinity, cx = (this._w / 2 - v.x) / v.k, cy = (this._h / 2 - v.y) / v.k;
+		let bi = -1, bd = 1e400, cx = (this._w / 2 - v.x) / v.k, cy = (this._h / 2 - v.y) / v.k;
 		for (let i = 0; i < L.n; i++) {
 			const dx = L.x[i] - cx, dy = L.y[i] - cy, d = dx * dx + dy * dy;
 			if (d < bd) {
@@ -4557,7 +4556,7 @@ var QuadGraph = class extends Base {
 			vy += (y[i] - my) ** 2;
 		}
 		const lx = 3 * Math.sqrt(vx / n) + 20, ly = 3 * Math.sqrt(vy / n) + 20;
-		let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+		let a = 1e400, b = 1e400, c = -1e400, d = -1e400;
 		for (let i = 0; i < n; i++) if (Math.abs(x[i] - mx) <= lx && Math.abs(y[i] - my) <= ly) {
 			if (x[i] < a) a = x[i];
 			if (x[i] > c) c = x[i];
