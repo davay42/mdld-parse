@@ -85,6 +85,68 @@ Reads the world as a record of people: ruins, shrines, wrecks. Wants their *age*
 [archivist] {+w:archivist ?w:role}
 [#ff7a90] {w:color}
 
+## Animals {=w:animals .w:Kingdom label}
+Not minds: they carry no shapes and learn no words. Each species is a habit, declared here and read by the engine. The explorers see and name them like anything else on the island.
+
+## Dog {=w:dog .w:Species label}
+Friendly. Attaches to whoever it sees most and trots after them at a respectful distance. Sight builds a bond, absence lets it fade, and the dog follows the strongest bond. Follow someone long enough, still at a good distance, and they share a bite.
+[follow] {w:habit}
+[5] {w:sight ^^xsd:integer}
+[2] {w:bondGain ^^xsd:integer}
+[1] {w:bondFade ^^xsd:integer}
+[6] {w:bondMin ^^xsd:integer}
+[2] {w:keepBack ^^xsd:integer}
+[30] {w:fedAfter ^^xsd:integer}
+
+## Cat {=w:cat .w:Species label}
+Wild. Keeps a base deep in the forest, far from any camp or settlement, and never comes in to eat. It stalks only what passes through its forest, follows it to the edge of its range, and if the traveller carries food it takes one share and slips away.
+[wild] {w:habit}
+[Forest] {+w:Forest ?w:home}
+[7] {w:shy ^^xsd:integer}
+[5] {w:sight ^^xsd:integer}
+[8] {w:leash ^^xsd:integer}
+[1] {w:toll ^^xsd:integer}
+[40] {w:cooldown ^^xsd:integer}
+
+## Animals must be told apart {=w:AnimalShape .sh:NodeShape label}
+Every [Animal] {+w:Animal ?sh:targetClass} must belong to a **species** {+#anSp ?sh:property sh:name} and carry a **color** {+#anCol ?sh:property sh:name}.
+[An animal needs a species — {$focusNode}] {=#anSp .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[species] {+w:species ?sh:path}
+[An animal needs a color — {$focusNode}] {=#anCol .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[color] {+w:color ?sh:path}
+
+## Rex {=w:animal-rex .w:Animal label}
+[dog] {+w:dog ?w:species}
+[#c98a4b] {w:color}
+[🐕] {w:glyph}
+
+## Pepper {=w:animal-pepper .w:Animal label}
+[dog] {+w:dog ?w:species}
+[#e8e2d0] {w:color}
+[🐶] {w:glyph}
+
+## Miso {=w:animal-miso .w:Animal label}
+[cat] {+w:cat ?w:species}
+[#f2a65a] {w:color}
+[🐈] {w:glyph}
+
+## Soot {=w:animal-soot .w:Animal label}
+[cat] {+w:cat ?w:species}
+[#8a8f9c] {w:color}
+[🐈‍⬛] {w:glyph}
+
+## Pip {=w:animal-pip .w:Animal label}
+[cat] {+w:cat ?w:species}
+[#f4efe6] {w:color}
+[🐱] {w:glyph}
+
+## Tuna {=w:animal-tuna .w:Animal label}
+[cat] {+w:cat ?w:species}
+[#6b5a4a] {w:color}
+[😼] {w:glyph}
+
 ---
 
 ## The Ladder
@@ -380,7 +442,7 @@ Every [Shrine] {+w:Shrine ?sh:targetClass} needs its **linkedTo** {+#qpi ?sh:pro
 ## The Charter {=w:charter .w:Charter label}
 [6] {w:spacing ^^xsd:integer}
 [3] {w:quorum ^^xsd:integer}
-[3] {w:maxSettlements ^^xsd:integer}
+[4] {w:maxSettlements ^^xsd:integer}
 [24] {w:horizonDays ^^xsd:integer}
 [30] {w:maxLossPercent ^^xsd:integer}
 
@@ -452,6 +514,9 @@ The numbers the world runs on are data, not code. Each is a literal on this node
 [14] {w:regionMin ^^xsd:integer}
 [14] {w:assemblyAt ^^xsd:integer}
 [5] {w:assemblyFor ^^xsd:integer}
+[2] {w:beds ^^xsd:integer}
+[3] {w:roughHunger ^^xsd:integer}
+[7] {w:feastEvery ^^xsd:integer}
 
 ## Elevation {=w:elevation .w:Bands label}
 Elevation is a gradient until someone names its steps. Each literal is the highest elevation a band covers; the explorers must agree on each band's word like any other, and a new band is a new word.
@@ -497,7 +562,7 @@ The day is scored against this contract, term by term. Each term reads one **mea
 ## Unmet need {=w:term-unmet .w:Term label}
 [1] {w:order ^^xsd:integer}
 [unmet] {w:measure}
-[18] {w:weight ^^xsd:integer}
+[15] {w:weight ^^xsd:integer}
 [10] {w:target ^^xsd:integer}
 [60] {w:scale ^^xsd:integer}
 [over] {w:side}
@@ -531,7 +596,7 @@ Words, names and hours that not every explorer shares.
 Claims — names, places, who lives where — that fewer than two explorers have vouched for.
 [5] {w:order ^^xsd:integer}
 [unverified] {w:measure}
-[15] {w:weight ^^xsd:integer}
+[14] {w:weight ^^xsd:integer}
 [30] {w:target ^^xsd:integer}
 [70] {w:scale ^^xsd:integer}
 [over] {w:side}
@@ -554,6 +619,15 @@ Things that have been seen but that no two explorers have yet agreed a word for.
 [60] {w:scale ^^xsd:integer}
 [over] {w:side}
 
+## Sleeping rough {=w:term-rough .w:Term label}
+Nights spent outside because no bed was within reach. Every home has only a few beds, so a community that grows without building stays cold.
+[10] {w:order ^^xsd:integer}
+[rough] {w:measure}
+[6] {w:weight ^^xsd:integer}
+[15] {w:target ^^xsd:integer}
+[60] {w:scale ^^xsd:integer}
+[over] {w:side}
+
 ## New claims each day {=w:term-growth .w:Term label}
 Curiosity does not cap: the mean of new claims per day over the last four should not fall below the target. No ceiling — a community that stops learning is failing.
 [8] {w:order ^^xsd:integer}
@@ -567,7 +641,7 @@ Curiosity does not cap: the mean of new claims per day over the last four should
 One minus the actuality of the community's map (coverage × fidelity × freshness, over every class of terrain and place).
 [9] {w:order ^^xsd:integer}
 [stale] {w:measure}
-[20] {w:weight ^^xsd:integer}
+[18] {w:weight ^^xsd:integer}
 [40] {w:target ^^xsd:integer}
 [50] {w:scale ^^xsd:integer}
 [over] {w:side}
@@ -618,6 +692,12 @@ How events are told. Each line is a template: `%name%` is filled from the event.
 [%who% set out from the camp.] {w:began}
 [%who% learned a new way of seeing: %what%.] {w:learned}
 [%who% took up a quest: %what%.] {w:questTaken}
+[%who% and %other% met for the first time, and made camp where they stood.] {w:camped}
+[%other% has settled beside %who% and follows no one else.] {w:bonded}
+[%who% shared a bite with %other%, who had trotted after for a long while.] {w:fed}
+[%other%, a forest cat, slipped out of the trees and took a share of %who%'s food.] {w:snatched}
+[%who% slept rough with no bed in reach, and woke stiff and hungry.] {w:rough}
+[%who% shared the feast at %where%.] {w:feast}
 [%who% finished a quest: %what%.] {w:questDone}
 [%who% carried %n% %good% to the settlement at %where%.] {w:carried}
 [%who% helped found the settlement at %where% beside %water%.] {w:founded}

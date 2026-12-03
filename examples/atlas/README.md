@@ -31,6 +31,12 @@ Time is also vocabulary. The hours (*Morning*, *Midday*, ...) are words that mus
 
 **5. Quests are shapes someone already wrote.** Authoring a worldview from scratch is slow, so the workbench holds **quests**: a brief, a payload shape and a gate. On the Orders tab one click appends the payload to an explorer's worldview and the explorer turns toward whatever it can't yet answer. When enough nodes conform to the gate, the quest is finished, the shape is struck from the worldview, the event enters the biography, and the quest it leads *to* opens. Five ship: Survey the Heights → Sound the Wells → Count Heads, and Date the Ruins → Walk the Pilgrim's Road. Add a node of type `w:Quest` to add one.
 
+**6. Small lives.** Every home has one bed. At dusk each explorer claims the nearest free one; without one it sleeps rough (🏕️), wakes stiff, hungry and thirsty, and the loss term *Sleeping rough* notices, so a community that doesn't grow stays cold. Each explorer also wants to say hello to everyone daily (the news travels with the meeting), and every seventh evening a feast is shared at the biggest settlement from its own store. Roads are named on the map, and the Atlas tab lists every named zone with the tiles filed under it as `tile partOf zone`; click one to light it up.
+
+**The camp is not given.** The world text has a *heart* (a land tile near the middle, used only to keep the island in one piece), but no camp. The first two explorers to meet make camp where they stand, and nothing is a home, a bed or a meeting place until somebody decides it is. Bearings in names are measured from the camp once it exists.
+
+**7. Animals are habits.** Two dogs and four cats are `w:Animal` nodes whose species declare their behaviour as literals. Dogs bond with whoever they see most (sight builds a bond, absence fades it), trot after the strongest at a respectful distance, and earn a bite after following long enough. Cats are wild: each keeps a base deep in the forest, never enters a settlement, stalks only travellers passing through its trees, and takes one share of any food they carry. Edit the numbers in `Dog` and `Cat` and the island changes.
+
 ## What's in the page
 
 | Area | Where it lives |
@@ -62,20 +68,24 @@ Each explorer has a Mind tab with its memory, worldview and open tasks. The Comm
 Both shipped files are generated and nothing is minified: what you read in `src/` is what ships. Sources are `workbench.md`, `src/engine.js`, `src/ui.js` and `build.mjs`.
 
 ```sh
-node build.mjs          # writes index.html (the game) and index.js (headless), workbench.md embedded in both
-                        # warns if the page passes the 160 kB budget (currently about 176 kB)
+node build.mjs          # writes atlas.html (the full game, workbench.md embedded), index.js (headless) and embed.html
+                        # warns if the page passes the 200 kB budget (currently about 193 kB)
 ```
 
-`index.js` is the same engine as one headless file (`npm i mdld-parse` first):
+`index.js` is the same engine as one module (`npm i mdld-parse` first). It reads `workbench.md` from beside itself with `fs`, and only when run as a script, so a browser can import it too:
 
 ```sh
 node index.js 3 24            # seed 3, run to day 24, print the verdict
 node index.js 3 24 --world    # ...and the island as md-ld
 node index.js 3 24 --golden   # ...and the verified claims as md-ld
-node index.js --workbench     # the embedded workbench.md
+node index.js --workbench     # print workbench.md
 ```
 
 It also imports as a module (`createSim`, `step`, `worldText`, `order`, ...). This is how the verdicts were tested across seeds.
+
+## embed.html
+
+The island and its explorers, filling the window, with nothing else: no panels, just a faint caption, a few lines of what happened, and a small ☰ menu. It imports `index.js` and fetches `workbench.md`, so put the three files side by side and serve them (modules and `fetch` need http, not `file://`). The menu loads and saves `workbench.md` and the world text, sets the speed (steps per second), picks a seed or a random island, and by default moves on to a new random island once a run has finished. URL options: `?seed=3 &speed=8 &names=0 &auto=0 &menu=0`.
 
 ## Honest limits
 
