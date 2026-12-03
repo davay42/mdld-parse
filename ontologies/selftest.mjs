@@ -38,11 +38,13 @@ for (const file of packs) {
   const { quads: packQuads } = parse({ text: packText })
 
   // 1. PACK — merge with sibling ontology if present
+  let ontQuads = []
   try {
     const ontFile = join(here, name + '.md')
     let quads = packQuads
     try {
-      const { quads: ontQuads } = parse({ text: readFileSync(ontFile, 'utf8') })
+      const { quads: oq } = parse({ text: readFileSync(ontFile, 'utf8') })
+      ontQuads = oq
       quads = merge({ quads: packQuads }, { quads: ontQuads }).quads
     } catch { /* no sibling ontology — pack stands alone */ }
     const r = evaluate({ quads })
@@ -64,13 +66,16 @@ for (const file of packs) {
     const srcQ = packQuads.find(q => q.subject.value === exIri && local('demo').includes(q.predicate.value))
     const expVQ = packQuads.find(q => q.subject.value === exIri && local('expectedViolations').includes(q.predicate.value))
     const expPQ = packQuads.find(q => q.subject.value === exIri && local('extractedPOJO').includes(q.predicate.value))
+    const withOntQ = packQuads.find(q => q.subject.value === exIri && local('withOntology').includes(q.predicate.value))
     if (!srcQ) { fail(`${name}: no source literal`); continue }
     let quads, context
     try { ({ quads, context } = parse({ text: srcQ.object.value })) }
     catch (e) { fail(`${name} source parse error: ${e.message}`); continue }
     // Explicit partition: demo sources may themselves be shape documents
     // (SHACL meta-shapes), so auto-classification would eat them as shapes.
-    const report = evaluate({ shapes: packQuads, data: quads, context, allowJS: true })
+    // pack:withOntology ^^xsd:boolean → evaluate against sibling vocabulary + data.
+    const dataQuads = withOntQ && withOntQ.object.value === 'true' ? [...ontQuads, ...quads] : quads
+    const report = evaluate({ shapes: packQuads, data: dataQuads, context, allowJS: true })
     const wantV = expVQ ? parseInt(expVQ.object.value) : null
     if (wantV != null && report.violations.length === wantV) ok(`${name}: ${wantV} violation(s) as declared`)
     else if (wantV != null) fail(`${name}: expected ${wantV} violations, got ${report.violations.length}`)
@@ -98,7 +103,9 @@ for (const file of catalogs) {
   console.log(`\n${file}`)
   const { quads: catQuads } = parse({ text: readFileSync(join(here, file), 'utf8') })
   let shapeQuads = []
+  let vocabQuads = []
   try { shapeQuads = parse({ text: readFileSync(join(here, base + '.shapes.md'), 'utf8') }).quads } catch { /* catalog demos may be self-contained */ }
+  try { vocabQuads = parse({ text: readFileSync(join(here, base + '.md'), 'utf8') }).quads } catch { /* no sibling vocabulary */ }
   const isType = q => q.predicate.value.endsWith('type')
   const shapeIris = shapeQuads.filter(q => isType(q) && localName(q.object.value) === 'NodeShape').map(q => q.subject.value)
   const shapeByLocal = new Map(shapeIris.map(s => [localName(s), s]))
@@ -106,7 +113,7 @@ for (const file of catalogs) {
   for (const q of catQuads) {
     if (isType(q) && localName(q.object.value) === 'Demo') {
       const iri = q.subject.value
-      if (!demos.has(iri)) demos.set(iri, { name: iri.split(/[#/]/).pop(), source: null, expected: null, messages: [], pojo: null })
+      if (!demos.has(iri)) demos.set(iri, { name: iri.split(/[#/]/).pop(), source: null, expected: null, messages: [], pojo: null, withOntology: false })
     }
   }
   for (const q of catQuads) {
@@ -117,13 +124,14 @@ for (const file of catalogs) {
     else if (p === 'expectedViolations') d.expected = parseInt(q.object.value, 10)
     else if (p === 'expectedViolationMessage') d.messages.push(q.object.value)
     else if (p === 'extractedPOJO') d.pojo = q.object.value
+    else if (p === 'withOntology') d.withOntology = q.object.value === 'true'
   }
   if (demos.size === 0) { console.log('  no */Demo contracts') ; continue }
   for (const d of demos.values()) {
     if (!d.source) { fail(`${file} ${d.name}: no demo source`); continue }
     let parsed
     try { parsed = parse({ text: d.source }) } catch (e) { fail(`${file} ${d.name} source parse error: ${e.message}`); continue }
-    const report = evaluate({ shapes: shapeQuads, data: parsed.quads, context: parsed.context, allowJS: true })
+    const report = evaluate({ shapes: shapeQuads, data: d.withOntology ? [...vocabQuads, ...parsed.quads] : parsed.quads, context: parsed.context, allowJS: true })
     if (d.expected != null && report.violations.length === d.expected) ok(`${d.name}: ${d.expected} violation(s) as declared`)
     else if (d.expected != null) fail(`${file} ${d.name}: expected ${d.expected} violations, got ${report.violations.length}`)
     for (const m of d.messages) {

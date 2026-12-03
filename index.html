@@ -76,6 +76,7 @@
 
         let currentTestResults = [];
         let jar = null;
+        const PLAYGROUND_STORAGE_KEY = 'mdld-playground-code';
 
         // Load example from imported modules
         window.loadExample = function (name) {
@@ -833,6 +834,11 @@
         const setupAutoParse = () => {
             if (jar) {
                 jar.onUpdate((code) => {
+                    try {
+                        localStorage.setItem(PLAYGROUND_STORAGE_KEY, code);
+                    } catch (error) {
+                        // localStorage may be unavailable (e.g. private browsing)
+                    }
                     clearTimeout(window.parseTimeout);
                     window.parseTimeout = setTimeout(parseMDLD, 300);
                 });
@@ -933,8 +939,18 @@
                 });
             }
 
-            // Load initial example (now instant from embedded scripts)
-            loadExample('recipe');
+            // Restore saved playground text, or load the default example on first visit
+            let savedCode = null;
+            try {
+                savedCode = localStorage.getItem(PLAYGROUND_STORAGE_KEY);
+            } catch (error) {
+                // localStorage may be unavailable
+            }
+            if (savedCode !== null && jar) {
+                jar.updateCode(savedCode);
+            } else {
+                loadExample('recipe');
+            }
 
             setTimeout(() => {
                 runAllTests();
