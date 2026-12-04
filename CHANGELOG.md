@@ -1,5 +1,18 @@
 # MD-LD evolution
 
+## v1.2.9 plaintext-only editor & token-based highlighting
+
+### Changed
+- **`<mdld-editor>` rebuilt on `contenteditable="plaintext-only"` + CSS Custom Highlight** — replaces the fragile `<textarea>`/`<pre>` overlay: the DOM stays plain text, highlighting is decoration-only via `CSS.highlights` + generated `::highlight()` rules, so caret, selection, IME, paste, and native undo never move or repaint. Tab inserts two spaces; paste normalizes to plain text; `value`/`placeholder`/`readonly`/`height` attributes, `value` property, `input` events, and `focus()` API unchanged. Browsers without Custom Highlight support degrade to a fully editable plaintext editor
+- **Single token-based highlighter** — the old HTML `<span>` renderer (`highlight()`) is removed; `highlightTokens(code)` is now the only scanning path, returning `{start, end, color?, background?, bold?, italic?}` character offsets shared by the editor and static blocks
+- **`HighlightPainter`** — shared painter maps token offsets onto text-node `StaticRange`s (`collectTextSpans` + binary-search `locateSpan`), groups ranges by style key, and registers one `::highlight()` rule per unique style; per-instance names, `disconnectedCallback` cleanup, and a cleared debounce timer on teardown
+- **Emphasis without `font-weight`** — `::highlight()` can't set weight, so bold is faked with offset `text-shadow`, italics get an underline offset, inline code gets a theme-neutral `rgba(128,128,128,0.18)` background (dark-mode safe), and headings get faux-bold + a subtle orange band (`#f9731614`)
+- **Bounded IRI palette** — `getIRIColor()` buckets to 24 hues × 3 saturations × 3 lightness steps (~216 colors max), keeping `CSS.highlights` and the injected stylesheet small on large graphs while staying deterministic per IRI
+- **New exports** — `highlightTokens`, `highlightElement(el, code)` (decorates any element's plain text in place), `clearHighlights(el)`; `highlight()` and the default export are gone — `render()` remains the semantic-HTML path
+
+### Verification
+- 207 core tests, `pnpm build` clean; playground MDLD preview now uses `highlightElement()`
+
 ## v1.2.8 unicode-native knowledge, `sh:js` alignment & graph persistence
 
 ### Added
