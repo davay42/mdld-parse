@@ -405,50 +405,399 @@ export function highlight(code) {
     return result;
 }
 
+function nextIndexes(code, char) {
+    const indexes = new Int32Array(code.length);
+    let next = -1;
+    for (let i = code.length - 1; i >= 0; i--) {
+        if (code[i] === char) next = i;
+        indexes[i] = next;
+    }
+    return indexes;
+}
+
+function tokenizeTerm(part, start, isRetracted, prefixes, tokens) {
+    if (!part) return;
+
+    const colonIndex = part.indexOf(':');
+    if (colonIndex > 0) {
+        const prefix = part.slice(0, colonIndex);
+        const local = part.slice(colonIndex + 1);
+        if (prefixes.has(prefix)) {
+            const prefixIRI = prefixes.get(prefix);
+            const fullIRI = prefixIRI + local;
+            tokens.push({ start, end: start + prefix.length, color: getIRIColor(prefixIRI) });
+            tokens.push({ start: start + prefix.length, end: start + prefix.length + 1, color: TOKEN_COLORS.marker });
+            if (local) tokens.push({ start: start + prefix.length + 1, end: start + part.length, color: getIRIColor(fullIRI) });
+            return;
+        }
+    }
+
+    if (part.startsWith('http:') || part.startsWith('https:') || part.startsWith('tag:') || part.startsWith('urn:')) {
+        tokens.push({ start, end: start + part.length, color: getIRIColor(part) });
+        return;
+    }
+
+    tokens.push({
+        start,
+        end: start + part.length,
+        color: isRetracted ? TOKEN_COLORS.retraction : TOKEN_COLORS.text
+    });
+}
+
+function tokenizeAnnotationRange(code, start, end, prefixes, tokens) {
+    const content = code.slice(start, end);
+    const tokenPattern = /\S+/g;
+    let nextTermIsRetracted = false;
+    let match;
+
+    while ((match = tokenPattern.exec(content)) !== null) {
+        const part = match[0];
+        const offset = start + match.index;
+
+        if (part.startsWith('=') || part.startsWith('+')) {
+            tokens.push({ start: offset, end: offset + 1, color: TOKEN_COLORS.marker });
+            tokenizeTerm(part.slice(1), offset + 1, false, prefixes, tokens);
+            continue;
+        }
+
+        if (part === '-') {
+            nextTermIsRetracted = true;
+            tokens.push({ start: offset, end: offset + 1, color: TOKEN_COLORS.retraction });
+            continue;
+        }
+
+        if (part.startsWith('-') && part.length > 1) {
+            tokens.push({ start: offset, end: offset + part.length, color: TOKEN_COLORS.retraction });
+            continue;
+        }
+
+        const isRetracted = nextTermIsRetracted;
+        nextTermIsRetracted = false;
+
+        const markerInfo = ANNOTATION_MARKERS.find(m => part.startsWith(m.marker));
+        if (markerInfo) {
+            tokens.push({
+                start: offset,
+                end: offset + markerInfo.length,
+                color: isRetracted ? TOKEN_COLORS.retraction : TOKEN_COLORS.marker
+            });
+            tokenizeTerm(part.slice(markerInfo.length), offset + markerInfo.length, isRetracted, prefixes, tokens);
+            continue;
+        }
+
+        tokenizeTerm(part, offset, isRetracted, prefixes, tokens);
+    }
+}
+
+function tokenizeAnnotationBlocks(code, start, end, prefixes, tokens) {
+    let i = start;
+    while (i < end) {
+        if (code[i] === '{') {
+            const close = code.indexOf('}', i + 1);
+            if (close !== -1 && close < end) {
+                tokens.push({ start: i, end: i + 1, color: TOKEN_COLORS.annotation });
+                tokenizeAnnotationRange(code, i + 1, close, prefixes, tokens);
+                tokens.push({ start: close, end: close + 1, color: TOKEN_COLORS.annotation });
+                i = close + 1;
+                continue;
+            }
+        }
+        i++;
+    }
+}
+
+// Token-based highlighting for the editor: returns character offsets instead of HTML.
+export function highlightTokens(code) {
+    const tokens = [];
+    if (!code) return tokens;
+
+    const prefixes = extractPrefixes(code);
+    const nextBracket = nextIndexes(code, ']');
+    const nextBrace = nextIndexes(code, '}');
+    const nextAngle = nextIndexes(code, '>');
+    let i = 0;
+
+    while (i < code.length) {
+        const char = code[i];
+
+        if (char === '{') {
+            const endIdx = i + 1 < code.length ? nextBrace[i + 1] : -1;
+            if (endIdx !== -1) {
+                tokens.push({ start: i, end: i + 1, color: TOKEN_COLORS.annotation });
+                tokenizeAnnotationRange(code, i + 1, endIdx, prefixes, tokens);
+                tokens.push({ start: endIdx, end: endIdx + 1, color: TOKEN_COLORS.annotation });
+                i = endIdx + 1;
+                continue;
+            }
+        }
+
+        if (char === '[') {
+            const endBracket = i + 1 < code.length ? nextBracket[i + 1] : -1;
+            if (endBracket !== -1) {
+                const prefixName = code.slice(i + 1, endBracket);
+                let j = endBracket + 1;
+                while (j < code.length && /\s/.test(code[j])) j++;
+
+                if (j < code.length && code[j] === '<') {
+                    const iriEnd = j + 1 < code.length ? nextAngle[j + 1] : -1;
+                    if (iriEnd !== -1) {
+                        const iriContent = code.slice(j + 1, iriEnd);
+                        const prefixColor = prefixes.has(prefixName) ? getIRIColor(prefixes.get(prefixName)) : TOKEN_COLORS.text;
+                        tokens.push({ start: i, end: i + 1, color: TOKEN_COLORS.annotation });
+                        if (prefixName) tokens.push({ start: i + 1, end: endBracket, color: prefixColor });
+                        tokens.push({ start: endBracket, end: endBracket + 1, color: TOKEN_COLORS.annotation });
+                        if (iriContent) tokens.push({ start: j + 1, end: iriEnd, color: TOKEN_COLORS.text });
+                        i = iriEnd + 1;
+                        continue;
+                    }
+                }
+
+                const hasAnnotation = hasFollowingAnnotation(code, endBracket + 1);
+                const bracketColor = hasAnnotation ? TOKEN_COLORS.marker : TOKEN_COLORS.value;
+                const background = `${bracketColor}15`;
+                tokens.push({ start: i, end: i + 1, color: bracketColor });
+                if (endBracket > i + 1) tokens.push({ start: i + 1, end: endBracket, background });
+                tokens.push({ start: endBracket, end: endBracket + 1, color: bracketColor });
+                i = endBracket + 1;
+                continue;
+            }
+        }
+
+        if (char === '*' || char === '_' || char === '`') {
+            const format = MARKDOWN_FORMATS.find(f => code.startsWith(f.delimiter, i));
+            if (format) {
+                const contentStart = i + format.delimiter.length;
+                const endPos = code.indexOf(format.delimiter, contentStart);
+                if (endPos !== -1) {
+                    const hasAnnotation = hasFollowingAnnotation(code, endPos + format.delimiter.length);
+                    if (hasAnnotation) {
+                        tokens.push({ start: i, end: i + format.delimiter.length, color: TOKEN_COLORS.marker });
+                        tokens.push({ start: endPos, end: endPos + format.delimiter.length, color: TOKEN_COLORS.marker });
+                    }
+                    i = endPos + format.delimiter.length;
+                    continue;
+                }
+            }
+        }
+
+        if (char === '#') {
+            let hashCount = 0;
+            let j = i;
+            while (j < code.length && code[j] === '#') {
+                hashCount++;
+                j++;
+            }
+
+            if (hashCount <= 6 && (j >= code.length || code[j] === ' ' || code[j] === '\t')) {
+                const lineEnd = code.indexOf('\n', j);
+                const endIdx = lineEnd === -1 ? code.length : lineEnd;
+                const headingText = code.slice(j, endIdx);
+                if (headingText.includes('{') && headingText.includes('}')) {
+                    tokens.push({ start: i, end: j, color: TOKEN_COLORS.marker });
+                    tokenizeAnnotationBlocks(code, j, endIdx, prefixes, tokens);
+                }
+                i = endIdx;
+                continue;
+            }
+        }
+
+        if ((char === '-' || char === '*' || char === '>') && isLineStartOrAfterSpace(code, i) && code[i + 1] === ' ') {
+            if (hasFollowingAnnotation(code, i + 2)) {
+                tokens.push({ start: i, end: i + 1, color: TOKEN_COLORS.marker });
+            }
+            i++;
+            continue;
+        }
+
+        i++;
+    }
+
+    return tokens;
+}
+
 /* ───────────────────────── <mdld-editor> — editor component ─────────────────────────
- * A transparent <textarea> layered over a highlight()-painted <pre>: native caret,
- * selection, IME, undo — no contenteditable caret math. Attributes: value,
- * placeholder, readonly, height. Props: value (get/set). Events: input (bubbles).
- * Methods: focus(). Tab inserts two spaces. DOM-guarded like <quad-graph>: registers
- * in browser, exports undefined elsewhere. Theme via --mdld-text/--mdld-caret/
- * --mdld-placeholder CSS vars. */
+ * A single plaintext-only contenteditable element. Highlighting uses CSS Custom
+ * Highlight ranges, so the DOM stays plain text and the caret never moves.
+ * Attributes: value, placeholder, readonly, height. Props: value (get/set).
+ * Events: input (native). Methods: focus(). Tab inserts two spaces.
+ * DOM-guarded like <quad-graph>: registers in browser, exports undefined elsewhere.
+ * Theme via --mdld-text/--mdld-caret/--mdld-placeholder CSS vars. */
 const EditorBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class { };
-const EDITOR_CSS = `:host{display:block;position:relative;height:320px;min-height:120px}
-.wrap{position:absolute;inset:0}
-pre,textarea{position:absolute;inset:0;margin:0;padding:12px;border:0;box-sizing:border-box;overflow:hidden;font:.9em/1.5 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere}
-pre{pointer-events:none}
-textarea{background:transparent;resize:none;outline:none;color:transparent;caret-color:var(--mdld-caret,#eee);overflow:auto}
-pre h1,pre h2,pre h3,pre h4,pre h5,pre h6{display:inline;font-size:inherit;line-height:inherit;margin:0;padding:0;font-weight:inherit}
-::placeholder{color:var(--mdld-placeholder,#666)}`;
+const EDITOR_CSS = `mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,#1f2937);caret-color:var(--mdld-caret,#1f2937);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
+mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
+mdld-editor[readonly]{cursor:default}`;
+let editorStyleElement = null;
+let editorInstanceId = 0;
+const installedHighlightRules = new Set();
+
+function installEditorStyle() {
+    if (editorStyleElement || typeof document === 'undefined') return;
+    editorStyleElement = document.createElement('style');
+    editorStyleElement.setAttribute('data-mdld-editor', '');
+    editorStyleElement.textContent = EDITOR_CSS;
+    document.head.appendChild(editorStyleElement);
+}
+
+function ensureHighlightRule(name, color, background) {
+    if (!editorStyleElement?.sheet || installedHighlightRules.has(name)) return;
+    const declarations = [];
+    if (color) declarations.push(`color:${color}`);
+    if (background) declarations.push(`background-color:${background}`);
+    if (!declarations.length) return;
+    try {
+        editorStyleElement.sheet.insertRule(`::highlight(${name}){${declarations.join(';')}}`, editorStyleElement.sheet.cssRules.length);
+        installedHighlightRules.add(name);
+    } catch {
+        // CSS Custom Highlight is optional; the editor still works without colors.
+    }
+}
 
 class MdldEditorImpl extends EditorBase {
     static observedAttributes = ['value', 'placeholder', 'readonly', 'height'];
     constructor() {
         super();
-        const root = this.attachShadow({ mode: 'open' });
-        root.innerHTML = `<style>${EDITOR_CSS}</style><div class="wrap"><pre aria-hidden="true"></pre><textarea spellcheck="false"></textarea></div>`;
-        this._ta = root.querySelector('textarea'); this._pre = root.querySelector('pre');
-        this._ta.addEventListener('input', () => this._paint());
-        this._ta.addEventListener('scroll', () => { this._pre.scrollTop = this._ta.scrollTop; this._pre.scrollLeft = this._ta.scrollLeft; });
-        this._ta.addEventListener('keydown', e => {
-            if (e.key !== 'Tab') return;
-            e.preventDefault();
-            this._ta.setRangeText('  ', this._ta.selectionStart, this._ta.selectionEnd, 'end');
-            this._paint(); this._ta.dispatchEvent(new Event('input', { bubbles: true }));
+        installEditorStyle();
+        this._instanceId = ++editorInstanceId;
+        this._highlights = new Map();
+        this._highlightNames = new Map();
+        this._highlightTimer = 0;
+        this.setAttribute('contenteditable', 'plaintext-only');
+        this.setAttribute('spellcheck', 'false');
+        if (this.contentEditable !== 'plaintext-only') this.setAttribute('contenteditable', 'true');
+        this._editableAttr = this.getAttribute('contenteditable');
+        this.addEventListener('input', () => {
+            this._syncEmpty(this.value);
+            this._scheduleHighlights();
         });
+        this.addEventListener('keydown', (event) => {
+            if (event.key !== 'Tab') return;
+            event.preventDefault();
+            document.execCommand('insertText', false, '  ');
+        });
+        this.addEventListener('paste', (event) => this._handlePaste(event));
+        this._applyReadonly();
+        this._syncEmpty(this.value);
     }
-    connectedCallback() { this._paint(); }
+    connectedCallback() {
+        this._applyHighlights();
+        this._syncEmpty(this.value);
+    }
+    disconnectedCallback() {
+        if (typeof CSS !== 'undefined' && CSS.highlights) {
+            for (const name of this._highlightNames.values()) CSS.highlights.delete(name);
+        }
+        for (const highlight of this._highlights.values()) highlight.clear();
+    }
     attributeChangedCallback(name, _, v) {
-        if (!this._ta) return;
         if (name === 'value') this.value = v ?? '';
-        else if (name === 'placeholder') this._ta.placeholder = v ?? '';
-        else if (name === 'readonly') this._ta.readOnly = this.hasAttribute('readonly');
+        else if (name === 'readonly') this._applyReadonly();
         else if (name === 'height') this.style.height = /^\d+$/.test(v) ? v + 'px' : v || '';
     }
-    get value() { return this._ta?.value ?? ''; }
-    set value(v) { if (this._ta) { this._ta.value = v ?? ''; this._paint(); } }
-    focus() { this._ta?.focus(); }
-    _paint() { this._pre.innerHTML = highlight(this._ta.value); this._pre.scrollTop = this._ta.scrollTop; this._pre.scrollLeft = this._ta.scrollLeft; }
+    _applyReadonly() {
+        if (this.hasAttribute('readonly')) this.setAttribute('contenteditable', 'false');
+        else this.setAttribute('contenteditable', this._editableAttr || 'plaintext-only');
+    }
+    _handlePaste(event) {
+        event.preventDefault();
+        const clipboard = event.clipboardData || window.clipboardData;
+        const text = (clipboard?.getData('text/plain') || '').replace(/\r\n?/g, '\n');
+        if (text) document.execCommand('insertText', false, text);
+    }
+    _syncEmpty(code = this.value) { this.toggleAttribute('data-empty', code === ''); }
+    _scheduleHighlights() {
+        clearTimeout(this._highlightTimer);
+        this._highlightTimer = setTimeout(() => {
+            this._highlightTimer = 0;
+            this._applyHighlights();
+        }, 30);
+    }
+    _textSpans() {
+        const spans = [];
+        let offset = 0;
+        const visit = (node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                const length = (node.nodeValue || '').length;
+                if (length) {
+                    spans.push({ node, start: offset, end: offset + length });
+                    offset += length;
+                }
+                return;
+            }
+            for (const child of node.childNodes) visit(child);
+        };
+        visit(this);
+        return spans;
+    }
+    _locate(spans, pos) {
+        if (!spans.length) return null;
+        if (pos <= 0) return { node: spans[0].node, offset: 0 };
+        const last = spans[spans.length - 1];
+        if (pos >= last.end) return { node: last.node, offset: last.node.nodeValue.length };
+        let lo = 0;
+        let hi = spans.length - 1;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (spans[mid].end > pos) hi = mid;
+            else lo = mid + 1;
+        }
+        const span = spans[lo];
+        return { node: span.node, offset: pos - span.start };
+    }
+    _makeRange(from, to) {
+        if (typeof StaticRange !== 'undefined') {
+            return new StaticRange({
+                startContainer: from.node,
+                startOffset: from.offset,
+                endContainer: to.node,
+                endOffset: to.offset
+            });
+        }
+        const range = document.createRange();
+        range.setStart(from.node, from.offset);
+        range.setEnd(to.node, to.offset);
+        return range;
+    }
+    _applyHighlights() {
+        if (typeof CSS === 'undefined' || typeof Highlight === 'undefined' || !CSS.highlights) return;
+        const tokens = highlightTokens(this.textContent || '');
+        const spans = this._textSpans();
+        const active = new Set();
+        for (const highlight of this._highlights.values()) highlight.clear();
+
+        if (spans.length) {
+            for (const token of tokens) {
+                if (token.end <= token.start) continue;
+                const from = this._locate(spans, token.start);
+                const to = this._locate(spans, token.end);
+                if (!from || !to) continue;
+                const key = JSON.stringify([token.color || '', token.background || '']);
+                active.add(key);
+                let highlight = this._highlights.get(key);
+                if (!highlight) {
+                    highlight = new Highlight();
+                    this._highlights.set(key, highlight);
+                    const name = `mdld-hl-${this._instanceId}-${this._highlightNames.size}`;
+                    this._highlightNames.set(key, name);
+                    ensureHighlightRule(name, token.color, token.background);
+                }
+                highlight.add(this._makeRange(from, to));
+            }
+        }
+
+        for (const [key, highlight] of this._highlights) {
+            const name = this._highlightNames.get(key);
+            if (active.has(key)) CSS.highlights.set(name, highlight);
+            else CSS.highlights.delete(name);
+        }
+    }
+    get value() { return this.textContent ?? ''; }
+    set value(v) {
+        const code = v ?? '';
+        this.textContent = code;
+        this._applyHighlights();
+        this._syncEmpty(code);
+    }
+    focus() { super.focus(); }
 }
 
 const IS_EDITOR_BROWSER = typeof customElements !== 'undefined' && typeof document !== 'undefined';

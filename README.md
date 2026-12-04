@@ -755,7 +755,7 @@ graph.addEventListener('settled', () => {
 
 ## ✏️ `<mdld-editor>`
 
-A zero-dependency MD-LD editor custom element — a transparent `<textarea>` over a `highlight()`-painted backdrop, so you get syntax highlighting with fully native editing (caret, selection, IME, undo). Ships inside `mdld-parse.js` and auto-registers in the browser, same as `<quad-graph>`.
+A zero-dependency MD-LD editor custom element — one `contenteditable="plaintext-only"` element whose DOM stays plain text. Syntax highlighting is applied with the CSS Custom Highlight API (`CSS.highlights` + `::highlight()`), so caret, selection, IME, paste, and undo remain native without overlay or `<span>` repainting. Ships inside `mdld-parse.js` and auto-registers in the browser, same as `<quad-graph>`. Browsers without Custom Highlight support still get a fully editable plaintext editor.
 
 ```html
 <mdld-editor id="editor" height="80svh"></mdld-editor>
@@ -780,7 +780,7 @@ A zero-dependency MD-LD editor custom element — a transparent `<textarea>` ove
 - **Events** — `input` bubbles normally; listen on the element for live parse-on-type
 - **Methods** — `focus()`
 - **Theming** — `--mdld-text`, `--mdld-caret`, `--mdld-placeholder` CSS vars; font is fixed 12px monospace with `tab-size: 2`
-- **Keys** — Tab inserts two spaces
+- **Keys** — Tab inserts two spaces; paste is normalized to plain text
 - `MdldEditor` is exported but `undefined` outside the DOM — feature-detect like `QuadGraph`
 
 ## Styling by Type

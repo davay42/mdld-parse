@@ -425,7 +425,7 @@
 
 
             if (!input.trim()) {
-                output.textContent = 'Quads will appear here...';
+                if (output) output.textContent = 'Quads will appear here...';
                 stats.textContent = '';
 
                 // Clear primary subject display
@@ -732,7 +732,8 @@
             if (jar) {
                 jar.updateCode('');
             }
-            document.getElementById('output').textContent = 'Quads will appear here...';
+            const output = document.getElementById('output');
+            if (output) output.textContent = 'Quads will appear here...';
             document.getElementById('parse-stats').textContent = '';
 
             // Clear TTL content and graph viewer
@@ -1440,7 +1441,7 @@
 
 
                 <!-- Interactive Graph (Primary) -->
-                <div class="flex-auto w-full p-2">
+                <div class="w-full p-2">
                     <quad-graph id="quad-graph"></quad-graph>
 
                 </div>
