@@ -5389,6 +5389,8 @@ var Store = class Store {
 	#bySubject = /* @__PURE__ */ new Map();
 	#byPredicate = /* @__PURE__ */ new Map();
 	#byObject = /* @__PURE__ */ new Map();
+	#bySP = null;
+	#propsCache = null;
 	constructor(quads) {
 		if (quads) for (const q of quads) this.add(q);
 	}
@@ -5401,6 +5403,8 @@ var Store = class Store {
 		this.#addToIndex(this.#bySubject, q.subject, q);
 		this.#addToIndex(this.#byPredicate, q.predicate, q);
 		this.#addToIndex(this.#byObject, q.object, q);
+		this.#bySP = null;
+		this.#propsCache?.clear();
 		return this;
 	}
 	delete(q) {
@@ -5410,6 +5414,8 @@ var Store = class Store {
 			this.#deleteFromIndex(this.#bySubject, x.subject, x);
 			this.#deleteFromIndex(this.#byPredicate, x.predicate, x);
 			this.#deleteFromIndex(this.#byObject, x.object, x);
+			this.#bySP = null;
+			this.#propsCache?.clear();
 			break;
 		}
 		return this;
@@ -5458,7 +5464,6 @@ var Store = class Store {
 		if (!indexed) return EMPTY_QUADS;
 		return indexed.size < current.size ? indexed : current;
 	}
-	#bySP = null;
 	/**
 	* Lazily-built (subject,predicate) → object-terms adjacency — the hot
 	* valuesOf(focus, path) pattern. Returns the internal array; callers that
@@ -5479,17 +5484,53 @@ var Store = class Store {
 		}
 		return this.#bySP.get(termKey(s))?.get(termKey(p)) || EMPTY_ARRAY;
 	}
+	/**
+	* valuesOf fast path: (subject,predicate) → object terms, memoized per
+	* store on term identity. Returns a shared frozen array — callers must not
+	* mutate (misses are indistinguishable from hits, so mutation would corrupt
+	* the cache; freeze makes that a loud error instead). Identity keys stay
+	* correct for non-interned terms: an equal-but-distinct term simply gets
+	* its own entry computed through the value-based objectsOf above.
+	*/
+	valuesCached(s, p) {
+		if (!s || !p) return FROZEN_EMPTY;
+		return this.propsOf(s).get(termKey(p)) || FROZEN_EMPTY;
+	}
+	/**
+	* All (predicate → object terms) for one subject, built once per subject
+	* from the subject index. Validation queries dozens of paths per focus
+	* node; this turns each into a single Map.get on memoized termKey strings
+	* instead of a nested lookup + allocation. Value-keyed, so equal-but-
+	* distinct term objects (non-interned user quads) still hit correctly.
+	*/
+	propsOf(s) {
+		const sk = termKey(s);
+		let c = this.#propsCache;
+		if (!c) this.#propsCache = c = /* @__PURE__ */ new Map();
+		let m = c.get(sk);
+		if (m === void 0) {
+			m = /* @__PURE__ */ new Map();
+			const quads = this.#bySubject.get(sk);
+			if (quads) for (const q of quads) {
+				const pk = termKey(q.predicate);
+				let arr = m.get(pk);
+				if (!arr) m.set(pk, arr = []);
+				arr.push(q.object);
+			}
+			for (const [k, arr] of m) m.set(k, Object.freeze(arr));
+			c.set(sk, m);
+		}
+		return m;
+	}
 };
 var EMPTY_ARRAY = [];
+var FROZEN_EMPTY = Object.freeze([]);
 var EMPTY_QUADS = /* @__PURE__ */ new Set();
 function quadEq(a, b) {
 	return termEquals(a.subject, b.subject) && termEquals(a.predicate, b.predicate) && termEquals(a.object, b.object) && termEquals(a.graph, b.graph);
 }
 function valuesOf(ds, subject, predicate) {
-	if (subject && predicate && typeof ds.objectsOf === "function") {
-		const v = ds.objectsOf(subject, predicate);
-		return v.length ? v.slice() : [];
-	}
+	if (subject && predicate && typeof ds.valuesCached === "function") return ds.valuesCached(subject, predicate);
 	const out = [];
 	for (const q of ds.matchArr(subject, predicate, null)) out.push(q.object);
 	return out;
@@ -5497,7 +5538,7 @@ function valuesOf(ds, subject, predicate) {
 var RDFS_SUB_PROPERTY_OF = nn(RDFS + "subPropertyOf");
 /** Values of predicate p on subject s, including rdfs:subPropertyOf descendants (data-side entailment). */
 function valuesOfWithSubProps(ds, subject, predicate) {
-	const out = valuesOf(ds, subject, predicate);
+	const out = valuesOf(ds, subject, predicate).slice();
 	const supers = /* @__PURE__ */ new Set([termKey(predicate)]);
 	const queue = [predicate];
 	for (let i = 0; i < queue.length; i++) for (const q of ds.matchArr(null, RDFS_SUB_PROPERTY_OF, queue[i])) {
