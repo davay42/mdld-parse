@@ -603,7 +603,10 @@ function getShapeInfo(shapesDS, shapeTerm, cache) {
     isPropertyShape: valuesOf(shapesDS, shapeTerm, RDF_TYPE).some(t => t.value === SH + 'PropertyShape') ||
       valuesOf(shapesDS, shapeTerm, sh('path')).length > 0,
     pathTerms: valuesOf(shapesDS, shapeTerm, sh('path')),
-    propertyShapes: valuesOf(shapesDS, shapeTerm, sh('property'))
+    propertyShapes: valuesOf(shapesDS, shapeTerm, sh('property')),
+    // True when every constraint is value-level: on empty path values the
+    // per-value loop runs zero times, so the shape cannot violate at all.
+    vacuousOnEmpty: constraints.every(c => !PROPERTY_LEVEL_COMPONENTS.has(c.component))
   }
   cache.set(key, info)
   return info
@@ -698,6 +701,19 @@ function hasPathStructure(shapesDS, term) {
   }
   return valuesOf(shapesDS, term, RDF_FIRST).length > 0 ||
     valuesOf(shapesDS, term, RDF_REST).length > 0
+}
+
+// shapesDS → termKey → isSimplePredicatePath. Path structure is fixed per
+// shapes graph, so classify once per store instead of per focus node.
+const simplePathCache = new WeakMap()
+function isSimplePathTerm(shapesDS, term) {
+  if (!isNamedNode(term)) return false
+  let m = simplePathCache.get(shapesDS)
+  if (!m) simplePathCache.set(shapesDS, m = new Map())
+  const k = termKey(term)
+  let v = m.get(k)
+  if (v === undefined) { v = !hasPathStructure(shapesDS, term); m.set(k, v) }
+  return v
 }
 
 /**
@@ -1168,10 +1184,22 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
   const violations = []
   const ctx = { ...parentCtx, shapeTerm }
 
+  // Lazy per-focus predicate index: a simple predicate path whose IRI the
+  // focus node does not use resolves to [] — skip the call chain entirely.
+  // Complex paths always resolve (inverse/transitive may reach the node).
+  let fprops = null
+  const pathPresent = (pathTerm) => {
+    if (!isSimplePathTerm(shapesDS, pathTerm)) return true
+    if (!fprops) fprops = dataDS.propsOf(focusNode)
+    return fprops.has(termKey(pathTerm))
+  }
+
   if (isPropertyShape) {
     // PropertyShape: resolve path and evaluate constraints against values
     for (const pathTerm of pathTerms) {
-      const values = resolvePath(dataDS, shapesDS, focusNode, pathTerm)
+      const present = pathPresent(pathTerm)
+      if (!present && shapeInfo.vacuousOnEmpty) continue
+      const values = present ? resolvePath(dataDS, shapesDS, focusNode, pathTerm) : FROZEN_EMPTY
       const propCtx = { ...ctx, path: pathTerm }
 
       for (const c of constraints) {
@@ -1204,7 +1232,9 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
       const vBefore = violations.length
 
       for (const pathTerm of propPathTerms) {
-        const values = resolvePath(dataDS, shapesDS, focusNode, pathTerm)
+        const present = pathPresent(pathTerm)
+        if (!present && propInfo.vacuousOnEmpty) continue
+        const values = present ? resolvePath(dataDS, shapesDS, focusNode, pathTerm) : FROZEN_EMPTY
         const propCtx = { ...ctx, shapeTerm: propShape, path: pathTerm }
 
         for (const c of propConstraints) {
@@ -1444,6 +1474,12 @@ function projectTerm(dataDS, shapesDS, term, nodeShape, shapeCache, stack, maxDe
 function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, maxDepth, options) {
   const obj = {}
   const pending = new Map()  // key → projected values across all property shapes
+  let fprops = null
+  const pathPresent = (pathTerm) => {
+    if (!isSimplePathTerm(shapesDS, pathTerm)) return true
+    if (!fprops) fprops = dataDS.propsOf(focusNode)
+    return fprops.has(termKey(pathTerm))
+  }
 
   for (const entry of projectionPlanFor(shapesDS, shapeTerm, shapeCache)) {
     // validFields semantics: a property is emitted only if it conforms to
@@ -1460,7 +1496,7 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
     }
     for (const pathTerm of entry.pathTerms) {
       const key = entry.name || pathKey(pathTerm)
-      const values = resolvePath(dataDS, shapesDS, focusNode, pathTerm)
+      const values = pathPresent(pathTerm) ? resolvePath(dataDS, shapesDS, focusNode, pathTerm) : FROZEN_EMPTY
       if (values.length === 0) continue
       if (!pending.has(key)) pending.set(key, [])
       const bucket = pending.get(key)
