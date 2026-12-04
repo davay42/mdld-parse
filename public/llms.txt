@@ -130,7 +130,7 @@ npm install mdld-parse
 
 | Module | Size | Environment | Contents |
 |---|---|---|---|
-| `mdld-parse` | ~120 kB | Node + browser | parse, generate, render, deconstruct, merge, locate, highlight, DataFactory |
+| `mdld-parse` | ~120 kB | Node + browser | parse, generate, render, deconstruct, merge, locate, highlightTokens/highlightElement, DataFactory |
 | `mdld-parse/quad-graph` | ~42 kB | browser only | `<quad-graph>` interactive canvas visualization |
 | `mdld-parse/crawl` | ~21 kB | Node | zero-dep crawler: follows MD-LD links into a named-graph dataset |
 
@@ -193,12 +193,15 @@ updateValue({ text, quad, value: 'new text' })  // rewrites the literal in place
 
 Maps any quad back to exact character offsets — for editors, diff UIs, provenance trails.
 
-### highlight() {=mdld:highlight .prov:Entity label}
+### highlightTokens() / highlightElement() {=mdld:highlight .prov:Entity label}
 
 ```javascript
-import { highlight } from 'mdld-parse'
-const html = highlight(mdCode)   // syntax-highlighted HTML for display
+import { highlightTokens, highlightElement } from 'mdld-parse'
+const tokens = highlightTokens(mdCode)        // [{start, end, color, background}]
+highlightElement(el, mdCode)                  // decorates el's plain text via CSS Custom Highlight
 ```
+
+Token-based syntax coloring — offsets, not HTML spans — shared by `<mdld-editor>` and static code blocks.
 
 ## Part 4 — Sophisticated Techniques {=mdld:advanced .prov:Entity label}
 

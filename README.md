@@ -105,7 +105,7 @@ Or use `importmap` in the browser:
 
 
 ```javascript
-import { parse, generate, merge, render, deconstruct, highlight } from 'mdld-parse';
+import { parse, generate, merge, render, deconstruct, highlightTokens } from 'mdld-parse';
 
 // Parse MDLD to RDF quads
 const { quads, primary, statements, origin } = parse({ text: mdldString });
@@ -117,8 +117,8 @@ console.log(origin); // Provenance tracking
 // Generate MDLD from quads
 const { text } = generate({ quads });
 
-// Highlight MDLD text with syntax coloring
-const highlighted = highlight(text);
+// Tokenize MDLD text for syntax coloring (character offsets, not HTML)
+const tokens = highlightTokens(text);
 
 // Render to semantic HTML with preserved annotations
 const html = render(text);
@@ -250,7 +250,8 @@ Discussed [Project Alpha] {alice:discussed}
 **One file. Zero dependencies. Fully self-contained** — `mdld-parse.js`
 (~222 kB) is the entire engine: parser, canonical generator, SHACL validator
 (`evaluate`/`validate`/`extract`), graph renderer (`<quad-graph>`, browser-only,
-exported as `undefined` elsewhere), merge, render, and highlight. There are no
+exported as `undefined` elsewhere), merge, render, and the token-based
+highlighter (`highlightTokens`, `highlightElement`, `clearHighlights`). There are no
 sub-path exports — everything is importable from `'mdld-parse'`, and the file
 can be air-gapped, vendored, or embedded anywhere ESM runs.
 
@@ -756,6 +757,8 @@ graph.addEventListener('settled', () => {
 ## ✏️ `<mdld-editor>`
 
 A zero-dependency MD-LD editor custom element — one `contenteditable="plaintext-only"` element whose DOM stays plain text. Syntax highlighting is applied with the CSS Custom Highlight API (`CSS.highlights` + `::highlight()`), so caret, selection, IME, paste, and undo remain native without overlay or `<span>` repainting. Ships inside `mdld-parse.js` and auto-registers in the browser, same as `<quad-graph>`. Browsers without Custom Highlight support still get a fully editable plaintext editor.
+
+The same painter backs the standalone helpers: `highlightTokens(code)` returns offset tokens (`{start, end, color, background}`), `highlightElement(el, code)` decorates any element's plain-text content in place, and `clearHighlights(el)` removes the decoration.
 
 ```html
 <mdld-editor id="editor" height="80svh"></mdld-editor>

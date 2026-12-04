@@ -68,7 +68,7 @@
         import { runTests, tests } from './tests/index.js';
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import { loadExample as loadExampleData } from './web/examples.js';
-        import { highlight as highlightMDLD, getIRIColor, TOKEN_COLORS } from './src/highlight.js';
+        import { highlightElement, getIRIColor, TOKEN_COLORS } from './src/highlight.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
@@ -487,7 +487,7 @@
                     const { text: mdldText } = generate({ quads, context, primarySubject });
                     const mdldDiv = document.getElementById('mdld');
                     if (mdldDiv) {
-                        mdldDiv.innerHTML = highlightMDLD(mdldText) || 'No MDLD output generated';
+                        highlightElement(mdldDiv, mdldText || 'No MDLD output generated');
                         currentMDLD = mdldText || '';
                     }
                 } catch (err) {

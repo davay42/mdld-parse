@@ -16,16 +16,6 @@
 import { DEFAULT_CONTEXT } from './constants.js';
 import { detectPrefix } from './tokenizers.js';
 
-// HTML escaping function
-export function escapeHtml(s) {
-    return String(s)
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-}
-
 // Token color scheme
 export const TOKEN_COLORS = {
     text: '#6b7280',          // Grayscale - main text
@@ -35,12 +25,12 @@ export const TOKEN_COLORS = {
     annotation: '#4b5563'     // Darker gray - annotation braces
 };
 
-const MARKDOWN_FORMATS = [
-    { delimiter: '**', tag: 'strong' },
-    { delimiter: '__', tag: 'strong' },
-    { delimiter: '*', tag: 'em' },
-    { delimiter: '_', tag: 'em' },
-    { delimiter: '`', tag: 'code' }
+const MARKDOWN_DELIMITERS = [
+    { delimiter: '**', style: 'bold' },
+    { delimiter: '__', style: 'bold' },
+    { delimiter: '*', style: 'italic' },
+    { delimiter: '_', style: 'italic' },
+    { delimiter: '`', style: 'code' }
 ];
 
 const ANNOTATION_MARKERS = [
@@ -69,38 +59,6 @@ function isLineStartOrAfterSpace(code, i) {
     return prevChar === '\n' || prevChar === '\r' || prevChar === ' ' || prevChar === '\t';
 }
 
-function renderMarkerSpan(code, i, char) {
-    if (!isLineStartOrAfterSpace(code, i) || code[i + 1] !== ' ') return null;
-    const hasAnnotation = hasFollowingAnnotation(code, i + 2);
-    const markerColor = hasAnnotation ? `color: ${TOKEN_COLORS.marker}; opacity: 0.85` : '';
-    return `<span style="${markerColor}">${escapeHtml(char)}</span>`;
-}
-
-// Process markdown formatting at specific position for non-bracket text
-function processMarkdownFormattingAtPosition(code, startPos) {
-    for (const { delimiter, tag } of MARKDOWN_FORMATS) {
-        if (!code.startsWith(delimiter, startPos)) continue;
-
-        const contentStart = startPos + delimiter.length;
-        const endPos = code.indexOf(delimiter, contentStart);
-        if (endPos === -1) continue;
-
-        const content = code.slice(contentStart, endPos);
-        const hasAnnotation = hasFollowingAnnotation(code, endPos + delimiter.length);
-        const color = hasAnnotation ? ` style="color: ${TOKEN_COLORS.marker}"` : '';
-        const inner = tag === 'code'
-            ? `<code style="background-color:#7773">${escapeHtml(content)}</code>`
-            : `<${tag}>${escapeHtml(content)}</${tag}>`;
-
-        return {
-            html: `<span${color}>${delimiter}</span>${inner}<span${color}>${delimiter}</span>`,
-            nextIndex: endPos + delimiter.length
-        };
-    }
-
-    return null;
-}
-
 // IRI to color mapping with deterministic hashing and subtle tints
 export const colorCache = new Map();
 
@@ -120,10 +78,11 @@ export function getIRIColor(iri) {
     }
 
     const hash = hashIRI(iri);
-    // Use hue from hash, but keep saturation and lightness low for subtle tints
-    const hue = hash % 360;
-    const saturation = 15 + (hash % 10); // 15-25% saturation (very subtle)
-    const lightness = 45 + (hash % 10);  // 45-55% lightness (medium gray range)
+    // Bucket into a small palette so each unique color maps to one ::highlight()
+    // rule — unbounded hues would grow the stylesheet without limit.
+    const hue = (hash % 24) * 15;
+    const saturation = 15 + (hash % 3) * 5;  // 15-25% saturation (very subtle)
+    const lightness = 45 + (hash % 3) * 5;   // 45-55% lightness (medium gray range)
 
     const color = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
     colorCache.set(iri, color);
@@ -158,251 +117,6 @@ function extractPrefixes(code) {
         if (key !== '@vocab') prefixes.set(key, iri);
     }
     return prefixes;
-}
-
-// Render a CURIE or plain term with IRI-based transitive coloring
-function renderTerm(part, isRetracted, prefixes) {
-    const baseColor = isRetracted ? TOKEN_COLORS.retraction : TOKEN_COLORS.text;
-
-    // Try to split as CURIE: prefix:local
-    const colonIndex = part.indexOf(':');
-    if (colonIndex > 0) {
-        const prefix = part.slice(0, colonIndex);
-        const local = part.slice(colonIndex + 1);
-        if (prefixes.has(prefix)) {
-            const prefixIRI = prefixes.get(prefix);
-            const prefixColor = getIRIColor(prefixIRI);
-            const fullIRI = prefixIRI + local;
-            const localColor = getIRIColor(fullIRI);
-            return `<span data-iri="${fullIRI}"><span style="color: ${prefixColor}">${escapeHtml(prefix)}</span>` +
-                `<span style="color: ${TOKEN_COLORS.marker}">:</span>` +
-                `<span  style="color: ${localColor}">${escapeHtml(local)}</span></span> `;
-        }
-    }
-
-    // Plain term or unknown CURIE - try as full IRI
-    if (part.startsWith('http:') || part.startsWith('https:') || part.startsWith('tag:') || part.startsWith('urn:')) {
-        const iriColor = getIRIColor(part);
-        return `<span style="color: ${iriColor}">${escapeHtml(part)}</span> `;
-    }
-
-    // Fallback to base color
-    return `<span style="color: ${baseColor}">${escapeHtml(part)}</span> `;
-}
-
-// Parse an annotation token { ... }
-function parseAnnotation(content, prefixes) {
-    const parts = content.trim().split(/\s+/);
-    let result = '';
-    let nextTermIsRetracted = false;
-
-    for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
-        if (!part) continue;
-
-        // Check for subject markers (= or +)
-        if (part.startsWith('=') || part.startsWith('+')) {
-            const marker = part[0]; // = or +
-            const rest = part.slice(1); // the rest of the subject
-            result += `<span style="color: ${TOKEN_COLORS.marker}">${escapeHtml(marker)}</span>${renderTerm(rest, false, prefixes)}`;
-            continue;
-        }
-
-        // Check for retraction marker (-)
-        if (part === '-') {
-            nextTermIsRetracted = true;
-            result += `<span style="color: ${TOKEN_COLORS.retraction}">${escapeHtml(part)}</span> `;
-            continue;
-        }
-
-        // Handle case where - and predicate are combined (e.g., -predicate)
-        if (part.startsWith('-') && part.length > 1) {
-            result += `<span style="color: ${TOKEN_COLORS.retraction}">${escapeHtml(part)}</span> `;
-            continue;
-        }
-
-        // Apply retraction color to the immediate next term only
-        const isRetracted = nextTermIsRetracted;
-        nextTermIsRetracted = false; // Reset after one term
-
-        // Check for semantic markers (^^, ?, !, @, .)
-        const markerInfo = ANNOTATION_MARKERS.find(m => part.startsWith(m.marker));
-        if (markerInfo) {
-            const color = isRetracted ? TOKEN_COLORS.retraction : TOKEN_COLORS.marker;
-            result += `<span style="color: ${color}">${escapeHtml(markerInfo.marker)}</span>${renderTerm(part.slice(markerInfo.length), isRetracted, prefixes)}`;
-            continue;
-        }
-
-        // Regular CURIE or IRI
-        result += renderTerm(part, isRetracted, prefixes);
-    }
-
-    return result.trim();
-}
-
-export default highlight;
-
-// Main MDLD syntax highlighting function
-export function highlight(code) {
-    const prefixes = extractPrefixes(code);
-    let result = '';
-    let i = 0;
-
-    while (i < code.length) {
-        const char = code[i];
-
-        // Handle annotation blocks { ... }
-        if (char === '{') {
-            const endIdx = code.indexOf('}', i);
-            if (endIdx === -1) {
-                // No closing brace, treat as regular text
-                result += escapeHtml(char);
-                i++;
-                continue;
-            }
-
-            const content = code.slice(i + 1, endIdx);
-            const parsed = parseAnnotation(content, prefixes);
-
-            result += `<span class="mdld-annotation"><span style="color: ${TOKEN_COLORS.annotation}; opacity: 0.75">{</span>`;
-            result += parsed;
-            result += `<span style="color: ${TOKEN_COLORS.annotation}; opacity: 0.75">}</span></span>`;
-
-            i = endIdx + 1;
-            continue;
-        }
-
-        // Handle prefix declarations [prefix] <...> (before value carriers)
-        if (char === '[') {
-            const endBracket = code.indexOf(']', i);
-            if (endBracket === -1) {
-                result += escapeHtml(char);
-                i++;
-                continue;
-            }
-
-            const prefixName = code.slice(i + 1, endBracket);
-            // Look ahead for the IRI part
-            let j = endBracket + 1;
-            while (j < code.length && /\s/.test(code[j])) j++;
-
-            if (j < code.length && code[j] === '<') {
-                const iriEnd = code.indexOf('>', j);
-                if (iriEnd !== -1) {
-                    const iriContent = code.slice(j + 1, iriEnd);
-                    const prefixColor = prefixes.has(prefixName) ? getIRIColor(prefixes.get(prefixName)) : TOKEN_COLORS.text;
-
-                    result += `<span style="color: ${TOKEN_COLORS.annotation}; opacity: 0.75">[</span>` +
-                        `<span style="color: ${prefixColor}">${escapeHtml(prefixName)}</span>` +
-                        `<span style="color: ${TOKEN_COLORS.annotation}; opacity: 0.75">]</span> ` +
-                        `<span style="color: ${TOKEN_COLORS.text}; opacity: 0.6">&lt;${escapeHtml(iriContent)}&gt;</span>`;
-
-                    i = iriEnd + 1;
-                    continue;
-                }
-            }
-
-            // Fallback: treat as value carrier
-            const content = code.slice(i + 1, endBracket);
-            const hasAnnotation = hasFollowingAnnotation(code, endBracket + 1);
-            // Only make brackets orange if this is a legal value carrier (has following annotation)
-            const bracketColor = hasAnnotation ? TOKEN_COLORS.marker : TOKEN_COLORS.value;
-            // Content always stays default text color with full opacity, no markdown formatting coloring
-            const escapedContent = escapeHtml(content);
-            result += `<span style="color: ${bracketColor}; opacity: 0.85">[</span>` +
-                `<span style="background-color: ${bracketColor}15">${escapedContent}</span>` +
-                `<span style="color: ${bracketColor}; opacity: 0.85">]</span>`;
-
-            i = endBracket + 1;
-            continue;
-        }
-
-        // Handle markdown formatting outside brackets
-        if (char === '*' || char === '_' || char === '`') {
-            const processed = processMarkdownFormattingAtPosition(code, i);
-            if (processed) {
-                result += processed.html;
-                i = processed.nextIndex;
-                continue;
-            }
-        }
-
-        // Handle markdown headers
-        if (char === '#') {
-            let hashCount = 0;
-            let j = i;
-            while (j < code.length && code[j] === '#') {
-                hashCount++;
-                j++;
-            }
-
-            if (hashCount <= 6 && (j >= code.length || code[j] === ' ' || code[j] === '\t')) {
-                // Find end of line
-                const lineEnd = code.indexOf('\n', j);
-                const endIdx = lineEnd === -1 ? code.length : lineEnd;
-                const headerText = code.slice(j, endIdx).trim();
-
-                // Process heading text for annotations
-                let processedHeaderText = '';
-                let lastIndex = 0;
-
-                // Find and process annotations in heading text
-                let annotationStart = headerText.indexOf('{');
-                while (annotationStart !== -1) {
-                    const annotationEnd = headerText.indexOf('}', annotationStart);
-                    if (annotationEnd === -1) break;
-
-                    // Add text before annotation (escaped)
-                    const beforeText = headerText.slice(lastIndex, annotationStart);
-                    processedHeaderText += escapeHtml(beforeText);
-
-                    // Process annotation content
-                    const annotationContent = headerText.slice(annotationStart + 1, annotationEnd);
-                    const parsedAnnotation = parseAnnotation(annotationContent, prefixes);
-
-                    // Add annotation HTML
-                    processedHeaderText += `<span class="mdld-annotation"><span style="color: ${TOKEN_COLORS.annotation}; opacity: 0.75">{</span>` +
-                        parsedAnnotation +
-                        `<span style="color: ${TOKEN_COLORS.annotation}; opacity: 0.75">}</span></span>`;
-
-                    lastIndex = annotationEnd + 1;
-                    annotationStart = headerText.indexOf('{', lastIndex);
-                }
-
-                // Add remaining text after last annotation (escaped)
-                processedHeaderText += escapeHtml(headerText.slice(lastIndex));
-
-                // Check if heading is legal (has annotation)
-                const hasAnnotation = headerText.includes('{') && headerText.includes('}');
-                const headingTag = `h${hashCount}`;
-                const headingStyle = `margin: 0; font-weight: 600;`;
-                const hashes = '#'.repeat(hashCount);
-
-                // Only color # markers orange if heading is legal (has annotation)
-                const hashColor = hasAnnotation ? `color: ${TOKEN_COLORS.marker}; opacity: 0.8` : '';
-                result += `<${headingTag} style="${headingStyle}"><span style="${hashColor}">${hashes}</span> ${processedHeaderText}</${headingTag}>`;
-
-                i = endIdx;
-                continue;
-            }
-        }
-
-        // Handle list markers (-, *) and blockquotes (>)
-        if (char === '-' || char === '*' || char === '>') {
-            const markerHtml = renderMarkerSpan(code, i, char);
-            if (markerHtml) {
-                result += markerHtml;
-                i++;
-                continue;
-            }
-        }
-
-        // Regular text
-        result += escapeHtml(char);
-        i++;
-    }
-
-    return result;
 }
 
 function nextIndexes(code, char) {
@@ -506,7 +220,9 @@ function tokenizeAnnotationBlocks(code, start, end, prefixes, tokens) {
     }
 }
 
-// Token-based highlighting for the editor: returns character offsets instead of HTML.
+// Token-based highlighting: returns {start, end, color?, background?, bold?, italic?}
+// character offsets instead of HTML. bold/italic are painted via ::highlight()
+// text-shadow/underline since font-weight isn't an allowed highlight property.
 export function highlightTokens(code) {
     const tokens = [];
     if (!code) return tokens;
@@ -564,15 +280,21 @@ export function highlightTokens(code) {
         }
 
         if (char === '*' || char === '_' || char === '`') {
-            const format = MARKDOWN_FORMATS.find(f => code.startsWith(f.delimiter, i));
+            const format = MARKDOWN_DELIMITERS.find(f => code.startsWith(f.delimiter, i));
             if (format) {
                 const contentStart = i + format.delimiter.length;
                 const endPos = code.indexOf(format.delimiter, contentStart);
                 if (endPos !== -1) {
                     const hasAnnotation = hasFollowingAnnotation(code, endPos + format.delimiter.length);
+                    const emphasis = format.style === 'bold' ? { bold: true }
+                        : format.style === 'italic' ? { italic: true }
+                        : { background: 'rgba(128,128,128,0.18)' };
                     if (hasAnnotation) {
-                        tokens.push({ start: i, end: i + format.delimiter.length, color: TOKEN_COLORS.marker });
-                        tokens.push({ start: endPos, end: endPos + format.delimiter.length, color: TOKEN_COLORS.marker });
+                        tokens.push({ start: i, end: i + format.delimiter.length, color: TOKEN_COLORS.marker, ...emphasis });
+                        tokens.push({ start: endPos, end: endPos + format.delimiter.length, color: TOKEN_COLORS.marker, ...emphasis });
+                    }
+                    if (endPos > contentStart) {
+                        tokens.push({ start: contentStart, end: endPos, ...emphasis });
                     }
                     i = endPos + format.delimiter.length;
                     continue;
@@ -592,10 +314,12 @@ export function highlightTokens(code) {
                 const lineEnd = code.indexOf('\n', j);
                 const endIdx = lineEnd === -1 ? code.length : lineEnd;
                 const headingText = code.slice(j, endIdx);
-                if (headingText.includes('{') && headingText.includes('}')) {
-                    tokens.push({ start: i, end: j, color: TOKEN_COLORS.marker });
-                    tokenizeAnnotationBlocks(code, j, endIdx, prefixes, tokens);
+                const hasAnnotation = headingText.includes('{') && headingText.includes('}');
+                tokens.push({ start: i, end: endIdx, bold: true, background: `${TOKEN_COLORS.marker}14` });
+                if (hasAnnotation) {
+                    tokens.push({ start: i, end: j, color: TOKEN_COLORS.marker, bold: true });
                 }
+                tokenizeAnnotationBlocks(code, j, endIdx, prefixes, tokens);
                 i = endIdx;
                 continue;
             }
@@ -625,9 +349,9 @@ export function highlightTokens(code) {
 const EditorBase = typeof HTMLElement !== 'undefined' ? HTMLElement : class { };
 const EDITOR_CSS = `mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,#1f2937);caret-color:var(--mdld-caret,#1f2937);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
 mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
+mdld-editor:focus[data-empty]::before{content:none}
 mdld-editor[readonly]{cursor:default}`;
 let editorStyleElement = null;
-let editorInstanceId = 0;
 const installedHighlightRules = new Set();
 
 function installEditorStyle() {
@@ -638,11 +362,14 @@ function installEditorStyle() {
     document.head.appendChild(editorStyleElement);
 }
 
-function ensureHighlightRule(name, color, background) {
+function ensureHighlightRule(name, token) {
     if (!editorStyleElement?.sheet || installedHighlightRules.has(name)) return;
     const declarations = [];
-    if (color) declarations.push(`color:${color}`);
-    if (background) declarations.push(`background-color:${background}`);
+    if (token.color) declarations.push(`color:${token.color}`);
+    if (token.background) declarations.push(`background-color:${token.background}`);
+    // ::highlight() can't set font-weight, so fake bold with offset shadows.
+    if (token.bold) declarations.push('text-shadow:0.4px 0 0 currentColor,-0.4px 0 0 currentColor');
+    if (token.italic) declarations.push('text-decoration:underline;text-underline-offset:2px');
     if (!declarations.length) return;
     try {
         editorStyleElement.sheet.insertRule(`::highlight(${name}){${declarations.join(';')}}`, editorStyleElement.sheet.cssRules.length);
@@ -652,14 +379,136 @@ function ensureHighlightRule(name, color, background) {
     }
 }
 
+function collectTextSpans(root) {
+    const spans = [];
+    let offset = 0;
+    const visit = (node) => {
+        if (node.nodeType === 3) { // Node.TEXT_NODE
+            const length = (node.nodeValue || '').length;
+            if (length) {
+                spans.push({ node, start: offset, end: offset + length });
+                offset += length;
+            }
+            return;
+        }
+        for (const child of node.childNodes) visit(child);
+    };
+    visit(root);
+    return spans;
+}
+
+function locateSpan(spans, pos) {
+    if (!spans.length) return null;
+    if (pos <= 0) return { node: spans[0].node, offset: 0 };
+    const last = spans[spans.length - 1];
+    if (pos >= last.end) return { node: last.node, offset: last.node.nodeValue.length };
+    let lo = 0;
+    let hi = spans.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (spans[mid].end > pos) hi = mid;
+        else lo = mid + 1;
+    }
+    const span = spans[lo];
+    return { node: span.node, offset: pos - span.start };
+}
+
+function makeRange(from, to) {
+    if (typeof StaticRange !== 'undefined') {
+        return new StaticRange({
+            startContainer: from.node,
+            startOffset: from.offset,
+            endContainer: to.node,
+            endOffset: to.offset
+        });
+    }
+    const range = document.createRange();
+    range.setStart(from.node, from.offset);
+    range.setEnd(to.node, to.offset);
+    return range;
+}
+
+let highlightPainterId = 0;
+
+// Paints highlightTokens() onto any element's plain-text DOM via CSS Custom
+// Highlight. The DOM is never mutated, so caret/selection stay native.
+class HighlightPainter {
+    constructor() {
+        this.id = ++highlightPainterId;
+        this.highlights = new Map();
+        this.names = new Map();
+    }
+    clear() {
+        if (typeof CSS !== 'undefined' && CSS.highlights) {
+            for (const name of this.names.values()) CSS.highlights.delete(name);
+        }
+        for (const highlight of this.highlights.values()) highlight.clear();
+    }
+    paint(root, code) {
+        if (typeof CSS === 'undefined' || typeof Highlight === 'undefined' || !CSS.highlights) return;
+        const tokens = highlightTokens(code || '');
+        const spans = collectTextSpans(root);
+        const active = new Set();
+        for (const highlight of this.highlights.values()) highlight.clear();
+
+        if (spans.length) {
+            for (const token of tokens) {
+                if (token.end <= token.start) continue;
+                const from = locateSpan(spans, token.start);
+                const to = locateSpan(spans, token.end);
+                if (!from || !to) continue;
+                const key = `${token.color ?? ''}|${token.background ?? ''}|${!!token.bold}|${!!token.italic}`;
+                active.add(key);
+                let highlight = this.highlights.get(key);
+                if (!highlight) {
+                    highlight = new Highlight();
+                    this.highlights.set(key, highlight);
+                    const name = `mdld-hl-${this.id}-${this.names.size}`;
+                    this.names.set(key, name);
+                    ensureHighlightRule(name, token);
+                }
+                highlight.add(makeRange(from, to));
+            }
+        }
+
+        for (const [key, highlight] of this.highlights) {
+            const name = this.names.get(key);
+            if (active.has(key)) CSS.highlights.set(name, highlight);
+            else CSS.highlights.delete(name);
+        }
+    }
+}
+
+const elementPainters = new WeakMap();
+
+// Syntax-highlight a static element in place: replaces its content with plain
+// text and decorates it via CSS Custom Highlight (no span markup).
+export function highlightElement(element, code = '') {
+    if (!element || typeof document === 'undefined') return;
+    installEditorStyle();
+    element.textContent = code ?? '';
+    let painter = elementPainters.get(element);
+    if (!painter) {
+        painter = new HighlightPainter();
+        elementPainters.set(element, painter);
+    }
+    painter.paint(element, element.textContent);
+}
+
+export function clearHighlights(element) {
+    const painter = elementPainters.get(element);
+    if (painter) {
+        painter.clear();
+        elementPainters.delete(element);
+    }
+}
+
 class MdldEditorImpl extends EditorBase {
     static observedAttributes = ['value', 'placeholder', 'readonly', 'height'];
     constructor() {
         super();
         installEditorStyle();
-        this._instanceId = ++editorInstanceId;
-        this._highlights = new Map();
-        this._highlightNames = new Map();
+        this._painter = new HighlightPainter();
         this._highlightTimer = 0;
         this.setAttribute('contenteditable', 'plaintext-only');
         this.setAttribute('spellcheck', 'false');
@@ -683,10 +532,9 @@ class MdldEditorImpl extends EditorBase {
         this._syncEmpty(this.value);
     }
     disconnectedCallback() {
-        if (typeof CSS !== 'undefined' && CSS.highlights) {
-            for (const name of this._highlightNames.values()) CSS.highlights.delete(name);
-        }
-        for (const highlight of this._highlights.values()) highlight.clear();
+        clearTimeout(this._highlightTimer);
+        this._highlightTimer = 0;
+        this._painter.clear();
     }
     attributeChangedCallback(name, _, v) {
         if (name === 'value') this.value = v ?? '';
@@ -711,84 +559,8 @@ class MdldEditorImpl extends EditorBase {
             this._applyHighlights();
         }, 30);
     }
-    _textSpans() {
-        const spans = [];
-        let offset = 0;
-        const visit = (node) => {
-            if (node.nodeType === Node.TEXT_NODE) {
-                const length = (node.nodeValue || '').length;
-                if (length) {
-                    spans.push({ node, start: offset, end: offset + length });
-                    offset += length;
-                }
-                return;
-            }
-            for (const child of node.childNodes) visit(child);
-        };
-        visit(this);
-        return spans;
-    }
-    _locate(spans, pos) {
-        if (!spans.length) return null;
-        if (pos <= 0) return { node: spans[0].node, offset: 0 };
-        const last = spans[spans.length - 1];
-        if (pos >= last.end) return { node: last.node, offset: last.node.nodeValue.length };
-        let lo = 0;
-        let hi = spans.length - 1;
-        while (lo < hi) {
-            const mid = (lo + hi) >> 1;
-            if (spans[mid].end > pos) hi = mid;
-            else lo = mid + 1;
-        }
-        const span = spans[lo];
-        return { node: span.node, offset: pos - span.start };
-    }
-    _makeRange(from, to) {
-        if (typeof StaticRange !== 'undefined') {
-            return new StaticRange({
-                startContainer: from.node,
-                startOffset: from.offset,
-                endContainer: to.node,
-                endOffset: to.offset
-            });
-        }
-        const range = document.createRange();
-        range.setStart(from.node, from.offset);
-        range.setEnd(to.node, to.offset);
-        return range;
-    }
     _applyHighlights() {
-        if (typeof CSS === 'undefined' || typeof Highlight === 'undefined' || !CSS.highlights) return;
-        const tokens = highlightTokens(this.textContent || '');
-        const spans = this._textSpans();
-        const active = new Set();
-        for (const highlight of this._highlights.values()) highlight.clear();
-
-        if (spans.length) {
-            for (const token of tokens) {
-                if (token.end <= token.start) continue;
-                const from = this._locate(spans, token.start);
-                const to = this._locate(spans, token.end);
-                if (!from || !to) continue;
-                const key = JSON.stringify([token.color || '', token.background || '']);
-                active.add(key);
-                let highlight = this._highlights.get(key);
-                if (!highlight) {
-                    highlight = new Highlight();
-                    this._highlights.set(key, highlight);
-                    const name = `mdld-hl-${this._instanceId}-${this._highlightNames.size}`;
-                    this._highlightNames.set(key, name);
-                    ensureHighlightRule(name, token.color, token.background);
-                }
-                highlight.add(this._makeRange(from, to));
-            }
-        }
-
-        for (const [key, highlight] of this._highlights) {
-            const name = this._highlightNames.get(key);
-            if (active.has(key)) CSS.highlights.set(name, highlight);
-            else CSS.highlights.delete(name);
-        }
+        this._painter.paint(this, this.textContent || '');
     }
     get value() { return this.textContent ?? ''; }
     set value(v) {
