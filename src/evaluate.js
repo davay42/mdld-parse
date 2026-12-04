@@ -10,6 +10,8 @@
  *   const report = validate({ shapes, data })     // pre-separated
  */
 
+import { DataFactory } from './utils.js'
+
 // ─── Namespaces ────────────────────────────────────────────────────────────────
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
@@ -17,7 +19,9 @@ const RDFS = 'http://www.w3.org/2000/01/rdf-schema#'
 const SH = 'http://www.w3.org/ns/shacl#'
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
 
-const nn = (v) => ({ termType: 'NamedNode', value: v, equals(t) { return t && t.termType === 'NamedNode' && t.value === v } })
+// Canonical named nodes via the interning factory — identity (===) is
+// equality, and termKey below memoizes on the shared instance.
+const nn = (v) => DataFactory.namedNode(v)
 
 const RDF_TYPE = nn(RDF + 'type')
 const RDF_FIRST = nn(RDF + 'first')
@@ -28,10 +32,17 @@ const SH_NS = SH  // shortcut
 
 // ─── Term helpers ──────────────────────────────────────────────────────────────
 
+const TERM_KEY = Symbol('mdld.termKey')
 function termKey(t) {
   if (!t) return ''
-  if (t.termType === 'Literal') return `"${t.value}"${t.datatype?.value || ''}@${t.language || ''}`
-  return `${t.termType}:${t.value}`
+  let k = t[TERM_KEY]
+  if (k === undefined) {
+    k = t.termType === 'Literal'
+      ? `"${t.value}"${t.datatype?.value || ''}@${t.language || ''}`
+      : `${t.termType}:${t.value}`
+    try { t[TERM_KEY] = k } catch { /* frozen term — recompute each call */ }
+  }
+  return k
 }
 
 function termEquals(a, b) {
