@@ -36,16 +36,16 @@ export class Literal extends Term {
             this.value = dtMatch[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
             if (dtMatch[5]) {
                 this.language = dtMatch[5];
-                this.datatype = new NamedNode(RDF_LANG_STRING);
+                this.datatype = DataFactory.namedNode(RDF_LANG_STRING);
             } else if (dtMatch[3]) {
-                this.datatype = new NamedNode(dtMatch[3]);
+                this.datatype = DataFactory.namedNode(dtMatch[3]);
             } else {
-                this.datatype = new NamedNode(XSD_STRING);
+                this.datatype = DataFactory.namedNode(XSD_STRING);
             }
         } else {
             // Fallback for simple literals without complex parsing
             this.value = id.replace(/^"|"$/g, '');
-            this.datatype = new NamedNode(XSD_STRING);
+            this.datatype = DataFactory.namedNode(XSD_STRING);
         }
     }
 
@@ -123,10 +123,22 @@ export class Quad extends Term {
     }
 }
 
+// Term interning — one canonical instance per distinct term. Repeated
+// occurrences of the same IRI/literal/bnode share a single object, so
+// identity (===) is a valid equality check and the evaluator's indexes
+// can key on objects directly. Bounded by vocabulary size, not graph size.
+const termCaches = { NamedNode: new Map(), Literal: new Map(), BlankNode: new Map(), Variable: new Map() }
+const intern = (cache, key, make) => {
+    let t = cache.get(key)
+    if (t === undefined) { t = make(); cache.set(key, t) }
+    return t
+}
+const internLiteral = (id) => intern(termCaches.Literal, id, () => new Literal(id))
+
 // DataFactory singleton matching N3.js interface
 export const DataFactory = {
-    namedNode: (iri) => new NamedNode(iri),
-    blankNode: (name) => new BlankNode(name),
+    namedNode: (iri) => intern(termCaches.NamedNode, iri, () => new NamedNode(iri)),
+    blankNode: (name) => name === undefined ? new BlankNode() : intern(termCaches.BlankNode, name, () => new BlankNode(name)),
     literal: (value, languageOrDataType) => {
         // Convert non-string values to string for proper serialization
         const stringValue = String(value);
@@ -135,13 +147,13 @@ export const DataFactory = {
 
         // Create a language-tagged string
         if (typeof languageOrDataType === 'string') {
-            return new Literal(`"${escapedValue}"@${languageOrDataType.toLowerCase()}`);
+            return internLiteral(`"${escapedValue}"@${languageOrDataType.toLowerCase()}`);
         }
 
         // Create a language-tagged string with base direction
         if (languageOrDataType !== undefined && !('termType' in languageOrDataType)) {
             const direction = languageOrDataType.direction ? `--${languageOrDataType.direction.toLowerCase()}` : '';
-            return new Literal(`"${escapedValue}"@${languageOrDataType.language.toLowerCase()}${direction}`);
+            return internLiteral(`"${escapedValue}"@${languageOrDataType.language.toLowerCase()}${direction}`);
         }
 
         // Automatically determine datatype for booleans and numbers
@@ -166,10 +178,10 @@ export const DataFactory = {
 
         // Create a datatyped literal
         return (datatype === '' || datatype === XSD_STRING)
-            ? new Literal(`"${escapedValue}"`)
-            : new Literal(`"${escapedValue}"^^${datatype}`);
+            ? internLiteral(`"${escapedValue}"`)
+            : internLiteral(`"${escapedValue}"^^${datatype}`);
     },
-    variable: (name) => new Variable(name),
+    variable: (name) => intern(termCaches.Variable, name, () => new Variable(name)),
     defaultGraph: () => DEFAULTGRAPH,
     quad: (subject, predicate, object, graph) => new Quad(subject, predicate, object, graph),
     triple: (subject, predicate, object, graph) => new Quad(subject, predicate, object, graph), // Alias for quad

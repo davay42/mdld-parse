@@ -95,7 +95,7 @@ Everything I write ends up here. Started keeping this in [2026] {+j:2026 ?prov:h
 
 `prov:*` stays the ontology layer; `j:*` classes carry the data. Shapes target the **prototype** — `prov:Entity` catches every `j:Record`, `prov:Activity` catches `j:DayEntry` + `j:Session` — so common rules like mandatory labeling apply everywhere for free.
 
-# Journal Activity Shape {=j:ActivityShape .sh:NodeShape label}
+# Journal Activities {=j:Activities .sh:NodeShape label}
 
 Every [activity] {+prov:Activity ?sh:targetClass} — days and sessions alike — has a **label** {+#activityLabel ?sh:property sh:name}, and may carry **start** {+#activityStart ?sh:property sh:name}, **end** {+#activityEnd ?sh:property sh:name}, **minutes** {+#activityMinutes ?sh:property sh:name}, or **hours** {+#activityHours ?sh:property sh:name}, plus **distance** {+#activityDistance ?sh:property sh:name} and **pages** {+#activityPages ?sh:property sh:name} when the session measured them.
 

@@ -10,6 +10,8 @@
  *   const report = validate({ shapes, data })     // pre-separated
  */
 
+import { DataFactory } from './utils.js'
+
 // ─── Namespaces ────────────────────────────────────────────────────────────────
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
@@ -17,7 +19,9 @@ const RDFS = 'http://www.w3.org/2000/01/rdf-schema#'
 const SH = 'http://www.w3.org/ns/shacl#'
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
 
-const nn = (v) => ({ termType: 'NamedNode', value: v, equals(t) { return t && t.termType === 'NamedNode' && t.value === v } })
+// Canonical named nodes via the interning factory — identity (===) is
+// equality, and termKey below memoizes on the shared instance.
+const nn = (v) => DataFactory.namedNode(v)
 
 const RDF_TYPE = nn(RDF + 'type')
 const RDF_FIRST = nn(RDF + 'first')
@@ -28,10 +32,17 @@ const SH_NS = SH  // shortcut
 
 // ─── Term helpers ──────────────────────────────────────────────────────────────
 
+const TERM_KEY = Symbol('mdld.termKey')
 function termKey(t) {
   if (!t) return ''
-  if (t.termType === 'Literal') return `"${t.value}"${t.datatype?.value || ''}@${t.language || ''}`
-  return `${t.termType}:${t.value}`
+  let k = t[TERM_KEY]
+  if (k === undefined) {
+    k = t.termType === 'Literal'
+      ? `"${t.value}"${t.datatype?.value || ''}@${t.language || ''}`
+      : `${t.termType}:${t.value}`
+    try { t[TERM_KEY] = k } catch { /* frozen term — recompute each call */ }
+  }
+  return k
 }
 
 function termEquals(a, b) {
@@ -78,7 +89,7 @@ class Store {
   }
 
   delete(q) {
-    for (const x of this.match(q.subject, q.predicate, q.object)) {
+    for (const x of this.matchArr(q.subject, q.predicate, q.object)) {
       if (!quadEq(x, q)) continue
       this.#quads.delete(x)
       this.#deleteFromIndex(this.#bySubject, x.subject, x)
@@ -90,7 +101,7 @@ class Store {
   }
 
   has(q) {
-    for (const x of this.match(q.subject, q.predicate, q.object)) if (quadEq(x, q)) return true
+    for (const x of this.matchArr(q.subject, q.predicate, q.object)) if (quadEq(x, q)) return true
     return false
   }
   *[Symbol.iterator]() { yield* this.#quads }
@@ -113,6 +124,25 @@ class Store {
     return new Store(r)
   }
 
+  /** Internal fast path: same matching, plain array out — no Store rebuild. */
+  matchArr(s, p, o, g) {
+    let candidates = this.#quads
+    if (s) candidates = this.#getSmaller(candidates, this.#bySubject, s)
+    if (p) candidates = this.#getSmaller(candidates, this.#byPredicate, p)
+    if (o) candidates = this.#getSmaller(candidates, this.#byObject, o)
+
+    const r = []
+    for (const q of candidates) {
+      if ((!s || termEquals(q.subject, s)) &&
+        (!p || termEquals(q.predicate, p)) &&
+        (!o || termEquals(q.object, o)) &&
+        (!g || termEquals(q.graph, g))) {
+        r.push(q)
+      }
+    }
+    return r
+  }
+
   #addToIndex(index, term, quad) {
     const key = termKey(term)
     let quads = index.get(key)
@@ -133,7 +163,31 @@ class Store {
     if (!indexed) return EMPTY_QUADS
     return indexed.size < current.size ? indexed : current
   }
+
+  #bySP = null
+  /**
+   * Lazily-built (subject,predicate) → object-terms adjacency — the hot
+   * valuesOf(focus, path) pattern. Returns the internal array; callers that
+   * mutate must copy. Graph term is not indexed (matches matchArr with g=null).
+   */
+  objectsOf(s, p) {
+    if (!this.#bySP) {
+      this.#bySP = new Map()
+      for (const q of this.#quads) {
+        const sk = termKey(q.subject)
+        let m = this.#bySP.get(sk)
+        if (!m) this.#bySP.set(sk, m = new Map())
+        const pk = termKey(q.predicate)
+        let arr = m.get(pk)
+        if (!arr) m.set(pk, arr = [])
+        arr.push(q.object)
+      }
+    }
+    return this.#bySP.get(termKey(s))?.get(termKey(p)) || EMPTY_ARRAY
+  }
 }
+
+const EMPTY_ARRAY = []
 
 const EMPTY_QUADS = new Set()
 
@@ -147,14 +201,18 @@ function quadEq(a, b) {
 // ─── Graph helpers ─────────────────────────────────────────────────────────────
 
 function valuesOf(ds, subject, predicate) {
+  if (subject && predicate && typeof ds.objectsOf === 'function') {
+    const v = ds.objectsOf(subject, predicate)
+    return v.length ? v.slice() : []
+  }
   const out = []
-  for (const q of ds.match(subject, predicate, null)) out.push(q.object)
+  for (const q of ds.matchArr(subject, predicate, null)) out.push(q.object)
   return out
 }
 
 function subjectsOf(ds, predicate, object) {
   const out = []
-  for (const q of ds.match(null, predicate, object)) out.push(q.subject)
+  for (const q of ds.matchArr(null, predicate, object)) out.push(q.subject)
   return out
 }
 
@@ -167,13 +225,13 @@ function valuesOfWithSubProps(ds, subject, predicate) {
   const supers = new Set([termKey(predicate)])
   const queue = [predicate]
   for (let i = 0; i < queue.length; i++) {
-    for (const q of ds.match(null, RDFS_SUB_PROPERTY_OF, queue[i])) {
+    for (const q of ds.matchArr(null, RDFS_SUB_PROPERTY_OF, queue[i])) {
       const k = termKey(q.subject)
       if (!supers.has(k)) { supers.add(k); queue.push(q.subject) }
     }
   }
   if (supers.size > 1) {
-    for (const q of ds.match(subject, null, null)) {
+    for (const q of ds.matchArr(subject, null, null)) {
       if (supers.has(termKey(q.predicate)) && !out.some(v => termEquals(v, q.object))) {
         out.push(q.object)
       }
@@ -213,7 +271,7 @@ function graphCache(ds) {
 function subParentsOf(ds, c) {
   if (!c.subParents) {
     c.subParents = new Map(); c.subChildren = new Map()
-    for (const q of ds.match(null, nn(RDFS + 'subClassOf'), null)) {
+    for (const q of ds.matchArr(null, nn(RDFS + 'subClassOf'), null)) {
       const sk = termKey(q.subject), ok = termKey(q.object)
       ;(c.subParents.get(sk) || c.subParents.set(sk, []).get(sk)).push(ok)
       ;(c.subChildren.get(ok) || c.subChildren.set(ok, []).get(ok)).push(sk)
@@ -224,11 +282,13 @@ function subParentsOf(ds, c) {
 function subChildrenOf(ds, c) { subParentsOf(ds, c); return c.subChildren }
 function typeIndex(ds, c) {
   if (!c.typeIdx) {
-    c.typeIdx = new Map()
-    for (const q of ds.match(null, RDF_TYPE, null)) {
+    c.typeIdx = new Map(); c.keyToTerm = new Map()
+    for (const q of ds.matchArr(null, RDF_TYPE, null)) {
       const ok = termKey(q.object)
       let set = c.typeIdx.get(ok); if (!set) c.typeIdx.set(ok, set = new Set())
-      set.add(termKey(q.subject))
+      const sk = termKey(q.subject)
+      set.add(sk)
+      if (!c.keyToTerm.has(sk)) c.keyToTerm.set(sk, q.subject)
     }
   }
   return c.typeIdx
@@ -270,10 +330,10 @@ function instancesOf(ds, classIRI) {
   const tidx = typeIndex(ds, c)
   const subjects = new Set()
   for (const cls of classes) for (const sk of tidx.get(cls) || []) subjects.add(sk)
-  // map subject keys back to terms via a scan of type quads for those keys
   out = []
-  for (const q of ds.match(null, RDF_TYPE, null)) {
-    if (subjects.has(termKey(q.subject))) out.push(q.subject)
+  for (const sk of subjects) {
+    const t = c.keyToTerm.get(sk)
+    if (t) out.push(t)
   }
   c.instances.set(ck, out)
   return out
@@ -375,11 +435,11 @@ function sh(v) { return nn(SH + v) }
 function findShapes(shapesDS) {
   const shapes = new Set()
   // Only NodeShapes are root entry points for validation
-  for (const q of shapesDS.match(null, RDF_TYPE, nn(SH + 'NodeShape'))) shapes.add(termKey(q.subject))
+  for (const q of shapesDS.matchArr(null, RDF_TYPE, nn(SH + 'NodeShape'))) shapes.add(termKey(q.subject))
 
   // Also catch any shape that has an explicit target, regardless of type declaration
   for (const pred of ['targetClass', 'targetNode', 'targetSubjectsOf', 'targetObjectsOf', 'target']) {
-    for (const q of shapesDS.match(null, sh(pred), null)) shapes.add(termKey(q.subject))
+    for (const q of shapesDS.matchArr(null, sh(pred), null)) shapes.add(termKey(q.subject))
   }
   return [...shapes]
 }
@@ -520,10 +580,10 @@ function resolveTargets(dataDS, shapesDS, shapeTerm) {
     targets.push(node)
   }
   for (const pred of valuesOf(shapesDS, shapeTerm, sh('targetSubjectsOf'))) {
-    for (const q of dataDS.match(null, pred, null)) targets.push(q.subject)
+    for (const q of dataDS.matchArr(null, pred, null)) targets.push(q.subject)
   }
   for (const pred of valuesOf(shapesDS, shapeTerm, sh('targetObjectsOf'))) {
-    for (const q of dataDS.match(null, pred, null)) targets.push(q.object)
+    for (const q of dataDS.matchArr(null, pred, null)) targets.push(q.object)
   }
 
   // Deduplicate
@@ -554,7 +614,7 @@ function resolvePath(dataDS, shapesDS, focusNode, pathTerm) {
       const pred = isBlankNode(inverse) ? null : inverse
       if (pred) {
         const out = []
-        for (const q of dataDS.match(null, pred, focusNode)) out.push(q.subject)
+        for (const q of dataDS.matchArr(null, pred, focusNode)) out.push(q.subject)
         return out
       }
     }
@@ -973,7 +1033,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
       allowedPreds.add(termKey(RDF_TYPE))
 
       // Check all predicates of focus node
-      for (const q of dataDS.match(focusNode, null, null)) {
+      for (const q of dataDS.matchArr(focusNode, null, null)) {
         if (!allowedPreds.has(termKey(q.predicate))) {
           violations.push(viol({ path: q.predicate, value: q.object }))
         }
@@ -1081,6 +1141,7 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
         }
       }
     }
+    ctx.conforms?.set(key, violations.length === 0)
   } else {
     // NodeShape: evaluate node-level constraints against the focus node itself
     for (const c of constraints) {
@@ -1094,7 +1155,8 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
     for (const propShape of opts.nodeLevelOnly ? [] : shapeInfo.propertyShapes) {
       const propInfo = getShapeInfo(shapesDS, propShape, parentCtx.shapeCache)
       const { constraints: propConstraints, deactivated: propDeactivated, pathTerms: propPathTerms } = propInfo
-      if (propDeactivated) continue
+      if (propDeactivated) { ctx.conforms?.set(`${termKey(propShape)}|${termKey(focusNode)}`, true); continue }
+      const vBefore = violations.length
 
       for (const pathTerm of propPathTerms) {
         const values = resolvePath(dataDS, shapesDS, focusNode, pathTerm)
@@ -1112,6 +1174,7 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
           }
         }
       }
+      ctx.conforms?.set(`${termKey(propShape)}|${termKey(focusNode)}`, violations.length === vBefore)
     }
   }
 
@@ -1343,8 +1406,12 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
     // sh:js runs only when the caller opts in via allowJS — same gate as validate().
     // Constraint-free property shapes skip the gate entirely.
     if (entry.gated) {
-      const gate = { visited: new Set(), shapeCache, jsCache: new Map(), allowJS: options?.allowJS === true, jsLibraries: options?.jsLibraries }
-      if (validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode, gate).length > 0) continue
+      const gk = `${termKey(entry.shape)}|${termKey(focusNode)}`
+      const ok = options?.conforms?.get(gk)
+      if (ok === undefined
+        ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode,
+            { visited: new Set(), shapeCache, jsCache: new Map(), allowJS: options?.allowJS === true, jsLibraries: options?.jsLibraries }).length > 0
+        : !ok) continue
     }
     for (const pathTerm of entry.pathTerms) {
       const key = entry.name || pathKey(pathTerm)
@@ -1448,7 +1515,7 @@ function extractGraph(input, shapeIRI, options = {}) {
     let cur = head
     while (cur && !termEquals(cur, RDF_NIL) && !seen.has(termKey(cur))) {
       seen.add(termKey(cur))
-      for (const q of dataDS.match(cur, null, null)) {
+      for (const q of dataDS.matchArr(cur, null, null)) {
         if (termEquals(q.predicate, RDF_FIRST) || termEquals(q.predicate, RDF_REST)) emit(q)
       }
       const f = valuesOf(dataDS, cur, RDF_FIRST)
@@ -1490,7 +1557,7 @@ function extractGraph(input, shapeIRI, options = {}) {
       }
     }
 
-    for (const q of dataDS.match(node, null, null)) {
+    for (const q of dataDS.matchArr(node, null, null)) {
       const isType = termEquals(q.predicate, RDF_TYPE)
       if (allowed && !isType && !allowed.has(termKey(q.predicate)) && !childShapes.has(termKey(q.object))) continue
       emit(q)
@@ -1570,6 +1637,7 @@ function evaluate(options = {}) {
   const maxDepth = options.maxDepth ?? 32
   const shapeCache = new Map()
   const jsCache = new Map()
+  const conforms = new Map()  // (shape|focus) → zero-violation, shared pass1→projection
 
   let shapeTerms = findShapes(shapesDS).map(k => getShapeTerm(shapesDS, k)).filter(Boolean)
   if (options.shape) {
@@ -1586,7 +1654,7 @@ function evaluate(options = {}) {
 
     const shapeKey = shapeTerm.value
     const targets = resolveTargets(dataDS, shapesDS, shapeTerm)
-    const vctx = { visited: new Set(), shapeTerm, shapeCache, jsCache, allowJS, jsLibraries, prefixes }
+    const vctx = { visited: new Set(), shapeTerm, shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms }
 
     // Pass 1 — violations (full constraint evaluation per focus node)
     for (const focusNode of targets) {
@@ -1598,10 +1666,10 @@ function evaluate(options = {}) {
     const hasNodeConstraints = nodeInfo.constraints.some(c => !EVAL_NODE_LEVEL_SKIP.includes(c.component))
     const kept = !hasNodeConstraints ? targets : targets.filter(t =>
       validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t,
-        { visited: new Set(), shapeCache, jsCache, allowJS, jsLibraries, prefixes },
+        { visited: new Set(), shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms },
         { nodeLevelOnly: true }).length === 0)
 
-    const pojoOptions = { ...options, prefixes, allowJS }
+    const pojoOptions = { ...options, prefixes, allowJS, conforms }
     const pojos = kept.map(t => pojoForNode(dataDS, shapesDS, shapeTerm, t, shapeCache, new Set(), maxDepth, pojoOptions))
     if (byNode) {
       const out = {}
