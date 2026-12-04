@@ -1130,6 +1130,7 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
         }
       }
     }
+    ctx.conforms?.set(key, violations.length === 0)
   } else {
     // NodeShape: evaluate node-level constraints against the focus node itself
     for (const c of constraints) {
@@ -1143,7 +1144,8 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
     for (const propShape of opts.nodeLevelOnly ? [] : shapeInfo.propertyShapes) {
       const propInfo = getShapeInfo(shapesDS, propShape, parentCtx.shapeCache)
       const { constraints: propConstraints, deactivated: propDeactivated, pathTerms: propPathTerms } = propInfo
-      if (propDeactivated) continue
+      if (propDeactivated) { ctx.conforms?.set(`${termKey(propShape)}|${termKey(focusNode)}`, true); continue }
+      const vBefore = violations.length
 
       for (const pathTerm of propPathTerms) {
         const values = resolvePath(dataDS, shapesDS, focusNode, pathTerm)
@@ -1161,6 +1163,7 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
           }
         }
       }
+      ctx.conforms?.set(`${termKey(propShape)}|${termKey(focusNode)}`, violations.length === vBefore)
     }
   }
 
@@ -1392,8 +1395,12 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
     // sh:js runs only when the caller opts in via allowJS — same gate as validate().
     // Constraint-free property shapes skip the gate entirely.
     if (entry.gated) {
-      const gate = { visited: new Set(), shapeCache, jsCache: new Map(), allowJS: options?.allowJS === true, jsLibraries: options?.jsLibraries }
-      if (validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode, gate).length > 0) continue
+      const gk = `${termKey(entry.shape)}|${termKey(focusNode)}`
+      const ok = options?.conforms?.get(gk)
+      if (ok === undefined
+        ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode,
+            { visited: new Set(), shapeCache, jsCache: new Map(), allowJS: options?.allowJS === true, jsLibraries: options?.jsLibraries }).length > 0
+        : !ok) continue
     }
     for (const pathTerm of entry.pathTerms) {
       const key = entry.name || pathKey(pathTerm)
@@ -1619,6 +1626,7 @@ function evaluate(options = {}) {
   const maxDepth = options.maxDepth ?? 32
   const shapeCache = new Map()
   const jsCache = new Map()
+  const conforms = new Map()  // (shape|focus) → zero-violation, shared pass1→projection
 
   let shapeTerms = findShapes(shapesDS).map(k => getShapeTerm(shapesDS, k)).filter(Boolean)
   if (options.shape) {
@@ -1635,7 +1643,7 @@ function evaluate(options = {}) {
 
     const shapeKey = shapeTerm.value
     const targets = resolveTargets(dataDS, shapesDS, shapeTerm)
-    const vctx = { visited: new Set(), shapeTerm, shapeCache, jsCache, allowJS, jsLibraries, prefixes }
+    const vctx = { visited: new Set(), shapeTerm, shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms }
 
     // Pass 1 — violations (full constraint evaluation per focus node)
     for (const focusNode of targets) {
@@ -1647,10 +1655,10 @@ function evaluate(options = {}) {
     const hasNodeConstraints = nodeInfo.constraints.some(c => !EVAL_NODE_LEVEL_SKIP.includes(c.component))
     const kept = !hasNodeConstraints ? targets : targets.filter(t =>
       validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t,
-        { visited: new Set(), shapeCache, jsCache, allowJS, jsLibraries, prefixes },
+        { visited: new Set(), shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms },
         { nodeLevelOnly: true }).length === 0)
 
-    const pojoOptions = { ...options, prefixes, allowJS }
+    const pojoOptions = { ...options, prefixes, allowJS, conforms }
     const pojos = kept.map(t => pojoForNode(dataDS, shapesDS, shapeTerm, t, shapeCache, new Set(), maxDepth, pojoOptions))
     if (byNode) {
       const out = {}
