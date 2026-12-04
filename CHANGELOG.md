@@ -10,6 +10,16 @@
 - **Bounded IRI palette** — `getIRIColor()` buckets to 24 hues × 3 saturations × 3 lightness steps (~216 colors max), keeping `CSS.highlights` and the injected stylesheet small on large graphs while staying deterministic per IRI
 - **New exports** — `highlightTokens`, `highlightElement(el, code)` (decorates any element's plain text in place), `clearHighlights(el)`; `highlight()` and the default export are gone — `render()` remains the semantic-HTML path
 
+### Performance
+- **`evaluate()` ~4.8× faster on shape-dense graphs** (7,736-quad / 608-shape-set catalog bench: 1454 → ~305 ms; data-heavy loads sustain ~2.4M quads/sec) — pure index/data-structure work, no API changes:
+  - **`Store.matchArr()`** — internal matching returns plain arrays instead of rebuilding a throwaway `Store` per call (all 17 internal sites converted; public `match()` untouched)
+  - **`objectsOf()`** — lazily-built (subject, predicate) → objects adjacency for the hot `valuesOf(focus, path)` pattern, replacing per-call index probes
+  - **Conformance threading** — pass-1 validation records `(shape|focus) → conforms` on the eval context, so `extract`'s per-property gate is an O(1) lookup instead of a second full evaluation; composed shapes (`and`/`or`/`xone`) fall back to re-evaluation correctly
+  - **Term interning at `DataFactory`** — `namedNode`/`literal`/`blankNode`/`variable` return canonical instances (incl. literal datatype nodes), so identity is equality, repeated terms allocate once, and memory scales with vocabulary size rather than occurrence count
+  - **`nn()`/`sh()` constants are real interned `NamedNode`s** and **`termKey` memoizes on the term via a `Symbol`** — index lookups are property reads instead of per-call string building
+  - **`propsOf()`/`valuesCached()`** — per-subject `Map<predicateKey → frozen values>` built once per focus node; path probes drop from nested lookups + allocations to a single `Map.get` (1.3M `objectsOf` calls → 121K on the bench)
+  - **Path presence gating** — simple predicate paths absent from the focus node's property map skip `resolvePath` entirely (`FROZEN_EMPTY` flows through identical semantics, preserving minCount/hasValue violations on absent paths); `vacuousOnEmpty` shapes skip the constraint loop outright
+
 ### Verification
 - 207 core tests, `pnpm build` clean; playground MDLD preview now uses `highlightElement()`
 
