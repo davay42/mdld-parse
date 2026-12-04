@@ -104,18 +104,52 @@ Our [influenced by] {+prov:wasInfluencedBy ?sh:path}.
 `Agent location — {$focusNode} wrong type` {=#agLocation .sh:PropertyShape sh:message}
 Our [location] {+prov:atLocation ?sh:path} must be a [location] {+prov:Location ?sh:class}.
 
+# Collection Shape {=pack:CollectionShape .sh:NodeShape label}
+
+Every [collection] {+prov:Collection ?sh:targetClass} may carry **member** {+#cMember ?sh:property sh:name}.
+
+`Collection member — {$focusNode} wrong type` {=#cMember .sh:PropertyShape sh:message}
+Our [member] {+prov:hadMember ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+# Bundle Shape {=pack:BundleShape .sh:NodeShape label}
+
+Every [bundle] {+prov:Bundle ?sh:targetClass} may carry **member** {+#bMember ?sh:property sh:name}.
+
+`Bundle member — {$focusNode} wrong type` {=#bMember .sh:PropertyShape sh:message}
+Our [member] {+prov:hadMember ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+# Empty Collection Shape {=pack:EmptyCollectionShape .sh:NodeShape label}
+
+Every [empty collection] {+prov:EmptyCollection ?sh:targetClass} — a `prov:Collection` without members — must have no **member** {+#ecMember ?sh:property sh:name}.
+
+`Empty collection member — {$focusNode} has members` {=#ecMember .sh:PropertyShape sh:message}
+Our [member] {+prov:hadMember ?sh:path} expects at most [0] {sh:maxCount ^^xsd:integer}.
+
+# Association Shape {=pack:AssociationShape .sh:NodeShape label}
+
+Every [association] {+prov:Association ?sh:targetClass} may carry **plan** {+#asPlan ?sh:property sh:name}.
+
+`Association plan — {$focusNode} wrong type` {=#asPlan .sh:PropertyShape sh:message}
+Our [plan] {+prov:hadPlan ?sh:path} must be a [plan] {+prov:Plan ?sh:class}.
+
 # Influence Shape {=pack:InfluenceShape .sh:NodeShape label}
 
-Every [influence] {+prov:Influence ?sh:targetClass} — a qualified relation record — may carry **influencer** {+#iInf ?sh:property sh:name} or **at time** {+#iAtTime ?sh:property sh:name}. Subclass matching is data-side: merge `prov-o.md` (or declare the `rdfs:subClassOf` axioms) for `prov:Usage` & friends to be seen as `prov:Influence`.
+Every [influence] {+prov:Influence ?sh:targetClass} — a qualified relation record — may carry **influencer** {+#iInf ?sh:property sh:name}, **at time** {+#iAtTime ?sh:property sh:name}, **had activity** {+#iHadActivity ?sh:property sh:name}, or **role** {+#iHadRole ?sh:property sh:name}. Subclass matching is data-side: merge `prov-o.md` (or declare the `rdfs:subClassOf` axioms) for `prov:Usage` & friends to be seen as `prov:Influence`.
 
 `Influence influencer` {=#iInf .sh:PropertyShape}
-Our [influencer] {+#iInfPath ?sh:path} — whichever of [entity] {+prov:entity}, [activity] {+prov:activity}, or [agent] {+prov:agent} the record cites.
+Our [influencer] {+#iInfPath ?sh:path} — whichever of [entity] {+prov:entity}, [activity] {+prov:activity}, [agent] {+prov:agent}, or a direct [influencer] {+prov:influencer} the record cites.
 
 `Influence at time — {$focusNode} wrong datatype` {=#iAtTime .sh:PropertyShape sh:message}
 Our [at time] {+prov:atTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype}.
 
+`Influence had activity — {$focusNode} wrong type` {=#iHadActivity .sh:PropertyShape sh:message}
+Our [had activity] {+prov:hadActivity ?sh:path} must be an [activity] {+prov:Activity ?sh:class}.
+
+`Influence role — {$focusNode} wrong type` {=#iHadRole .sh:PropertyShape sh:message}
+Our [role] {+prov:hadRole ?sh:path} must be a [role] {+prov:Role ?sh:class}.
+
 `Influence influencer path` {=#iInfPath}
-[entity-or-activity-or-agent alternatives] {+pack:infAlt1 ?sh:alternativePath .rdf:List}
+[entity-or-activity-or-agent-or-influencer alternatives] {+pack:infAlt1 ?sh:alternativePath .rdf:List}
 
 `Influence influencer alternatives head` {=pack:infAlt1}
 [entity] {+prov:entity ?rdf:first}
@@ -125,8 +159,12 @@ Our [at time] {+prov:atTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:data
 [activity] {+prov:activity ?rdf:first}
 [rest] {+pack:infAlt3 ?rdf:rest}
 
-`Influence influencer alternatives tail` {=pack:infAlt3}
+`Influence influencer alternatives inner` {=pack:infAlt3}
 [agent] {+prov:agent ?rdf:first}
+[rest] {+pack:infAlt4 ?rdf:rest}
+
+`Influence influencer alternatives tail` {=pack:infAlt4}
+[influencer] {+prov:influencer ?rdf:first}
 [nil] {+rdf:nil ?rdf:rest}
 
 ======
@@ -238,6 +276,76 @@ Attributed to [Derek] {+ex:derek ?prov:wasAttributedTo}, qualified attribution [
     },
     "ex:attribution": {
       "influencer": "ex:derek"
+    }
+  }
+}
+~~~~~~
+
+## Collections, bundles, and plans via merged ontology {=pack:containers .pack:Demo label}
+
+[1] {pack:expectedViolations ^^xsd:integer}
+`Empty collection member` {pack:expectedViolationMessage}
+[true] {pack:withOntology ^^xsd:boolean}
+
+~~~~~~md {pack:demo}
+[ex] <tag:example,2026:prov-archive/>
+[prov] <http://www.w3.org/ns/prov#>
+[xsd] <http://www.w3.org/2001/XMLSchema#>
+
+# Spoon {=ex:spoon .prov:Entity label}
+# Report {=ex:report .prov:Entity label}
+# Baking {=ex:baking .prov:Activity label}
+# Derek {=ex:derek .prov:Agent label}
+# Mixing {=ex:mixing .prov:Role label}
+# Menu plan {=ex:menuPlan .prov:Plan label}
+
+# Cutlery set {=ex:cutlery .prov:Collection label}
+Had member [spoon] {+ex:spoon ?prov:hadMember}, had member [report] {+ex:report ?prov:hadMember}.
+
+# Donation bundle {=ex:bundle .prov:Bundle label}
+Had member [spoon] {+ex:spoon ?prov:hadMember}, had member [report] {+ex:report ?prov:hadMember}.
+
+# Empty set {=ex:empty .prov:EmptyCollection label}
+Had member [spoon] {+ex:spoon ?prov:hadMember} — an empty collection must have none.
+
+# Association {=ex:assoc .prov:Association label}
+[Derek] {+ex:derek ?prov:agent}
+[Baking] {+ex:baking ?prov:hadActivity}
+[Mixing] {+ex:mixing ?prov:hadRole}
+[Menu plan] {+ex:menuPlan ?prov:hadPlan}
+~~~~~~
+
+~~~~~~json {pack:extractedPOJO}
+{
+  "CollectionShape": {
+    "ex:cutlery": {
+      "member": [
+        "ex:spoon",
+        "ex:report"
+      ]
+    },
+    "ex:empty": {
+      "member": "ex:spoon"
+    }
+  },
+  "BundleShape": {
+    "ex:bundle": {
+      "member": [
+        "ex:spoon",
+        "ex:report"
+      ]
+    }
+  },
+  "AssociationShape": {
+    "ex:assoc": {
+      "plan": "ex:menuPlan"
+    }
+  },
+  "InfluenceShape": {
+    "ex:assoc": {
+      "influencer": "ex:derek",
+      "had activity": "ex:baking",
+      "role": "ex:mixing"
     }
   }
 }

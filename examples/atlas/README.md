@@ -69,7 +69,7 @@ Both shipped files are generated and nothing is minified: what you read in `src/
 
 ```sh
 node build.mjs          # writes atlas.html (the full game, workbench.md embedded), index.js (headless) and embed.html
-                        # warns if the page passes the 200 kB budget (currently about 193 kB)
+                        # warns if the page passes the 200 kB budget (currently about 197 kB)
 ```
 
 `index.js` is the same engine as one module (`npm i mdld-parse` first). It reads `workbench.md` from beside itself with `fs`, and only when run as a script, so a browser can import it too:
@@ -101,3 +101,13 @@ The island and its explorers, filling the window, with nothing else: no panels, 
 ## Where to take it
 
 Rewrite a `Language` line in another language. Add a stage to the ladder. Add a Term to the loss, say a penalty for settlements with no road. Add an episode as a new dormant block. All of these are text edits with no JavaScript changes, and that is the point of the demo.
+
+
+## Island size and camera
+
+The default island is 62×42 tiles (about twice the earlier 44×30). The canvas shows a camera that follows the
+explorers' centroid: wheel zooms, drag pans, double-click toggles follow / fit-all. Small feature names appear only
+when zoomed in or hovered, so labels stay readable at every scale. To keep a larger map affordable the engine uses a
+typed-array heap Dijkstra, replaces volatile facts in place, skips shape paths that are only admitted and never
+constrained, and staggers each explorer's SHACL evaluation (interval grows with memory size). Larger islands need
+more time to settle, so the charter allows up to 6 settlements and a 36-day horizon. Measured: about 20–29 ms per step.

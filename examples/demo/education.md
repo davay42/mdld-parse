@@ -160,7 +160,7 @@ whoever said them.
 
 `Note label is required — {$focusNode} missing {$path}` {=#noteLabel .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} human-readable [label] {+label ?sh:path}.
 
-`Note date is required — {$focusNode} has no valid {$path} (xsd:date)` {=#noteDate .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} value for our [date] {+edu:date ?sh:path} that is a [date] {+xsd:date ?sh:datatype}.
+`Note date is required — {$focusNode} has no valid {$path} (xsd:date)` {=#noteDate .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} value for our [date] {+edu:date ?sh:path} that is a [date] {+xsd:date ?sh:datatype}. Severity is [warning] {+sh:warning ?sh:severity} level.
 
 `Quotes must satisfy Quote Shape — bad quote on {$focusNode} via {$path}` {=#noteQuotes .sh:PropertyShape sh:message} expects each [said-in quote] {+edu:saidInPath ?sh:path} to satisfy the **Quote Shape** {+edu:QuoteShape ?sh:node} — each with its text and author.
 

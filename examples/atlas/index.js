@@ -69,7 +69,7 @@ const ROOTS = {
 // reach: Chebyshev distance (from the tile that carries the fact) at which it becomes perceivable.
 const nodeO = v => ({ n: v }), litO = (v, dt) => ({ l: String(v), dt })
 const mk = (s, p, o, reach, kinds) => ({ s, p, o, reach, kinds, k: s + '|' + p + '|' + (o.n ?? o.l + '^' + (o.dt || '')) })
-const ATLAS = w('atlas'), R_EVAL = 5
+const ATLAS = w('atlas'), R_EVAL = 6
 const OVERLAY = new Set(['North', 'South', 'East', 'West', 'Central', 'Near'])
 const classTermFacts = (id, parent, lex, reach0 = SIGHT, commentReach = 0) => {
   const c = w(id), K = [CLASS], out = [
@@ -89,7 +89,7 @@ export const tileIri = (x, y) => w(`t-${x}-${y}`)
 const tileFromIri = s => { const m = /t-(\d+)-(\d+)$/.exec(s); return m && String(s).startsWith(NS) ? [+m[1], +m[2]] : null }
 
 // ───────── genesis: a seed becomes a world, and a world is md-ld text (see worldText / worldFrom) ─────────
-export function genesis(seed = 7, W = 44, H = 30) {
+export function genesis(seed = 7, W = 62, H = 42) {
   const N = W * H, terr = new Int8Array(N), elev = new Uint8Array(N), moist = new Uint8Array(N)
   const idx = (x, y) => y * W + x
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -130,7 +130,7 @@ export function genesis(seed = 7, W = 44, H = 30) {
     f[g.prop] = g.prop === 'age' ? 100 + Math.floor(hash(x, y, seed + 2) * 89) * 100 : 1 + Math.floor(hash(x, y, seed + 2) * 5)
     feats.push(f); at.set(i, f)
   }
-  const target = Math.min(40, Math.floor(land / 22))
+  const target = Math.min(90, Math.floor(land / 22))
   for (const kind of KINDS) {
     const c = order.find(i => kind.on.includes(TERRAINS[terr[i]].id) && free(i % W, (i / W) | 0) && Math.hypot(i % W - heart % W, ((i / W) | 0) - ((heart / W) | 0)) > 4)
     if (c !== undefined) place(kind, c)
@@ -139,7 +139,7 @@ export function genesis(seed = 7, W = 44, H = 30) {
     if (feats.length >= target) break
     if (at.has(i)) continue
     const x = i % W, y = (i / W) | 0
-    const cnt = id => feats.filter(f => f.kind === id).length, ok = KINDS.filter(k => k.on.includes(TERRAINS[terr[i]].id) && cnt(k.id) < 6); if (!ok.length || !free(x, y)) continue
+    const cnt = id => feats.filter(f => f.kind === id).length, ok = KINDS.filter(k => k.on.includes(TERRAINS[terr[i]].id) && cnt(k.id) < 12); if (!ok.length || !free(x, y)) continue
     if (Math.hypot(x - heart % W, y - ((heart / W) | 0)) <= 4) continue
     place(ok[Math.floor(hash(x, y, seed + 4) * ok.length)], i)
   }
@@ -175,11 +175,11 @@ export function worldFrom(text) {
 export function makeWorld(spec, bands = []) {
   const { seed, W, H, terr, elev, moist, heart, feats } = spec, N = W * H, idx = (x, y) => y * W + x, at = new Map(feats.map(f => [idx(f.x, f.y), f]))
   let land = 0; for (let i = 0; i < N; i++) if (terr[i] !== TID.Sea) land++
-  // trails: every feature links to its two nearest neighbours (symmetric)
+  // trails: every feature links to its three nearest neighbours (symmetric)
   const byId = new Map(feats.map(f => [f.id, f]))
   for (const f of feats) f.links = []
   for (const f of feats) {
-    const near = feats.filter(g => g !== f).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y) || (a.id < b.id ? -1 : 1)).slice(0, 2)
+    const near = feats.filter(g => g !== f).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y) || (a.id < b.id ? -1 : 1)).slice(0, 3)
     for (const g of near) { if (!f.links.includes(g.id)) f.links.push(g.id); if (!g.links.includes(f.id)) g.links.push(f.id) }
   }
   for (const f of feats) f.links.sort()
@@ -276,7 +276,13 @@ export function compileWorldview(text) {
     else if (p === TYPE && q.object.value === SH + 'NodeShape') shapes.set(q.subject.value, true)
   }
   const tileTargeted = [w('Terrain'), ...TERRAINS.map(t => w(t.id))].some(c => targetClasses.has(c))
-  return { quads: r.quads, targetClasses, targetNodes, paths, shapes: [...shapes.keys()], tileTargeted }
+  // a path that only *admits* facts (no count, range or class is asked of it) never changes a verdict, so the evaluator is not made to index it
+  const SHACL = 'http://www.w3.org/ns/shacl#', plain = new Set([SHACL + 'path', SHACL + 'name', SHACL + 'message', SHACL + 'description', SHACL + 'order', TYPE, LABEL])
+  const byS = new Map(); for (const q of r.quads) (byS.get(q.subject.value) ?? byS.set(q.subject.value, []).get(q.subject.value)).push(q)
+  const asked = new Set(), idle = new Set()
+  for (const qs of byS.values()) { const path = qs.find(q => q.predicate.value === SHACL + 'path'); if (path?.object.termType !== 'NamedNode') continue; (qs.some(q => !plain.has(q.predicate.value)) ? asked : idle).add(path.object.value) }
+  for (const p of asked) idle.delete(p)
+  return { quads: r.quads, targetClasses, targetNodes, paths, idle, shapes: [...shapes.keys()], tileTargeted }
 }
 
 // ───────── an explorer ─────────
@@ -305,9 +311,15 @@ const accepts = (a, s, kinds, p) => {
   if (p === TYPE || p === SUB) return true
   return sh.paths.has(p)
 }
+const VOLATILE = new Set(['moisture', 'stock', 'population'].map(w))      // the facts that drift; shapes ask whether they are known, never what they are
 function addFact(a, f, force) {
   if (!force && !accepts(a, f.s, f.kinds, f.p)) return false
   if (a.keys.has(f.k)) return false
+  if (VOLATILE.has(f.p)) {                                              // what a thing is like now replaces what it was like: memory holds one value per place and predicate
+    const slot = (a.slot ||= new Map()), id = f.s + '|' + f.p, old = slot.get(id)
+    if (old) { a.keys.delete(old.k); a.stamp.delete(old.k); a.keys.add(f.k); a.mem[old.i] = quadOf(f); old.k = f.k; return true }
+    slot.set(id, { k: f.k, i: a.mem.length })
+  }
   a.keys.add(f.k); a.mem.push(quadOf(f)); a.dirty = true
   if (f.p === COMMENT) a.lex.add(f.s)                                   // a word is a class the explorer can define
   if (f.p === TYPE && f.o.n) {
@@ -357,6 +369,7 @@ function exchange(sim, a, b) {
       if (!accepts(to, s, kinds, p)) continue
       const k = s + '|' + p + '|' + (q.object.termType === 'NamedNode' ? q.object.value : q.object.value + '^' + (q.object.datatype?.value || ''))
       const o = q.object.termType === 'NamedNode' ? nodeO(q.object.value) : litO(q.object.value, q.object.datatype?.value)
+      if (VOLATILE.has(p)) { const mine = to.slot?.get(s + '|' + p); if (mine && (to.stamp.get(mine.k) ?? -1) >= (from.stamp.get(k) ?? sim.tick)) continue }   // never swap a fresher memory for an older one
       const f = { s, p, o, reach: 0, kinds, k, q }
       const fresh = !to.keys.has(k); addFact(to, f)
       if (to.keys.has(k)) { const t = from.stamp.get(k) ?? sim.tick; if (t > (to.stamp.get(k) ?? -1)) to.stamp.set(k, t); if (fresh) { n++; if (p === COMMENT) words.push(short(s).replace('w:', '')) } }
@@ -373,18 +386,22 @@ export const completeCount = (report, shapeIri) => {
 }
 export const shapeStats = (a) => (a.sh?.shapes || []).map(s => ({ iri: s, name: short(s), complete: a.report ? completeCount(a.report, s) : 0, partial: a.report ? Object.keys(a.report.records[s] || {}).length : 0, open: a.report ? a.report.violations.filter(v => v.shape.split('#')[0] === s).length : 0 }))
 
-function dijkstra(world, know, sx, sy) {
+const DX = [0, -1, 1, 0], DY = [-1, 0, 0, 1]
+function dijkstra(world, know, sx, sy) {                              // cheapest cost from one tile to every tile; unknown ground costs 2, roads 0.5
   const { W, H, N } = world, dist = new Float32Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1)
-  const heap = [[0, sy * W + sx]]; dist[sy * W + sx] = 0
-  const push = e => { heap.push(e); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break;[heap[p], heap[i]] = [heap[i], heap[p]]; i = p } }
-  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (; ;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break;[heap[m], heap[i]] = [heap[i], heap[m]]; i = m } } return top }
-  while (heap.length) {
-    const [d, c] = pop(); if (d > dist[c]) continue
+  const hk = new Float32Array(N * 4), hv = new Int32Array(N * 4); let n = 0           // a binary heap on two typed arrays: nothing is allocated per step
+  const push = (k, v) => { let i = n++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p } hk[i] = k; hv[i] = v }
+  push(0, sy * W + sx); dist[sy * W + sx] = 0
+  while (n) {
+    const d = hk[0], c = hv[0], k = hk[--n], v = hv[n]; let i = 0
+    for (; ;) { let l = 2 * i + 1; if (l >= n) break; if (l + 1 < n && hk[l + 1] < hk[l]) l++; if (hk[l] >= k) break; hk[i] = hk[l]; hv[i] = hv[l]; i = l }
+    hk[i] = k; hv[i] = v
+    if (d > dist[c]) continue
     const cx = c % W, cy = (c / W) | 0
-    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) {
-      const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
-      const j = ny * W + nx, k = know[j], cost = k < 0 ? 2 : world.road[j] ? 0.5 : TERRAINS[k].cost; if (cost === Infinity) continue
-      if (d + cost < dist[j]) { dist[j] = d + cost; prev[j] = c; push([d + cost, j]) }
+    for (let m = 0; m < 4; m++) {
+      const nx = cx + DX[m], ny = cy + DY[m]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
+      const j = ny * W + nx, t = know[j], cost = t < 0 ? 2 : world.road[j] ? 0.5 : TERRAINS[t].cost; if (cost === Infinity) continue
+      if (d + cost < dist[j]) { dist[j] = d + cost; prev[j] = c; push(d + cost, j) }
     }
   }
   return { dist, prev }
@@ -414,7 +431,7 @@ function anchorsOf(sim, a, focus) {
 const tv = x => (x && x.value !== undefined ? x.value : x)
 const normalize = raw => ({ conforms: raw.conforms, records: raw.records, violations: raw.violations.map(v => ({ focusNode: tv(v.focusNode), path: tv(v.path), component: tv(v.component), shape: String(tv(v.shape) || ''), message: tv(v.message), value: tv(v.value), severity: tv(v.severity) })) })
 function evaluateAgent(sim, a) {
-  a.report = normalize(evaluate({ quads: [...a.sh.quads, ...a.mem, ...bodyQuads(a)] }))
+  a.report = normalize(evaluate({ quads: [...a.sh.quads, ...a.mem.filter(q => !a.sh.idle.has(q.predicate.value)), ...bodyQuads(a)] }))
   a.dirty = false
   const seen = new Set(); a.findings = []
   for (const v of a.report.violations) if (v.component !== MIN_CHECK) { const k = v.focusNode + '|' + v.path + '|' + v.component; if (!seen.has(k)) { seen.add(k); a.findings.push(v) } }
@@ -875,7 +892,7 @@ const bearing = (sim, x, y) => { const camp = anchor(sim), dx = x - camp[0], dy 
 const bandAt = (sim, i) => sim.wb.bands.find(b => sim.world.elev[i] <= b.max)?.name
 const nearest = (sim, x, y, not) => sim.world.feats.filter(g => g.kind !== not && g.kind !== 'Settlement').sort((p, q) => cheb([p.x, p.y], [x, y]) - cheb([q.x, q.y], [x, y]))[0]?.kind
 function distinct(sim, kind, base, at) {
-  const used = sim.used ||= new Set(), tries = [base]; if (at) { const b = bearing(sim, at.x, at.y), e = bandAt(sim, at.y * sim.world.W + at.x), nr = nearest(sim, at.x, at.y, at.kind)
+  const used = sim.used ||= new Set(), tries = [base]; if (at) { const b = bearing(sim, at.x, at.y).filter(d => !base.includes(d)), e = bandAt(sim, at.y * sim.world.W + at.x), nr = nearest(sim, at.x, at.y, at.kind)
     tries.push([...b, ...base], e ? [e, ...base] : base, e ? [...b, e, ...base] : base, nr ? [...base, 'Near', nr] : base) }
   for (const t of tries) { const ok = everyoneKnows(sim, t); if (ok.length === t.length && !used.has(t.join('-'))) return t }
   const eps = sim.wb.epithets, pre = eps.filter(e => everyoneKnows(sim, [e]).length)
@@ -1026,7 +1043,7 @@ export function biography(sim, a) {
 }
 
 // ───────── the simulation ─────────
-export function createSim({ workbench, seed = 7, W = 44, H = 30, world: text = '' }) {
+export function createSim({ workbench, seed = 7, W = 62, H = 42, world: text = '' }) {
   const wb = loadWorkbench(workbench), spec = text ? worldFrom(text) : genesis(seed, W, H), start = text || worldText(spec), world = makeWorld(spec, wb.bands); seed = spec.seed
   for (const k of Object.keys(GOOD)) delete GOOD[k]; Object.assign(GOOD, wb.goods)
   const sim = { wb, world, start, camp: null, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], audit: { rows: [], overall: 0 }, sleeps: {}, nights: [], lastRough: [], contracts: new Map(), claims: new Map(), fresh: 0, growth: [], chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
@@ -1106,7 +1123,7 @@ export function step(sim) {
         if (r.toA + r.toB) { lg(`${a.name} ⇄ ${b.name} exchanged memories (+${r.toA} / +${r.toB} facts)`, 'meet'); sim.exchanges.push({ tick: sim.tick, a: a.id, b: b.id }) }
       }
     }
-    if (!a.report || (a.dirty && (sim.tick + a.order) % R_EVAL === 0)) evaluateAgent(sim, a)   // a dirty mind is re-read every few ticks, staggered, not on every fact
+    if (!a.report || (a.dirty && (sim.tick + a.order) % (R_EVAL + (a.mem.length >> 10)) === 0)) evaluateAgent(sim, a)   // a dirty mind is re-read every few ticks, staggered, not on every fact
     promote(sim, a, lg); questCheck(sim, a, lg)
     const before = a.task?.key
     const t = decide(sim, a, lg)
