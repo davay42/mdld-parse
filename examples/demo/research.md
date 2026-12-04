@@ -62,7 +62,7 @@ Confidence: [0.72] {research:confidence ^^xsd:decimal} — below the reporting t
 
 ## SHACL Validation Shapes
 
-### Paper Validation Shape {=research:PaperShape .sh:NodeShape label}
+### Papers {=research:Papers .sh:NodeShape label}
 
 To ensure the graph stays consistent, we defined a shape targeting every [Paper] {+research:Paper ?sh:targetClass} in the graph. Any paper must carry exactly [one title] {+#title ?sh:property sh:name}, at least [one author] {+#author ?sh:property sh:name}, and at least [one citation] {+#citation ?sh:property sh:name} — otherwise it isn't a complete scientific record.
 
@@ -109,7 +109,7 @@ Every [dataset] {+research:Dataset ?sh:targetClass} declares its [train count] {
 
 `Dataset test count is required — {$focusNode} missing {$path}` {=#dsTest .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [test] {+data:testCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
-# Activity Shape {=research:ActivityShape .sh:NodeShape label}
+# Activities {=research:Activities .sh:NodeShape label}
 
 Every [activity] {+prov:Activity ?sh:targetClass} has a **start** {+#actStart ?sh:property sh:name}, an **end** {+#actEnd ?sh:property sh:name}, and an **agent** {+#actAgent ?sh:property sh:name} — work without time bounds or ownership isn't trackable.
 
@@ -127,7 +127,7 @@ Every [person] {+prov:Person ?sh:targetClass} has a **label** {+#personLabel ?sh
 
 `Person email is required — {$focusNode} missing {$path}` {=#personEmail .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [email] {+research:email ?sh:path}.
 
-# Metrics Shape {=research:MetricsShape .sh:NodeShape label}
+# Metrics {=research:Metrics .sh:NodeShape label}
 
 [The metrics] {+research:metrics ?sh:targetNode} report **train accuracy** {+#mTrain ?sh:property sh:name}, **validation accuracy** {+#mVal ?sh:property sh:name}, **test accuracy** {+#mTest ?sh:property sh:name}, **F1** {+#mF1 ?sh:property sh:name}, **AUC-ROC** {+#mAuc ?sh:property sh:name}, **significance** {+#mSig ?sh:property sh:name}, and **sample size** {+#mN ?sh:property sh:name}.
 
