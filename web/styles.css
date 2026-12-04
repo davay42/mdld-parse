@@ -406,6 +406,9 @@
     .container {
         margin: 0 auto;
         padding: 0 1rem;
+        display: flex;
+        gap: 12px;
+        flex-direction: column;
     }
 
     .max-w-4xl {
