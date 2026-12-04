@@ -31,6 +31,10 @@
         opacity: 0.65;
     }
 
+    .playground {
+        gap: 12px;
+    }
+
     /* Dark mode variables and base styles */
     :root {
         --color-primary: #f97316;
@@ -152,7 +156,7 @@
         background-color: var(--bg-tertiary);
         border-radius: 0.5rem;
         padding: 1rem;
-        margin-bottom: 1rem;
+        margin: 0;
         display: flex;
         flex-wrap: wrap;
         gap: 1em;
@@ -400,7 +404,6 @@
 
     /* Utility classes */
     .container {
-        max-width: 1200px;
         margin: 0 auto;
         padding: 0 1rem;
     }
@@ -1334,7 +1337,7 @@
     .details {
         min-height: fit-content;
         contain: layout;
-        margin-bottom: 0.5rem;
+        margin: 0;
         border: 1px solid var(--border-primary, #d1d5db);
         border-radius: 0.5rem;
         background: var(--bg-secondary, #f9fafb);
@@ -2016,4 +2019,155 @@
         opacity: 0.5;
         cursor: not-allowed;
         pointer-events: none;
+    }
+
+    /* Always-visible result panels (SHACL violations / extracted records) */
+    .panel {
+        background-color: var(--bg-secondary);
+        border-radius: 0.5rem;
+    }
+
+    .panel-header {
+        display: flex;
+        gap: 0.3em;
+        align-items: center;
+        font-weight: 700;
+        font-size: 1rem;
+        padding: 1rem;
+    }
+
+    .panel-body {
+        padding: 0 1rem 1rem;
+    }
+
+    .result-list,
+    .record-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        overflow-y: auto;
+    }
+
+    .notice {
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.375rem;
+        background-color: var(--bg-tertiary);
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+    }
+
+    .notice-ok {
+        color: var(--success);
+    }
+
+    .dark .notice-ok {
+        color: var(--success-dark);
+    }
+
+    .violation-card {
+        background-color: var(--bg-primary);
+        border: 1px solid var(--border-primary);
+        border-left: 4px solid var(--error);
+        border-radius: 0.375rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .violation-message {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 0.875rem;
+    }
+
+    .violation-meta {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+
+    .severity-badge {
+        padding: 0 0.45em;
+        border-radius: 999px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: #fff;
+    }
+
+    .severity-badge.severity-violation {
+        background-color: var(--error);
+    }
+
+    .severity-badge.severity-warning {
+        background-color: var(--warning);
+    }
+
+    .severity-badge.severity-info {
+        background-color: var(--info);
+    }
+
+    .violation-component,
+    .violation-path {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .violation-focus {
+        margin-top: 0.25rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        word-break: break-all;
+    }
+
+    .record-card {
+        background-color: var(--bg-primary);
+        border: 1px solid var(--border-primary);
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+
+    .record-title {
+        padding: 0.4rem 0.75rem;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.8rem;
+        background-color: var(--bg-tertiary);
+        color: var(--text-primary);
+        border-bottom: 1px solid var(--border-secondary);
+        word-break: break-all;
+    }
+
+    .record-card table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+    }
+
+    .record-card th,
+    .record-card td {
+        text-align: left;
+        padding: 0.3rem 0.75rem;
+        border-bottom: 1px solid var(--border-secondary);
+        vertical-align: top;
+        color: var(--text-primary);
+    }
+
+    .record-card th {
+        color: var(--text-secondary);
+        font-weight: 600;
+        width: 40%;
+    }
+
+    .record-card tr:last-child th,
+    .record-card tr:last-child td {
+        border-bottom: none;
+    }
+
+    .record-card ul {
+        margin: 0;
+        padding-left: 1.2em;
     }

@@ -348,6 +348,40 @@
                 .replaceAll("'", '&#39;');
         }
 
+        function termLabel(term, context = {}) {
+            if (!term) return '';
+            if (term.termType === 'Literal') {
+                return `"${term.value}"${term.language ? `@${term.language}` : ''}`;
+            }
+            return shortenForDisplay(term.value, context) || term.value || '';
+        }
+
+        function renderViolationCard(v, context = {}) {
+            const severity = (v.severity?.value || '').split('#').pop() || 'Violation';
+            const component = (v.component?.value || '').split('#').pop() || 'Constraint';
+            const focus = termLabel(v.focusNode, context);
+            const path = termLabel(v.path, context);
+            const value = termLabel(v.value, context);
+            return `
+                <div class="violation-card">
+                    <div class="violation-message">${escapeHtml(v.message || component)}</div>
+                    <div class="violation-meta">
+                        <span class="severity-badge severity-${escapeHtml(severity.toLowerCase())}">${escapeHtml(severity)}</span>
+                        <span class="violation-component">${escapeHtml(component)}</span>
+                        ${path ? `<span class="violation-path">${escapeHtml(path)}</span>` : ''}
+                    </div>
+                    <div class="violation-focus">${escapeHtml(focus)}${value && value !== focus ? ` → ${escapeHtml(value)}` : ''}</div>
+                </div>`;
+        }
+
+        function renderRecordCards(byNode) {
+            return Object.entries(byNode || {}).map(([node, record]) => `
+                <div class="record-card">
+                    <div class="record-title" title="${escapeHtml(node)}">${escapeHtml(node)}</div>
+                    ${recordTable(record)}
+                </div>`).join('');
+        }
+
         function setNodeHash(nodeId) {
             if (!nodeId) return;
             const hash = '#' + encodeURIComponent(nodeId);
@@ -523,17 +557,22 @@
                     const vOut = document.getElementById('shacl-output');
                     if (vStats) vStats.textContent = shaclReport.conforms ? 'conforms' : `${shaclReport.results.length} violations`;
                     if (vOut) {
-                        vOut.textContent = shaclReport.conforms
-                            ? '✓ Document conforms to its shapes'
-                            : shaclReport.results.slice(0, 50).map(v =>
-                                `• ${v.component?.value?.split('#').pop()} — ${v.focusNode?.value?.split('/').pop()}: ${v.message || ''}`
-                            ).join('\n');
+                        if (shaclReport.conforms) {
+                            vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
+                        } else {
+                            const MAX_VIOLATIONS = 50;
+                            const cards = shaclReport.results.slice(0, MAX_VIOLATIONS)
+                                .map(v => renderViolationCard(v, context)).join('');
+                            const more = shaclReport.results.length > MAX_VIOLATIONS
+                                ? `<div class="notice">…and ${shaclReport.results.length - MAX_VIOLATIONS} more violations</div>` : '';
+                            vOut.innerHTML = cards + more;
+                        }
                     }
                 } catch (e) {
                     const vStats = document.getElementById('shacl-stats');
                     const vOut = document.getElementById('shacl-output');
                     if (vStats) vStats.textContent = '';
-                    if (vOut) vOut.textContent = `No SHACL shapes: ${e.message}`;
+                    if (vOut) vOut.innerHTML = `<div class="notice">No SHACL shapes: ${escapeHtml(e.message)}</div>`;
                 }
                 try {
                     // Extract per sh:NodeShape — each shape is an independent projection
@@ -564,22 +603,28 @@
                             btn.textContent = name;
                             btn.onclick = () => {
                                 window.pojoActive = pojObj;
-                                if (pOut) pOut.innerHTML = recordTable(pojObj);
+                                if (pOut) pOut.innerHTML = renderRecordCards(pojObj) || '<div class="notice">No records.</div>';
                                 tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
                                 btn.classList.add('primary');
                             };
                             tabsEl.appendChild(btn);
                         }
                         const first = tabsEl.querySelector('button');
-                        if (first) first.click();
+                        if (first) {
+                            first.click();
+                        } else {
+                            window.pojoActive = null;
+                            if (pOut) pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
+                        }
                     } else if (pOut) {
-                        pOut.textContent = 'No extractable shape in this document.';
+                        window.pojoActive = null;
+                        pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
                     }
                 } catch (e) {
                     const pStats = document.getElementById('pojo-stats');
                     const pOut = document.getElementById('pojo-output');
                     if (pStats) pStats.textContent = '';
-                    if (pOut) pOut.textContent = `No extractable shape: ${e.message}`;
+                    if (pOut) pOut.innerHTML = `<div class="notice">No extractable shape: ${escapeHtml(e.message)}</div>`;
                 }
 
                 // Convert quads to readable format
@@ -1029,7 +1074,7 @@
                 return;
             }
             try {
-                await navigator.clipboard.writeText(json);
+                await navigator.clipboard.writeText(JSON.stringify(json, null, 2));
                 showNotification('POJOs copied to clipboard', 'success');
             } catch {
                 showNotification('POJOs copied to clipboard', 'success');
@@ -1382,7 +1427,7 @@
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
-            <div style="flex: 1 0 220px; max-width:100%;">
+            <div style="flex: 1 0 220px; max-width: 65ch;">
 
 
                 <mdld-editor id="editor" height="100%"
@@ -1392,25 +1437,51 @@
 
             <!-- Preview Section with Graph and Quads -->
             <div class="playground" style="flex: 1 0 220px;">
-                <div id="primary-subject" class="p-4 font-bold" style="word-break: break-all;">No
+
+
+                <!-- Interactive Graph (Primary) -->
+                <div class="flex-auto w-full p-2">
+                    <quad-graph id="quad-graph"></quad-graph>
+
+                </div>
+
+
+                <div id="primary-subject" class="font-bold" style="word-break: break-all;">No
                     primary subject found...</div>
-                <details class="details" open>
-                    <summary>
-                        <span>Graph</span>
-                        <span style="flex:auto;"></span>
-                        <span id="parse-stats" class="stats"></span>
-                    </summary>
-                    <!-- Interactive Graph (Primary) -->
-                    <div class="flex-auto w-full p-2">
+                <span id="parse-stats" class="stats"></span>
 
-                        <div class="bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 w-full"
-                            style="height: 400px;">
-                            <quad-graph id="quad-graph"></quad-graph>
 
+
+                <!-- SHACL Validation -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span>SHACL Validation</span>
+                        <span style="flex: auto;"></span>
+                        <span id="shacl-stats" class="stats"></span>
+                    </div>
+                    <div class="panel-body">
+                        <div id="shacl-output" class="result-list">
+                            <div class="notice">No SHACL shapes in this document.</div>
                         </div>
                     </div>
-                </details>
+                </div>
 
+                <!-- POJO Extraction -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span>Extraction (POJO)</span>
+                        <span style="flex: auto;"></span>
+                        <span id="pojo-stats" class="stats"></span>
+                        <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs">📋
+                            Copy</button>
+                    </div>
+                    <div class="panel-body">
+                        <div id="pojo-tabs" class="flex gap-1 mb-2 flex-wrap"></div>
+                        <div id="pojo-output" class="record-list">
+                            <div class="notice">No extractable shape in this document.</div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Statements Graph Display -->
                 <details class="details">
@@ -1424,41 +1495,6 @@
                             style="height: 400px;">
                             <quad-graph id="statements-graph" height="400" charge="-120" link-dist="180"></quad-graph>
                         </div>
-                    </div>
-                </details>
-
-                <!-- SHACL Validation -->
-                <details class="details">
-                    <summary>
-                        <span>SHACL Validation</span>
-                        <span style="flex: auto;"></span>
-                        <span id="shacl-stats" class="stats"></span>
-                    </summary>
-                    <div class="m-2 flex flex-col">
-                        <pre
-                            class="w-full p-4 min-h-24 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
-                    <code id="shacl-output" class="language-markdown text-xs block">
-                        No SHACL shapes in this document.</code>
-                </pre>
-                    </div>
-                </details>
-
-                <!-- POJO Extraction -->
-                <details class="details">
-                    <summary>
-                        <span>Extraction (POJO)</span>
-                        <span style="flex: auto;"></span>
-                        <span id="pojo-stats" class="stats"></span>
-                        <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs">📋
-                            Copy</button>
-                    </summary>
-                    <div class="m-2 flex flex-col">
-                        <div id="pojo-tabs" class="flex gap-1 mb-2 flex-wrap"></div>
-                        <pre
-                            class="w-full p-4 min-h-24 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
-                    <code id="pojo-output" class="language-json text-xs block">
-                        No extractable shape in this document.</code>
-                </pre>
                     </div>
                 </details>
 
