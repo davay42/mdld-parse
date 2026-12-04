@@ -72,6 +72,8 @@ class Store {
   #bySubject = new Map()
   #byPredicate = new Map()
   #byObject = new Map()
+  #bySP = null
+  #propsCache = null // subject termKey → Map<predicate termKey, frozen object-term[]>
 
   constructor(quads) {
     if (quads) for (const q of quads) this.add(q)
@@ -85,6 +87,8 @@ class Store {
     this.#addToIndex(this.#bySubject, q.subject, q)
     this.#addToIndex(this.#byPredicate, q.predicate, q)
     this.#addToIndex(this.#byObject, q.object, q)
+    this.#bySP = null
+    this.#propsCache?.clear()
     return this
   }
 
@@ -95,6 +99,8 @@ class Store {
       this.#deleteFromIndex(this.#bySubject, x.subject, x)
       this.#deleteFromIndex(this.#byPredicate, x.predicate, x)
       this.#deleteFromIndex(this.#byObject, x.object, x)
+      this.#bySP = null
+      this.#propsCache?.clear()
       break
     }
     return this
@@ -164,7 +170,6 @@ class Store {
     return indexed.size < current.size ? indexed : current
   }
 
-  #bySP = null
   /**
    * Lazily-built (subject,predicate) → object-terms adjacency — the hot
    * valuesOf(focus, path) pattern. Returns the internal array; callers that
@@ -185,9 +190,50 @@ class Store {
     }
     return this.#bySP.get(termKey(s))?.get(termKey(p)) || EMPTY_ARRAY
   }
+
+  /**
+   * valuesOf fast path: (subject,predicate) → object terms, memoized per
+   * store on term identity. Returns a shared frozen array — callers must not
+   * mutate (misses are indistinguishable from hits, so mutation would corrupt
+   * the cache; freeze makes that a loud error instead). Identity keys stay
+   * correct for non-interned terms: an equal-but-distinct term simply gets
+   * its own entry computed through the value-based objectsOf above.
+   */
+  valuesCached(s, p) {
+    if (!s || !p) return FROZEN_EMPTY
+    return this.propsOf(s).get(termKey(p)) || FROZEN_EMPTY
+  }
+
+  /**
+   * All (predicate → object terms) for one subject, built once per subject
+   * from the subject index. Validation queries dozens of paths per focus
+   * node; this turns each into a single Map.get on memoized termKey strings
+   * instead of a nested lookup + allocation. Value-keyed, so equal-but-
+   * distinct term objects (non-interned user quads) still hit correctly.
+   */
+  propsOf(s) {
+    const sk = termKey(s)
+    let c = this.#propsCache
+    if (!c) this.#propsCache = c = new Map()
+    let m = c.get(sk)
+    if (m === undefined) {
+      m = new Map()
+      const quads = this.#bySubject.get(sk)
+      if (quads) for (const q of quads) {
+        const pk = termKey(q.predicate)
+        let arr = m.get(pk)
+        if (!arr) m.set(pk, arr = [])
+        arr.push(q.object)
+      }
+      for (const [k, arr] of m) m.set(k, Object.freeze(arr))
+      c.set(sk, m)
+    }
+    return m
+  }
 }
 
 const EMPTY_ARRAY = []
+const FROZEN_EMPTY = Object.freeze([])
 
 const EMPTY_QUADS = new Set()
 
@@ -201,9 +247,8 @@ function quadEq(a, b) {
 // ─── Graph helpers ─────────────────────────────────────────────────────────────
 
 function valuesOf(ds, subject, predicate) {
-  if (subject && predicate && typeof ds.objectsOf === 'function') {
-    const v = ds.objectsOf(subject, predicate)
-    return v.length ? v.slice() : []
+  if (subject && predicate && typeof ds.valuesCached === 'function') {
+    return ds.valuesCached(subject, predicate)
   }
   const out = []
   for (const q of ds.matchArr(subject, predicate, null)) out.push(q.object)
@@ -220,7 +265,7 @@ const RDFS_SUB_PROPERTY_OF = nn(RDFS + 'subPropertyOf')
 
 /** Values of predicate p on subject s, including rdfs:subPropertyOf descendants (data-side entailment). */
 function valuesOfWithSubProps(ds, subject, predicate) {
-  const out = valuesOf(ds, subject, predicate)
+  const out = valuesOf(ds, subject, predicate).slice()  // may push below; valuesOf result is shared/frozen
   // collect all predicates that are sub-properties of `predicate` (transitive)
   const supers = new Set([termKey(predicate)])
   const queue = [predicate]
