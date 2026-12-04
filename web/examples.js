@@ -2,6 +2,7 @@
 // Import all .md files from examples/demo/ as text using Vite's ?raw suffix
 
 import minimal from '../examples/demo/minimal.md?raw';
+import stepByStep from '../examples/demo/step-by-step.md?raw';
 import journal from '../examples/demo/journal.md?raw';
 import recipe from '../examples/demo/recipe.md?raw';
 import project from '../examples/demo/project.md?raw';
@@ -11,6 +12,7 @@ import index from '../examples/demo/index.md?raw';
 
 const examples = {
     minimal,
+    stepByStep,
     journal,
     recipe,
     project,

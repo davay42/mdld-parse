@@ -224,6 +224,7 @@ Authored by [Alice Johnson] {+alice:alice-johnson ?alice:author} on [2026-08-12]
 Attendees: [Alice] {=alice:alice}, [Bob] {+alice:bob ?attendees}
 Location: [Coffee Shop] {alice:location}
 Discussed [Project Alpha] {alice:discussed}
+```
 
 ## ✨ Core Features
 

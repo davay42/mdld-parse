@@ -63,7 +63,7 @@
     <link rel="stylesheet" href="./web/styles.css">
 
     <script type="module">
-        import { parse, shortenIRI, expandIRI, generate, validate, extract } from './src/index.js';
+        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable } from './src/index.js';
         import { render } from './src/render.js'
         import { runTests, tests } from './tests/index.js';
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
@@ -549,7 +549,7 @@
                         const keys = Object.keys(byNode);
                         if (!keys.length) continue;
                         total += keys.length;
-                        pojoTabs[`${shortenIRI(iri, context)} (${keys.length})`] = JSON.stringify(byNode, null, 2);
+                        pojoTabs[`${shortenIRI(iri, context)} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
                     }
                     window.pojoTabs = pojoTabs;
                     const pStats = document.getElementById('pojo-stats');
@@ -558,13 +558,13 @@
                     if (pStats) pStats.textContent = `${total} records across ${Object.keys(pojoTabs).length} shapes`;
                     if (tabsEl) {
                         tabsEl.innerHTML = '';
-                        for (const [name, json] of Object.entries(window.pojoTabs)) {
+                        for (const [name, pojObj] of Object.entries(window.pojoTabs)) {
                             const btn = document.createElement('button');
                             btn.className = 'button secondary';
                             btn.textContent = name;
                             btn.onclick = () => {
-                                window.pojoActive = json;
-                                if (pOut) pOut.textContent = json.length > 8000 ? json.slice(0, 8000) + '\n…' : json;
+                                window.pojoActive = pojObj;
+                                if (pOut) pOut.innerHTML = recordTable(pojObj);
                                 tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
                                 btn.classList.add('primary');
                             };
@@ -1271,9 +1271,10 @@
         </div>
     </div>
 
-    <main class="container max-w-4xl mx-auto p-4">
+    <main class="container mx-auto p-4">
 
         <header class="header">
+
             <div class="logo">
                 <span class="opacity-50">{</span><span class="text-orange-600 dark:text-orange-400">=+ .?!</span><span
                     class="opacity-50">}</span>
@@ -1281,6 +1282,7 @@
             <h1 class="title">MD-LD</h1>
             <h2 class="subtitle">Markdown Linked Data</h2>
             <p class="tagline">Human-friendly knowledge graph authoring</p>
+
             <nav class="nav">
                 <a href="/docs.html" class="nav-link">Documentation</a>
                 <a href="/docs.html#/./docs/Guide" class="nav-link">Guide</a>
@@ -1289,29 +1291,103 @@
                 <a href="https://www.npmjs.com/package/mdld-parse" target="blank" class="nav-link">NPM</a>
             </nav>
 
+
         </header>
+
+        <section class="section">
+            <section id="format">
+                <h3 class="section-title">📖 What is MD-LD?</h3>
+                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends Markdown with
+                    semantic annotations using <code class="font-mono text-sm">{...}</code> blocks. Write natural
+                    language
+                    documents while embedding structured RDF data.</p>
+
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <h4 class="feature-title">📝 Natural Syntax</h4>
+                        <p class="feature-desc">Write semantic data in familiar Markdown</p>
+                    </article>
+                    <article class="feature-card">
+                        <h4 class="feature-title">🔗 RDF Output</h4>
+                        <p class="feature-desc">Parse to standard RDF triples</p>
+                    </article>
+                    <article class="feature-card">
+                        <h4 class="feature-title">⚡ Zero Dependencies</h4>
+                        <p class="feature-desc">Lightweight parser</p>
+                    </article>
+                    <article class="feature-card">
+                        <h4 class="feature-title">🔄 Bidirectional</h4>
+                        <p class="feature-desc">Parse & serialize round-trip</p>
+                    </article>
+                </div>
+            </section>
+
+
+
+        </section>
+
+        <details class="details mx-auto w-full" id="tests">
+            <summary class="p-4 text-xl font-bold cursor-pointer">
+                <span>Test Suite</span>
+                <span style="flex:1"></span>
+                <span id="test-status" class="stats"></span>
+            </summary>
+            <div class="p-2">
+                <div class="flex gap-2 m-2 items-center">
+                    <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
+                    <button onclick="clearTests()" class="button">🗑️ Clear</button>
+                </div>
+                <div id="test-progress" class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
+                    <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
+                        role="progressbar" aria-label="Test progress"></progress>
+                </div>
+                <div id="test-stats" class="test-grid hidden">
+                    <article class="stat-card">
+                        <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
+                        <div class="stat-label">Passed</div>
+                    </article>
+                    <article class="stat-card">
+                        <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
+                        <div class="stat-label">Failed</div>
+                    </article>
+                    <article class="stat-card">
+                        <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
+                        <div class="stat-label">Total</div>
+                    </article>
+                    <article class="stat-card">
+                        <div id="duration" class="stat-number">0ms</div>
+                        <div class="stat-label">Duration</div>
+                    </article>
+                </div>
+                <div id="test-list" class="max-h-80 overflow-y-auto">
+                    <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
+                        load...</p>
+                </div>
+            </div>
+        </details>
+
+        <div id="example-selector" class="p-2 mb-4 flex gap-2 justify-center flex-wrap">
+            <button class="button" onclick="loadExample('minimal')">Minimal</button>
+            <button class="button" onclick="loadExample('stepByStep')">Step-by-Step</button>
+            <button class="button" onclick="loadExample('journal')">Journal</button>
+            <button class="button" onclick="loadExample('recipe')">Recipe</button>
+            <button class="button" onclick="loadExample('project')">Project</button>
+            <button class="button" onclick="loadExample('education')">Education</button>
+            <button class="button" onclick="loadExample('research')">Research</button>
+            <button class="button" onclick="openCrawlDialog()">🕷️ Crawl</button>
+            <button class="button" style="background-color: #E006;" onclick="clearPlayground()">
+                🗑️ Clear
+            </button>
+        </div>
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
             <div style="flex: 1 0 220px; max-width:100%;">
 
-                <div id="example-selector" class="p-2 mb-4 flex gap-2 justify-center flex-wrap">
-                    <button class="button" onclick="loadExample('minimal')">Minimal</button>
-                    <button class="button" onclick="loadExample('journal')">Journal</button>
-                    <button class="button" onclick="loadExample('recipe')">Recipe</button>
-                    <button class="button" onclick="loadExample('project')">Project</button>
-                    <button class="button" onclick="loadExample('education')">Education</button>
-                    <button class="button" onclick="loadExample('research')">Research</button>
-                    <button class="button" onclick="openCrawlDialog()">🕷️ Crawl</button>
-                    <button class="button" style="background-color: #E006;" onclick="clearPlayground()">
-                        🗑️ Clear
-                    </button>
-                </div>
 
-                <div class="editor-container" style="position: relative;">
-                    <mdld-editor id="editor" height="80svh"
-                        style="min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
-                </div>
+                <mdld-editor id="editor" height="100%"
+                    style="min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
+
             </div>
 
             <!-- Preview Section with Graph and Quads -->
@@ -1456,81 +1532,6 @@
 
             </div>
         </section>
-
-
-
-
-        <section class="section">
-            <section id="format">
-                <h3 class="section-title">📖 What is MD-LD?</h3>
-                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends Markdown with
-                    semantic annotations using <code class="font-mono text-sm">{...}</code> blocks. Write natural
-                    language
-                    documents while embedding structured RDF data.</p>
-
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <h4 class="feature-title">📝 Natural Syntax</h4>
-                        <p class="feature-desc">Write semantic data in familiar Markdown</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">🔗 RDF Output</h4>
-                        <p class="feature-desc">Parse to standard RDF triples</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">⚡ Zero Dependencies</h4>
-                        <p class="feature-desc">Lightweight parser</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">🔄 Bidirectional</h4>
-                        <p class="feature-desc">Parse & serialize round-trip</p>
-                    </article>
-                </div>
-            </section>
-
-
-
-        </section>
-
-        <details class="details mx-auto w-full" id="tests">
-            <summary class="p-4 text-xl font-bold cursor-pointer">
-                <span>Test Suite</span>
-                <span style="flex:1"></span>
-                <span id="test-status" class="stats"></span>
-            </summary>
-            <div class="p-2">
-                <div class="flex gap-2 m-2 items-center">
-                    <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
-                    <button onclick="clearTests()" class="button">🗑️ Clear</button>
-                </div>
-                <div id="test-progress" class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
-                    <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
-                        role="progressbar" aria-label="Test progress"></progress>
-                </div>
-                <div id="test-stats" class="test-grid hidden">
-                    <article class="stat-card">
-                        <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
-                        <div class="stat-label">Passed</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
-                        <div class="stat-label">Failed</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
-                        <div class="stat-label">Total</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="duration" class="stat-number">0ms</div>
-                        <div class="stat-label">Duration</div>
-                    </article>
-                </div>
-                <div id="test-list" class="max-h-80 overflow-y-auto">
-                    <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
-                        load...</p>
-                </div>
-            </div>
-        </details>
     </main>
 
 

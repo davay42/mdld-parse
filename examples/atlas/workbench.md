@@ -442,8 +442,8 @@ Every [Shrine] {+w:Shrine ?sh:targetClass} needs its **linkedTo** {+#qpi ?sh:pro
 ## The Charter {=w:charter .w:Charter label}
 [6] {w:spacing ^^xsd:integer}
 [3] {w:quorum ^^xsd:integer}
-[4] {w:maxSettlements ^^xsd:integer}
-[24] {w:horizonDays ^^xsd:integer}
+[6] {w:maxSettlements ^^xsd:integer}
+[36] {w:horizonDays ^^xsd:integer}
 [30] {w:maxLossPercent ^^xsd:integer}
 
 ~~~~~~md {=w:charter w:payload}

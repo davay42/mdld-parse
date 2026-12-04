@@ -6,6 +6,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
 ### 🎯 Getting Started
 
+**[step-by-step.md](./step-by-step.md)** The main tutorial — first principles to a self-evaluating document: prefixes, carriers, ontology, SHACL contract, and `evaluate()` returning a violation and records
 **[minimal.md](./minimal.md)** Minimal document with subject and author
 **[journal.md](./journal.md)** Personal journal with activities, reflections, and related events
 
