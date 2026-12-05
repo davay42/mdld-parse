@@ -32,10 +32,10 @@
 		"dist/mdld-parse.js"
 	],
 	"scripts": {
-		"test": "node tests/index.js",
+		"test": "node tests/index.js && node tests/shacl-selftest.mjs && node ontologies/selftest.mjs && node docs/loops/verify.mjs && node examples/lang/test.mjs",
 		"test-shapes": "node tests/shacl-selftest.mjs && node ontologies/selftest.mjs && node docs/loops/verify.mjs",
 		"dev": "vite dev",
-		"build": "vite build && vite build --config vite.config.lib.js && cp -r docs/ dist/docs/ && cp -r examples/ dist/examples/ && cp -r grammar/ dist/grammar/  && cp -r ontologies/ dist/ontologies/ && cp -r spec/ dist/spec/ && cp -r README.md dist/README.md && cp -r docs.html dist/docs.html && cp -r src/ dist/src/"
+		"build": "pnpm run test && vite build && vite build --config vite.config.lib.js && cp -r docs/ dist/docs/ && cp -r examples/ dist/examples/ && cp -r grammar/ dist/grammar/  && cp -r ontologies/ dist/ontologies/ && cp -r spec/ dist/spec/ && cp -r README.md dist/README.md && cp -r docs.html dist/docs.html && cp -r src/ dist/src/"
 	},
 	"author": "davay42",
 	"repository": {

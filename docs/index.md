@@ -72,7 +72,7 @@ Deep dive into parser internals: token structures, state machines, and processin
 Link-following as a client concern — BFS bounds, ETag revalidation, soft-fail cache, AbortSignal. Lives in `web/crawl.js`, documented for reuse.
 
 ### [Performance Benchmarks](./Performance.md)
-Measured wall-clock report: parse ~105K q/s, `evaluate()` ~500K q/s end-to-end (violations + records in one pass, tri-indexed + memoized store), 200 ms real-time envelope ≈ 100K quads.
+Measured wall-clock report: parse ~100K q/s linear, `evaluate()` ~0.25M q/s on constraint-dense shapes and ~2.4M q/s data-heavy (violations + records in one pass over interned terms and per-subject property maps), 200 ms interactive envelope ≈ 50–480K quads depending on shape density.
 
 ### [Closure: How Loops Turn Claims Into Facts](./loops/index.md)
 Every claim in the system is the output of an executed invariant — closure loops across the substrate, fidelity, admission, lineage, and practice strata from programmatic quads through canonical fixed-point, semantic HTML, and compressed narrative to the `<quad-graph>` gestalt feedback loop and the SDKC curation cycle, plus where closure honestly stops.
@@ -86,6 +86,9 @@ The breathing cycles of knowledge from text to quads and back to composable text
 
 ### [The Alignment](./kernel-alignment.md)
 A field guide to personal semantic infrastructure — why standards are discoveries, not inventions.
+
+### [The Evaluation](./evaluation.md)
+Portable text as an epistemological engine — `evaluate()` as the act of knowing, W3C ontologies as the treaty layer, structural isolation as a feature, and interoperability at will for personal ontological networks.
 
 ### [Document-Driven Forms](./contenteditabe.md)
 The `contenteditable` pattern — the document is the form; `render()`/`deconstruct()` make prose editable without losing semantics.

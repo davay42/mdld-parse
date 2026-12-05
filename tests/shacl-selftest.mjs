@@ -27,8 +27,10 @@ import { parse, DataFactory } from '../src/index.js'
 import { validate, evaluate, isSupportedTerm, extract, extractGraph } from '../src/evaluate.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const catalogPath = process.argv[2] || join(here, '..', 'ontologies', 'shacl.catalog.md')
-const ontologyPath = process.argv[3] || join(here, '..', 'ontologies', 'shacl.md')
+const args = process.argv.slice(2).filter(a => !a.startsWith('-'))
+const VERBOSE = process.argv.includes('--verbose') || process.argv.includes('-v')
+const catalogPath = args[0] || join(here, '..', 'ontologies', 'shacl.catalog.md')
+const ontologyPath = args[1] || join(here, '..', 'ontologies', 'shacl.md')
 
 const CAT = 'https://mdld.js.org/shacl/'
 const SH = 'http://www.w3.org/ns/shacl#'
@@ -214,7 +216,7 @@ function canonJSON(v) {
       fail(`extractedPOJO ${iri.split('/').pop()}: ${e.message}`)
     }
   }
-  console.log(`  ok   extractedPOJO    ${checked} demo(s) verified against cat:extractedPOJO`)
+  if (VERBOSE) console.log(`  ok   extractedPOJO    ${checked} demo(s) verified against cat:extractedPOJO`)
 }
 
 // ── 5. SELF: the catalog validates itself with its own shapes ─────────────────
@@ -307,7 +309,7 @@ try {
       !('nickname' in alice) &&
       bob.name === 'Bob' && bob.age === 41 && !('address' in bob)
     if (ok) {
-      console.log('  ok   projection        POJO: typed casts, sh:name keys, nested sh:node, RDF list')
+      if (VERBOSE) console.log('  ok   projection        POJO: typed casts, sh:name keys, nested sh:node, RDF list')
     } else {
       fail(`projection: unexpected POJO ${JSON.stringify(pojos)}`)
     }
@@ -323,7 +325,7 @@ try {
     const dropsSecrets = !has('Alice', 'nickname') && !has('Addr1', 'secret')
     const keepsNested = has('Addr1', 'city') && sub.some(q => q.subject.value === T('Addr1') && q.predicate.value === RDF + 'type')
     if (keepsList && dropsSecrets && keepsNested) {
-      console.log(`  ok   projection        subgraph: ${sub.length} quads, predicates filtered, list+nested kept`)
+      if (VERBOSE) console.log(`  ok   projection        subgraph: ${sub.length} quads, predicates filtered, list+nested kept`)
     } else {
       fail(`projection: subgraph keepsList=${keepsList} dropsSecrets=${dropsSecrets} keepsNested=${keepsNested} (${sub.length} quads)`)
     }
@@ -338,7 +340,8 @@ const cov = {}
 for (const s of termStatus.values()) cov[s] = (cov[s] || 0) + 1
 
 const w = Math.max(...rows.map(r => r.name.length), 4)
-for (const r of rows) {
+const visible = VERBOSE ? rows : rows.filter(r => r.status !== 'ok')
+for (const r of visible) {
   const tag = r.status === 'ok' ? '  ok  ' : r.status === 'SKIP' ? ' skip ' : ' FAIL '
   console.log(`${tag} ${r.name.padEnd(w)}  ${r.detail}`)
 }

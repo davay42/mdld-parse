@@ -30,7 +30,13 @@ const typed = (type) => [...new Set(quads.filter(q => q.predicate.value === RDF_
 const canon = (qs, ctx) => generate({ quads: qs, context: ctx }).text
 
 let failures = 0
-const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failures++ }
+const VERBOSE = process.argv.includes('--verbose') || process.argv.includes('-v')
+let oks = 0
+const check = (ok, msg) => {
+  if (ok) { if (VERBOSE) console.log(`ok   ${msg}`); else oks++ }
+  else { failures++; console.log(`FAIL ${msg}`) }
+}
+const flushOk = () => { if (!VERBOSE && oks) console.log(`ok   ${oks} check(s) passed`); oks = 0 }
 
 // ── Part 1 — the catalog proves itself ──────────────────────────────────
 
@@ -55,7 +61,8 @@ for (const l of loops) {
     console.log(`FAIL loop ${l}: families=${fams} fieldsComplete=${fields}`)
   }
 }
-console.log(`ok   per-loop fields: family×1 + invariant/mechanism/verifiedBy/role on all ${loops.length}`)
+if (VERBOSE) console.log(`ok   per-loop fields: family×1 + invariant/mechanism/verifiedBy/role on all ${loops.length}`)
+else oks++
 
 const ROLES = new Set(['boundary', 'conservation', 'membrane', 'self-audit', 'anchor', 'memory', 'sensor', 'interface', 'governor'])
 const roleOf = (l) => lit(l, `${LOOPS}role`)
@@ -83,6 +90,7 @@ for (const e of extra) console.log(`      extra in catalog: ${e}`)
 const loopRecords = records[`${LOOPS}LoopShape`] ?? {}
 check(Object.keys(loopRecords).length === loops.length,
   `records: ${Object.keys(loopRecords).length} loop POJOs under LoopShape`)
+flushOk()
 
 // ── Part 2 — every loop runs in miniature ────────────────────────────────
 
@@ -318,6 +326,7 @@ for (const [name, run] of Object.entries(runners)) {
     check(false, `${name} — threw: ${e.message}`)
   }
 }
+flushOk()
 
 console.log(failures === 0 ? '\ncatalog verified — prose, graph, and live loops all agree' : `\n${failures} failure(s)`)
 process.exit(failures === 0 ? 0 : 1)
