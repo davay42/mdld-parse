@@ -61,6 +61,108 @@
     </script>
 
 
+    <style>
+        #preview {
+            display: none;
+            flex: 1;
+            min-height: 400px;
+            max-width: 65ch;
+            overflow-y: auto;
+            padding: 16px 20px;
+            border: 1px solid var(--border-primary, #d1d5db);
+            border-radius: 6px;
+            background: var(--bg-primary, #fff);
+            color: var(--text-primary, #1f2937);
+            font: 15px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif;
+        }
+
+        #preview .mdld-heading {
+            margin: 1.1em 0 .45em;
+            font-size: 1.35em;
+            line-height: 1.3;
+        }
+
+        #preview .mdld-heading:first-child {
+            margin-top: 0;
+        }
+
+        #preview .mdld-paragraph {
+            margin: .6em 0;
+        }
+
+        #preview .mdld-bold {
+            font-weight: 700;
+        }
+
+        #preview .mdld-italic {
+            font-style: italic;
+        }
+
+        #preview .mdld-link {
+            color: #2563eb;
+        }
+
+        .dark #preview .mdld-link {
+            color: #93c5fd;
+        }
+
+        #preview .mdld-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: .88em;
+            background: rgba(128, 128, 128, .16);
+            padding: .1em .35em;
+            border-radius: 4px;
+        }
+
+        #preview .mdld-codeblock {
+            display: block;
+            padding: 12px 14px;
+            overflow-x: auto;
+            background: rgba(128, 128, 128, .13);
+            border-radius: 6px;
+            font-size: .85em;
+            line-height: 1.5;
+        }
+
+        #preview .mdld-list {
+            margin: .6em 0;
+            padding-left: 1.5em;
+        }
+
+        #preview .mdld-item {
+            margin: .25em 0;
+        }
+
+        #preview .mdld-quote {
+            margin: .8em 0;
+            padding: .2em 1em;
+            border-left: 3px solid var(--border-primary, #d1d5db);
+            color: var(--text-secondary, #6b7280);
+        }
+
+        #preview .mdld-hr {
+            border: none;
+            border-top: 1px solid var(--border-primary, #d1d5db);
+            margin: 1.5em 0;
+        }
+
+        #preview .mdld-prefix,
+        #preview .mdld-standalone {
+            color: var(--text-secondary, #6b7280);
+            font-size: .85em;
+        }
+
+        #preview .mdld-image {
+            max-width: 100%;
+        }
+
+        #preview-toggle.active {
+            outline: 2px solid #f97316;
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+    </style>
+
 
   <script type="module" crossorigin>var e=(e,t)=>()=>(t||(e((t={exports:{}}).exports,t,t.exports),e=null),t.exports);(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var t={"@vocab":`http://www.w3.org/2000/01/rdf-schema#`,rdf:`http://www.w3.org/1999/02/22-rdf-syntax-ns#`,rdfs:`http://www.w3.org/2000/01/rdf-schema#`,xsd:`http://www.w3.org/2001/XMLSchema#`,sh:`http://www.w3.org/ns/shacl#`,prov:`http://www.w3.org/ns/prov#`},n=`http://www.w3.org/1999/02/22-rdf-syntax-ns#type`,r=`http://www.w3.org/1999/02/22-rdf-syntax-ns#langString`,i=`http://www.w3.org/2001/XMLSchema#string`,a=`http://www.w3.org/2001/XMLSchema#boolean`,o=`http://www.w3.org/2001/XMLSchema#integer`,s=`http://www.w3.org/2001/XMLSchema#double`,c=/^(https?|ftp|mailto|tag|nih|urn|uuid|did|web|ipfs|ipns|data|file|urn:uuid):/,l=class{constructor(e){this.id=e}equals(e){return!!e&&this.termType===e.termType&&this.value===e.value}},u=class extends l{constructor(e){super(e),this.termType=`NamedNode`,this.value=e}},d=class extends l{constructor(e){super(e),this.termType=`Literal`,this.value=``,this.language=``,this.datatype=null;let t=e.match(/^"([^"\\]*(?:\\.[^"\\]*)*)"(\^\^([^"]+))?(@([a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*)(--(.+))?)?$/);t?(this.value=t[1].replace(/\\"/g,`"`).replace(/\\\\/g,`\\`),t[5]?(this.language=t[5],this.datatype=y.namedNode(r)):this.datatype=t[3]?y.namedNode(t[3]):y.namedNode(i)):(this.value=e.replace(/^"|"$/g,``),this.datatype=y.namedNode(i))}equals(e){return!!e&&this.termType===e.termType&&this.value===e.value&&this.language===e.language&&this.datatype?.value===e.datatype?.value}},f=class extends l{constructor(e){super(e||`b${Math.random().toString(36).slice(2,11)}`),this.termType=`BlankNode`,this.value=this.id}},p=class extends l{constructor(e){super(e),this.termType=`Variable`,this.value=e}},m=new class extends l{constructor(){super(``),this.termType=`DefaultGraph`,this.value=``}equals(e){return!!e&&this.termType===e.termType}},h=class extends l{constructor(e,t,n,r=m){super(`${e.id}|${t.id}|${n.id}|${r.id}`),this.termType=`Quad`,this.subject=e,this.predicate=t,this.object=n,this.graph=r}equals(e){return!!e&&this.termType===e.termType&&this.subject.equals(e.subject)&&this.predicate.equals(e.predicate)&&this.object.equals(e.object)&&this.graph.equals(e.graph)}toJSON(){return{termType:this.termType,subject:this.subject.toJSON?this.subject.toJSON():{termType:this.subject.termType,value:this.subject.value},predicate:this.predicate.toJSON?this.predicate.toJSON():{termType:this.predicate.termType,value:this.predicate.value},object:this.object.toJSON?this.object.toJSON():{termType:this.object.termType,value:this.object.value},graph:this.graph.toJSON?this.graph.toJSON():{termType:this.graph.termType,value:this.graph.value}}}},g={NamedNode:new Map,Literal:new Map,BlankNode:new Map,Variable:new Map},_=(e,t,n)=>{let r=e.get(t);return r===void 0&&(r=n(),e.set(t,r)),r},v=e=>_(g.Literal,e,()=>new d(e)),y={namedNode:e=>_(g.NamedNode,e,()=>new u(e)),blankNode:e=>e===void 0?new f:_(g.BlankNode,e,()=>new f(e)),literal:(e,t)=>{let n=String(e).replace(/\\/g,`\\\\`).replace(/"/g,`\\"`);if(typeof t==`string`)return v(`"${n}"@${t.toLowerCase()}`);if(t!==void 0&&!(`termType`in t)){let e=t.direction?`--${t.direction.toLowerCase()}`:``;return v(`"${n}"@${t.language.toLowerCase()}${e}`)}let r=t?t.value:``;return r===``&&(typeof e==`boolean`?r=a:typeof e==`number`&&(Number.isFinite(e)?r=Number.isInteger(e)?o:s:(r=s,Number.isNaN(e)||(e=e>0?`INF`:`-INF`)))),v(r===``||r===`http://www.w3.org/2001/XMLSchema#string`?`"${n}"`:`"${n}"^^${r}`)},variable:e=>_(g.Variable,e,()=>new p(e)),defaultGraph:()=>m,quad:(e,t,n,r)=>new h(e,t,n,r),triple:(e,t,n,r)=>new h(e,t,n,r),fromTerm:e=>{if(e instanceof l)return e;switch(e.termType){case`NamedNode`:return new u(e.value);case`BlankNode`:return new f(e.value);case`Variable`:return new p(e.value);case`DefaultGraph`:return m;case`Literal`:let t=String(e.value).replace(/\\/g,`\\\\`).replace(/"/g,`\\"`);return e.language?new d(`"${t}"@${e.language}`):e.datatype?new d(`"${t}"^^${e.datatype.value||e.datatype}`):new d(`"${t}"`);case`Quad`:return y.fromQuad(e);default:throw Error(`Unexpected termType: ${e.termType}`)}},fromQuad:e=>{if(e instanceof h)return e;if(e.termType!==`Quad`){if(e.subject&&e.predicate&&e.object)return new h(y.fromTerm(e.subject),y.fromTerm(e.predicate),y.fromTerm(e.object),y.fromTerm(e.graph||y.defaultGraph()));throw Error(`Unexpected termType: ${e.termType}`)}return new h(y.fromTerm(e.subject),y.fromTerm(e.predicate),y.fromTerm(e.object),y.fromTerm(e.graph))}};function b(e,t){if(!e||!t||!t.quadIndex)return null;let n=te(e);return n&&t.quadIndex.get(n)||null}function x(e){let t=5381;for(let n=0;n<e.length;n++)t=(t<<5)+t+e.charCodeAt(n);return Math.abs(t).toString(16).slice(0,12)}var S=new Map,C=new WeakMap;function w(e){let t=C.get(e);return t===void 0&&(t=`${e[`@vocab`]||``}|${Object.keys(e).filter(e=>e!==`@vocab`).sort().map(t=>`${t}:${e[t]}`).join(`,`)}`,C.set(e,t)),t}var T=Symbol(`mdld:iri-nfc`);function E(e,t){if(e==null)return null;let n=t?.[T]!==!1,r=`${e}|${w(t)}|${n}`;if(S.has(r))return S.get(r);let i=(typeof e==`string`?e:typeof e==`object`&&typeof e.value==`string`?e.value:String(e)).trim(),a;if(i.match(c))a=i;else if(i.includes(`:`)){let[e,n]=i.split(`:`,2);e&&!t[e]&&e!==`@vocab`&&console.warn(`Undefined prefix "${e}" in IRI "${i}" - treating as literal`),a=t[e]?t[e]+n:i}else a=(t[`@vocab`]||``)+i;return n&&(a=a.normalize(`NFC`)),S.set(r,a),a}function D(e,t){if(!e||!c.test(e))return e;if(t[`@vocab`]&&e.startsWith(t[`@vocab`]))return e.substring(t[`@vocab`].length);for(let[n,r]of Object.entries(t))if(n!==`@vocab`&&e.startsWith(r)&&Object.entries(t).filter(([t,n])=>t!==`@vocab`&&e.startsWith(n)).every(([e,t])=>r.length>=t.length||e===n&&t.length===r.length))return n+`:`+e.substring(r.length);return e}var ee={"=#":{kind:`fragment`,extract:e=>e.substring(2).replace(`}`,``)},"+#":{kind:`softFragment`,extract:e=>e.substring(2).replace(`}`,``)},"+":{kind:`object`,extract:e=>e.substring(1)},"^^":{kind:`datatype`,extract:e=>e.substring(2)},"@":{kind:`language`,extract:e=>e.substring(1)},".":{kind:`type`,extract:e=>e.substring(1)},"!":{kind:`property`,form:`!`,extract:e=>e.substring(1)},"?":{kind:`property`,form:`?`,extract:e=>e.substring(1)}};function O(e){try{let t=String(e||``).trim().replace(/^\{|\}$/g,``).trim();if(!t)return{subject:null,object:null,types:[],predicates:[],datatype:null,language:null,entries:[]};let n={subject:null,object:null,types:[],predicates:[],datatype:null,language:null,entries:[]},r=/\S+/g,i;for(;(i=r.exec(t))!==null;){let e=i[0],t=1+i.index,r=t+e.length,a=n.entries.length,o=!1;if(e.startsWith(`-`)&&e.length>1&&(o=!0,e=e.slice(1)),e===`=`){o&&console.warn(`-= is not valid, subject declarations have no polarity`),n.subject=`RESET`,n.entries.push({kind:`subjectReset`,relRange:{start:t,end:r},raw:e});continue}if(e.startsWith(`=`)&&!e.startsWith(`=#`)){o&&console.warn(`-= is not valid, subject declarations have no polarity`);let i=e.substring(1);n.subject=i,n.entries.push({kind:`subject`,iri:i,relRange:{start:t,end:r},raw:e});continue}let s=!1;for(let[c,l]of Object.entries(ee))if(e.startsWith(c)){let c={kind:l.kind,relRange:{start:t,end:r},raw:i[0]},u=l.extract(e);l.kind===`fragment`?(n.subject=`=#${u}`,c.fragment=u):l.kind===`softFragment`?(n.object=`#${u}`,c.fragment=u):l.kind===`object`?(o&&=(console.warn(`-+ is not valid, object declarations have no polarity`),!1),n.object=u,c.iri=u):l.kind===`datatype`?(o&&=(console.warn(`-^^ is not valid, datatype modifiers have no polarity`),!1),n.language||(n.datatype=u),c.datatype=u):l.kind===`language`?(o&&=(console.warn(`-@ is not valid, language modifiers have no polarity`),!1),n.language=u,n.datatype=null,c.language=u):l.kind===`type`?(n.types.push({iri:u,entryIndex:a,remove:o}),c.iri=u,c.remove=o):l.kind===`property`&&(n.predicates.push({iri:u,form:l.form,entryIndex:a,remove:o}),c.iri=u,c.form=l.form,c.remove=o),n.entries.push(c),s=!0;break}s||(n.predicates.push({iri:e,form:``,entryIndex:a,remove:o}),n.entries.push({kind:`property`,iri:e,form:``,relRange:{start:t,end:r},raw:i[0],remove:o}))}return n}catch(t){return console.error(`Error parsing semantic block ${e}:`,t),{subject:null,object:null,types:[],predicates:[],datatype:null,language:null,entries:[]}}}function k(e,t,n){let r=n.termType===`Literal`?JSON.stringify({t:`Literal`,v:n.value,lang:n.language||``,dt:n.datatype?.value||``}):JSON.stringify({t:n.termType,v:n.value});return JSON.stringify([e.value,t.value,r])}function te(e){return e?k(e.subject,e.predicate,e.object):null}function ne(e,t,n,r,i){return t?i.literal(e,i.namedNode(E(t,r))):n?i.literal(e,n):i.literal(e)}function A(e,t){for(;t<e.length&&(e[t]===` `||e[t]===`	`);)t++;return t}var re=e=>e.trim()===``;function ie(e){let t=e.indexOf(`{`);for(;t!==-1;){let n=e.indexOf(`}`,t+1);if(n===-1)return null;if(n>t+1)return e.slice(t+1,n);t=e.indexOf(`{`,t+1)}return null}function ae(e){let t=e.indexOf(`:`);if(t<=0)return!1;let n=e.charCodeAt(0);if(!(n>=65&&n<=90||n>=97&&n<=122))return!1;for(let n=1;n<t;n++){let t=e.charCodeAt(n);if(!(t>=48&&t<=57||t>=65&&t<=90||t>=97&&t<=122||t===43||t===45||t===46))return!1}return!0}function j(e){let t=e.length;for(;t>0&&re(e[t-1]);)t--;if(t===0||e[t-1]!==`}`)return{text:e,attrs:null};let n=t-1,r=e.lastIndexOf(`}`,n-1),i=-1;for(let t=r+1;t<n;t++)if(e[t]===`{`){i=t;break}return i===-1||i+1===n?{text:e,attrs:null}:{text:e.slice(0,i).trim(),attrs:e.slice(i+1,n)}}function M(e){if(e.length<3)return null;let t=e[0];if(t!=="`"&&t!==`~`)return null;let n=1;for(;n<e.length&&e[n]===t;)n++;if(n<3)return null;let r=e.slice(n).trimStart(),i=0;for(;i<r.length&&r[i]!==`{`&&!re(r[i]);)i++;let a=r.slice(0,i),o=ie(r);return{fenceChar:t,fenceLength:n,lang:a,attrs:o,infoString:r}}function oe(e){if(e[0]!==`[`)return null;let t=e.indexOf(`]`,1);if(t===-1)return null;let n=e.slice(1,t).trim();if(!n)return null;let r=A(e,t+1);if(r>=e.length||e[r]!==`<`)return null;let i=e.indexOf(`>`,r+1);if(i===-1)return null;let a=e.slice(r+1,i).trim();return a?{prefix:n,iri:a}:null}function se(e){if(e[0]!==`#`)return null;let t=1;for(;t<e.length&&t<6&&e[t]===`#`;)t++;if(t>=e.length||e[t]!==` `&&e[t]!==`	`)return null;let n=A(e,t),r=j(e.slice(n)),i=r.text,a=r.attrs;return i=i.replace(/[ \t]+#+[ \t]*$/,``),/^#+$/.test(i)&&(i=``),{depth:t,content:i,attrs:a}}function ce(e){let t=A(e,0),n=t;if(t>=e.length)return null;let r=e[t],i,a=t+1;if(r===`-`||r===`*`||r===`+`)i=r;else if(r>=`0`&&r<=`9`){let n=t+1;for(;n<e.length&&e[n]>=`0`&&e[n]<=`9`;)n++;if(n>=e.length||e[n]!==`.`&&e[n]!==`)`)return null;i=e.slice(t,n+1),a=n+1}else return null;if(a>=e.length||e[a]!==` `&&e[a]!==`	`)return null;a=A(e,a);let o=j(e.slice(a)),s=o.text,c=o.attrs;return{indent:n,marker:i,content:s,attrs:c}}function le(e){if(e[0]!==`>`||e.length>1&&e[1]!==` `&&e[1]!==`	`)return null;let t=A(e,1),n=j(e.slice(t));return{content:n.text,attrs:n.attrs}}function ue(e){let t=A(e,0);if(t>=e.length||e[t]!==`{`||(t++,t>=e.length||e[t]!==`=`))return null;t++;let n=t,r=1;for(;t<e.length&&r>0;)e[t]===`{`&&r++,e[t]===`}`&&r--,r>0&&t++;if(r>0)return null;let i=e.slice(n,t).trim();return t=A(e,t+1),t<e.length?null:{content:i}}var de=new Set(`address.article.aside.base.basefont.blockquote.body.caption.center.col.colgroup.dd.details.dialog.dir.div.dl.dt.fieldset.figcaption.figure.footer.form.frame.frameset.h1.h2.h3.h4.h5.h6.head.header.hr.html.iframe.legend.li.link.main.menu.menuitem.nav.noframes.ol.optgroup.option.p.param.search.section.summary.table.tbody.td.tfoot.th.thead.title.tr.track.ul`.split(`.`)),fe=new Set([`script`,`pre`,`style`,`textarea`]);function pe(e){return e[0]===`	`?{indent:`	`}:e[0]===` `&&e[1]===` `&&e[2]===` `&&e[3]===` `?{indent:`    `}:null}function me(e,t=!1){let n=e.trim();if(n[0]!==`<`)return null;let r=n.match(/^<(\/?)([A-Za-z][A-Za-z0-9-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/);if(!r)return null;let i=r[2].toLowerCase(),a=r[1]===`/`,o=!0,s=null;if(!a&&fe.has(i))s=`</${i}`;else if(!de.has(i)){if(a||r[0]!==n)return null;o=!1}return t&&!o?null:{tag:i,closeTag:s,interrupt:o}}function he(e,t,n=`[`,r=`]`){let i=1,a=t+1;for(;a<e.length&&i>0;)e[a]===n&&i++,e[a]===r&&i--,i>0&&a++;return i===0?a:null}function ge(e,t){let n=A(e,t);if(n>=e.length||e[n]!==`{`)return null;let r=e.indexOf(`}`,n+1);return r===-1?null:{attrs:e.slice(n+1,r),endPos:r+1}}function _e(e,t){if(e[t]!==`<`)return null;let n=e.indexOf(`>`,t+1);if(n===-1)return null;let r=e.slice(t+1,n).trim();return ae(r)?{url:r,endPos:n+1,contentStart:t+1,contentEnd:n}:null}var ve=/\p{P}/u,ye=/\s/;function be(e){return e===void 0||ye.test(e)}function xe(e){return e!==void 0&&ve.test(e)}function Se(e,t,n,r){let i=t>0?e[t-1]:void 0,a=t+n<e.length?e[t+n]:void 0,o=!be(a)&&(!xe(a)||be(i)||xe(i)),s=!be(i)&&(!xe(i)||be(a)||xe(a));return r===`_`?{canOpen:o&&(!s||xe(i)),canClose:s&&(!o||xe(a))}:{canOpen:o,canClose:s}}function Ce(e,t){let n=e[t];if(n!==`*`&&n!==`_`)return null;let r=1;for(;t+r<e.length&&e[t+r]===n;)r++;if(r>2||!Se(e,t,r,n).canOpen)return null;let i=r===1?`emphasis`:`strong`,a=t+r,o=a,s=0;for(;o<e.length;)if(e[o]===n){let t=1;for(;o+t<e.length&&e[o+t]===n;)t++;let c=Se(e,o,t,n);if(s===0&&c.canClose&&t>=r){let t=e.slice(a,o);if(t.length===0)return null;let n=o+r,s=ge(e,n),c=s?s.endPos:n;return{type:i,content:t,attrs:s?.attrs||null,endPos:c,contentStart:a,contentEnd:o}}c.canClose?s=Math.max(0,s-1):c.canOpen&&s++,o+=t}else o++;return null}function we(e,t){if(e[t]!=="`")return null;let n=1;for(;t+n<e.length&&e[t+n]==="`";)n++;if(n>2)return null;let r="`".repeat(n),i=t+n,a=i;for(;a<e.length;){if(e.slice(a,a+n)===r){let t=e.slice(i,a),r=a+n,o=ge(e,r),s=o?o.endPos:r;return{type:`code`,content:t,attrs:o?.attrs||null,endPos:s,contentStart:i,contentEnd:a}}a++}return null}function N(e){if(e.length<2)return null;let t=e[0],n=e[e.length-1];return t===`"`&&n===`"`||t===`'`&&n===`'`||t===`(`&&n===`)`?e.slice(1,-1):null}function Te(e){let t=e.trim();if(t===``)return null;let n,r;if(t[0]===`<`){let e=t.indexOf(`>`);if(e===-1)return null;n=t.slice(1,e),r=t.slice(e+1).trim()}else{let e=0;for(;e<t.length&&t[e]!==` `&&t[e]!==`	`&&t[e]!==`
 `;)e++;n=t.slice(0,e),r=t.slice(e).trim();let i=0;for(let e=0;e<n.length;e++)if(n[e]===`(`?i++:n[e]===`)`&&i--,i<0)return null;if(i!==0)return null}if(n===``)return null;if(r!==``){let e=N(r);return e===null?null:{dest:n,title:e}}return{dest:n,title:null}}function P(e,t){if(e[t]!==`[`)return null;let n=he(e,t,`[`,`]`);if(!n)return null;let r=e.slice(t+1,n),i=n+1,a=null,o=null;if(i<e.length&&e[i]===`(`){let t=e.indexOf(`)`,i+1);for(;t!==-1;){let n=Te(e.slice(i+1,t));if(n){a=n.dest,o=n.title,i=t+1;break}t=e.indexOf(`)`,t+1)}if(a===null)return null}else if(i<e.length&&e[i]===`<`){let t=e.indexOf(`>`,i+1);if(t!==-1){let n=e.slice(i+1,t).trim();ae(n)&&(a=n,i=t+1)}}let s=ge(e,i),c=s?s.endPos:i;return{type:a?`link`:`span`,text:r,url:a,title:o,attrs:s?.attrs||null,endPos:c,contentStart:t+1,contentEnd:n}}function Ee(e,t){let n=0,r=t-1;for(;r>=0&&e[r]===`\\`;)n++,r--;return n%2==1}function De(e,t=0){let n=[],r=e.length,i=0;for(;i<r;){let r=e[i],a=null;if(Ee(e,i)){i++;continue}switch(r){case`!`:if(e[i+1]===`[`){let t=P(e,i+1);t&&t.url&&(a=t,a.type=`image`)}break;case`<`:if(a=_e(e,i),a){let t=ge(e,a.endPos);t&&(a.attrs=t.attrs,a.endPos=t.endPos),a.type=`link`,a.text=a.url}break;case`[`:a=P(e,i);break;case`*`:case`_`:a=Ce(e,i);break;case"`":a=we(e,i)}if(!a){i++;continue}let o=a.url,s=a.type,c=a.attrs;if(o?.startsWith(`=`)||s===`link`&&!c&&!o){i=a.endPos;continue}let l=t+i,u=t+a.endPos,d=t+a.contentEnd,f=[t+a.contentStart,t+a.contentEnd],p={type:s,text:a.content===void 0?a.text===void 0?o:a.text:a.content,range:[l,u],valueRange:f,attrs:c,url:o,title:a.title||null,pos:a.endPos};c&&(p.attrsRange=[d,u]),n.push(p),i=a.endPos}return n}function Oe(e,t){if(e[0]!==t)return null;let n=1;for(;e[n]===t;)n++;return n>=3?e.slice(0,n):null}function ke(e,t,n,r,i){let a=r+(r<e.length&&e[r]===` `?1:e.slice(r).match(/^\s+/)?.[0]?.length||0);return{valueRange:[n+a,n+a+i],attrsRange:Ae(e,t,n)}}function Ae(e,t,n){if(!t)return null;let r=e.lastIndexOf(t);return r>=0?[n+r,n+r+t.length]:null}function je(e,t,n,r=null,i=null,a=null,o={}){let s={type:e,range:t,text:n,attrs:r,attrsRange:i,valueRange:a,...o};return Object.defineProperty(s,"_carriers",{enumerable:!1,writable:!0,value:null}),s}function Me(e,t,n,r,i){let a=i.attrs||null,o=i.content.trim(),s=ke(t,a,n,i.indent+i.marker.length,o.length);return je(e,[n,r-1],o,a,s.attrsRange,s.valueRange,{indent:i.indent})}var Ne={},Pe=Object.freeze({predicates:[],types:[],subject:null});function Fe(e){if(!e)return Pe;let t=Ne[e];return t||(t=Object.freeze(O(e)),Ne[e]=t),t}function Ie(e){if(!e.text)return``;let t=e.text;e.attrsRange&&(t=t.substring(0,e.attrsRange[0]-(e.range?.[0]||0))+t.substring(e.attrsRange[1]-(e.range?.[0]||0)));let n=(e._carriers||[]).filter(e=>e.attrsRange).map(t=>t.attrsRange.map(t=>t-(e.range?.[0]||0))).filter(([e,n])=>e>=0&&n<=t.length).sort((e,t)=>t[0]-e[0]);for(let[e,r]of n)t=t.substring(0,e)+t.substring(r);switch(e.type){case`heading`:return t.replace(/^#+\s*/,``).trim();case`list`:return t.replace(/^[-*+]\s*/,``).trim();case`blockquote`:return t.replace(/^>\s*/,``).trim();default:return t.trim()}}function Le(e,t,n,r=null){return{blockId:e.id,range:e.range,valueRange:e.valueRange||null,carrierType:e.carrierType,subject:t.value,predicate:n.value,context:e.context,polarity:r?.remove?`-`:`+`,value:e.text||``}}function Re(e,t,n,r){if(!t)return null;let i=t.value,a=i.indexOf(`#`),o=(a>-1?i.slice(0,a):i)+`#`+e;return n.namedNode(r?.[T]===!1?o:o.normalize(`NFC`))}function ze(e,t){return e.subject?e.subject===`RESET`?(t.currentSubject=null,null):e.subject.startsWith(`=#`)?Re(e.subject.substring(2),t.currentSubject,t.df,t.ctx):t.df.namedNode(E(e.subject,t.ctx)):null}function Be(e,t){return e.object?e.object.startsWith(`#`)?Re(e.object.substring(1),t.currentSubject,t.df,t.ctx):t.df.namedNode(E(e.object,t.ctx)):null}function Ve(e){return e?e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#x27;`):``}function He(e){return e?.termType===`Literal`}function Ue(e){return e?.termType===`NamedNode`}function We(e){return e?.value===n}function Ge(e,t){if(!e)return null;let n=D(e,t);return n.includes(`:`)?n.split(`:`)[0]:null}function Ke(e,t){let n=new Set;for(let r of e.values())for(let e of r){let r=Ge(e.subject.value,t);r&&n.add(r);let i=Ge(e.predicate.value,t);if(i&&n.add(i),Ue(e.object)){let r=Ge(e.object.value,t);r&&n.add(r)}if(e.object.datatype&&e.object.datatype.value){let r=Ge(e.object.datatype.value,t);r&&n.add(r)}}return n}function qe(e,t,n,r,i=[]){let a=r(e,t);t.currentBlock=a,t.blockStack.push(a.id),i.forEach(n=>n(e,t)),n(e,t,e.type),t.blockStack.pop(),t.currentBlock=t.blockStack.length>0?t.origin.blocks.get(t.blockStack[t.blockStack.length-1]):null}function Je(e){return e.sort((e,t)=>e.predicate.value<t.predicate.value?-1:+(e.predicate.value>t.predicate.value))}var Ye=(e,t)=>`[${e}] <${t}>\n`;function Xe(e,t){let n=e.trim(),r=0;for(;n[r]===t;)r++;return r}function Ze(e){let t=null;for(let n of[`~`,"`"]){let r=0;for(let t of e.split(`
@@ -1860,14 +1962,7 @@ Confidence: [0.72] {research:confidence ^^xsd:decimal} — below the reporting t
 
 To ensure the graph stays consistent, we defined a shape targeting every [Paper] {+research:Paper ?sh:targetClass} in the graph. Any paper must carry exactly [one title] {+#title ?sh:property sh:name}, at least [one author] {+#author ?sh:property sh:name}, and at least [one citation] {+#citation ?sh:property sh:name} — otherwise it isn't a complete scientific record.
 
-### Paper must have exactly one title. {=#title .sh:PropertyShape sh:message}
-The [rdfs:label] {+rdfs:label ?sh:path} property holds the title — exactly [1] {sh:minCount sh:maxCount ^^xsd:integer}.
-
-## Paper must have at least one author. {=#author .sh:PropertyShape sh:message}
-Every paper needs at least [1] {sh:minCount ^^xsd:integer} value on [author] {+research:author ?sh:path}.
-
-## Paper must have at least one citation. {=#citation .sh:PropertyShape sh:message}
-Same idea for citations: [citation] {+research:citation ?sh:path} must appear at least [1] {sh:minCount ^^xsd:integer} time.
+**Paper title** {=#title .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [label] {+label ?sh:path} assigned. If violated it reports an *info* {+sh:Info ?sh:severity} level message: \`Paper doesn't have a title\` {sh:message}. **Paper author** {=#author .sh:PropertyShape label} [ rule expects every paper to have at least [1] {sh:minCount ^^xsd:integer} [author] {+research:author ?sh:path}. If violated reports an *info* {+sh:Info ?sh:severity} level message:  \`Paper doesn't have an author\` {sh:message}. **Paper citations** {=#citation .sh:PropertyShape sh:message} rule expects at least [1] {sh:minCount ^^xsd:integer} [citation] {+research:citation ?sh:path}. If none present - \`Paper doesn't have at least 1 citation\` {sh:message}
 
 ### Test Data
 
@@ -1897,27 +1992,27 @@ These shapes state what a *complete* research graph looks like. Every violation 
 
 Every [dataset] {+research:Dataset ?sh:targetClass} declares its [train count] {+#dsTrain ?sh:property sh:name}, [validation count] {+#dsVal ?sh:property sh:name}, and [test count] {+#dsTest ?sh:property sh:name} — a dataset without a split isn't reproducible.
 
-\`Dataset train count is required — {$focusNode} missing {$path}\` {=#dsTrain .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [train] {+data:trainCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
+\`Dataset train count is required — missing {$path}\` {=#dsTrain .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [train] {+data:trainCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
-\`Dataset validation count is required — {$focusNode} missing {$path}\` {=#dsVal .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [validation] {+data:valCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
+\`Dataset validation count is required — missing {$path}\` {=#dsVal .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [validation] {+data:valCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
-\`Dataset test count is required — {$focusNode} missing {$path}\` {=#dsTest .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [test] {+data:testCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
+\`Dataset test count is required — missing {$path}\` {=#dsTest .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [test] {+data:testCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
 # Activities {=research:Activities .sh:NodeShape label}
 
 Every [activity] {+prov:Activity ?sh:targetClass} has a **start** {+#actStart ?sh:property sh:name}, an **end** {+#actEnd ?sh:property sh:name}, and an **agent** {+#actAgent ?sh:property sh:name} — work without time bounds or ownership isn't trackable.
 
-\`Activity start is required — {$focusNode} missing {$path}\` {=#actStart .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [start] {+prov:startedAtTime ?sh:path}.
+\`Activity start is required — missing {$path}\` {=#actStart .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [start] {+prov:startedAtTime ?sh:path}.
 
-\`Activity end is required — {$focusNode} missing {$path}\` {=#actEnd .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [end] {+prov:endedAtTime ?sh:path}.
+\`Activity end is required — missing {$path}\` {=#actEnd .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [end] {+prov:endedAtTime ?sh:path}.
 
-\`Activity agent is required — {$focusNode} missing {$path}\` {=#actAgent .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [agent] {+prov:wasAssociatedWith ?sh:path}.
+\`Activity agent is required — missing {$path}\` {=#actAgent .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [agent] {+prov:wasAssociatedWith ?sh:path}.
 
 # Person Shape {=research:PersonShape .sh:NodeShape label}
 
 Every [person] {+prov:Person ?sh:targetClass} has a **label** {+#personLabel ?sh:property sh:name} and an **email** {+#personEmail ?sh:property sh:name} — an uncontactable author isn't an author.
 
-\`Person label is required — {$focusNode} missing {$path}\` {=#personLabel .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [label] {+rdfs:label ?sh:path}.
+\`Person label is required — missing {$path}\` {=#personLabel .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [label] {+rdfs:label ?sh:path}.
 
 \`Person email is required — {$focusNode} missing {$path}\` {=#personEmail .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [email] {+research:email ?sh:path}.
 
@@ -1925,47 +2020,47 @@ Every [person] {+prov:Person ?sh:targetClass} has a **label** {+#personLabel ?sh
 
 [The metrics] {+research:metrics ?sh:targetNode} report **train accuracy** {+#mTrain ?sh:property sh:name}, **validation accuracy** {+#mVal ?sh:property sh:name}, **test accuracy** {+#mTest ?sh:property sh:name}, **F1** {+#mF1 ?sh:property sh:name}, **AUC-ROC** {+#mAuc ?sh:property sh:name}, **significance** {+#mSig ?sh:property sh:name}, and **sample size** {+#mN ?sh:property sh:name}.
 
-\`Metrics train — {$focusNode}\` {=#mTrain .sh:PropertyShape sh:name} reads our [train accuracy] {+research:trainAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+\`Metrics train\` {=#mTrain .sh:PropertyShape label} reads our [train accuracy] {+research:trainAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-\`Metrics validation — {$focusNode}\` {=#mVal .sh:PropertyShape sh:name} reads our [validation accuracy] {+research:valAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+\`Metrics validation\` {=#mVal .sh:PropertyShape label} reads our [validation accuracy] {+research:valAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-\`Metrics test — {$focusNode}\` {=#mTest .sh:PropertyShape sh:name} reads our [test accuracy] {+research:testAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+\`Metrics test\` {=#mTest .sh:PropertyShape label} reads our [test accuracy] {+research:testAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-\`Metrics F1 — {$focusNode}\` {=#mF1 .sh:PropertyShape sh:name} reads our [F1] {+research:f1 ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+\`Metrics F1\` {=#mF1 .sh:PropertyShape label} reads our [F1] {+research:f1 ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-\`Metrics AUC — {$focusNode}\` {=#mAuc .sh:PropertyShape sh:name} reads our [AUC-ROC] {+research:auc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+\`Metrics AUC\` {=#mAuc .sh:PropertyShape label} reads our [AUC-ROC] {+research:auc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-\`Metrics significance — {$focusNode}\` {=#mSig .sh:PropertyShape sh:name} reads our [significance] {+research:significance ?sh:path}.
+\`Metrics significance\` {=#mSig .sh:PropertyShape label} reads our [significance] {+research:significance ?sh:path}.
 
-\`Metrics sample — {$focusNode}\` {=#mN .sh:PropertyShape sh:name} reads our [sample size] {+research:sampleSize ?sh:path}. Valid range: at least [30] {sh:minInclusive ^^xsd:integer} patients. [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}
+\`Metrics sample\` {=#mN .sh:PropertyShape label} reads our [sample size] {+research:sampleSize ?sh:path}. Valid range: at least [30] {sh:minInclusive ^^xsd:integer} patients. [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}
 
 # Funding Shape {=research:FundingShape .sh:NodeShape label}
 
 [The grant] {+research:funding ?sh:targetNode} records its **number** {+#fundNumber ?sh:property sh:name}, **amount** {+#fundAmount ?sh:property sh:name}, **period** {+#fundPeriod ?sh:property sh:name}, and **funder** {+#fundFunder ?sh:property sh:name} — money without provenance isn't funding.
 
-\`Funding number — {$focusNode}\` {=#fundNumber .sh:PropertyShape sh:name} reads our [grant number] {+research:grantNumber ?sh:path}.
+\`Funding number\` {=#fundNumber .sh:PropertyShape label} reads our [grant number] {+research:grantNumber ?sh:path}.
 
-\`Funding amount — {$focusNode}\` {=#fundAmount .sh:PropertyShape sh:name} reads our [amount] {+research:amount ?sh:path}.
+\`Funding amount\` {=#fundAmount .sh:PropertyShape label} reads our [amount] {+research:amount ?sh:path}.
 
-\`Funding period — {$focusNode}\` {=#fundPeriod .sh:PropertyShape sh:name} reads our [period] {+research:period ?sh:path}.
+\`Funding period\` {=#fundPeriod .sh:PropertyShape label} reads our [period] {+research:period ?sh:path}.
 
-\`Funding funder — {$focusNode}\` {=#fundFunder .sh:PropertyShape sh:name} reads our [funder] {+prov:wasAttributedTo ?sh:path} — the organization attributed.
+\`Funding funder\` {=#fundFunder .sh:PropertyShape label} reads our [funder] {+prov:wasAttributedTo ?sh:path} — the organization attributed.
 
 # Statement Shape {=research:StatementShape .sh:NodeShape label}
 
 Every [statement] {+rdf:Statement ?sh:targetClass} — a reified claim — carries **subject** {+#stmtSub ?sh:property sh:name}, **predicate** {+#stmtPred ?sh:property sh:name}, and **object** {+#stmtObj ?sh:property sh:name} plus its own **label** {+#stmtLabel ?sh:property sh:name}, **time** {+#stmtTime ?sh:property sh:name}, and **confidence** {+#stmtConf ?sh:property sh:name}.
 
-\`Statement subject is required — {$focusNode} missing {$path}\` {=#stmtSub .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path}.
+\`Statement subject is required — missing {$path}\` {=#stmtSub .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path}.
 
-\`Statement predicate is required — {$focusNode} missing {$path}\` {=#stmtPred .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path}.
+\`Statement predicate is required — missing {$path}\` {=#stmtPred .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path}.
 
-\`Statement object is required — {$focusNode} missing {$path}\` {=#stmtObj .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [object] {+rdf:object ?sh:path}.
+\`Statement object is required —  missing {$path}\` {=#stmtObj .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [object] {+rdf:object ?sh:path}.
 
-\`Statement label — {$focusNode}\` {=#stmtLabel .sh:PropertyShape sh:name} reads our [label] {+rdfs:label ?sh:path}.
+\`Statement label\` {=#stmtLabel .sh:PropertyShape label} reads our [label] {+rdfs:label ?sh:path}.
 
-\`Statement time — {$focusNode}\` {=#stmtTime .sh:PropertyShape sh:name} reads our [established-at] {+prov:generatedAtTime ?sh:path} — a claim without a valid time isn't citable.
+\`Statement time\` {=#stmtTime .sh:PropertyShape label} reads our [established-at] {+prov:generatedAtTime ?sh:path} — a claim without a valid time isn't citable.
 
-\`Statement confidence — {$focusNode}\` {=#stmtConf .sh:PropertyShape sh:name} reads our [confidence] {+research:confidence ?sh:path} — must reach [0.85] {sh:minInclusive ^^xsd:decimal} to be reportable. [Below threshold — {$focusNode} {$path} = {$value}] {sh:message}.
+\`Statement confidence\` {=#stmtConf .sh:PropertyShape label} reads our [confidence] {+research:confidence ?sh:path} — must reach [0.85] {sh:minInclusive ^^xsd:decimal} to be reportable. A *warning* {+sh:Warning ?sh:severity} would be reported in case of violation: [Below threshold — {$focusNode} {$path} = {$value}] {sh:message}.
 `,index:`# MD-LD Demo Examples
 
 Quick start examples demonstrating core MD-LD patterns and features.
@@ -2066,7 +2161,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
                 <div class="record-card">
                     <div class="record-title" title="${$(e)}">${$(e)}</div>
                     ${Mi(t)}
-                </div>`).join(``)}function Tl(e){if(!e)return;let t=`#`+encodeURIComponent(e);window.location.hash!==t&&(window.location.hash=t)}function El(e){if(!e)return;let t=document.getElementById(`node-debug-overlay`),n=document.getElementById(`node-debug-title`),r=document.getElementById(`node-debug-body`),i=pl||[],a=_l(e,i,fl?.result?.context||{});n.textContent=a.label||a.shortIri||e,r.innerHTML=xl(e,i),Tl(e),t.classList.add(`visible`)}function Dl(){let e=(window.location.hash||``).replace(/^#/,``);if(e)try{let t=decodeURIComponent(e);t&&El(t)}catch(t){console.warn(`Invalid node hash`,e,t)}}window.parseMDLD=function(){let e=ul?ul.toString():``,t=document.getElementById(`output`),n=document.getElementById(`parse-stats`);if(e.trim())try{let t=performance.now(),r=F({text:e}),i=Math.round(performance.now()-t);fl={input:e,result:r};let{quads:a,context:o,primarySubject:s}=r;delete o[`@vocab`];let c=!ml(a,pl);pl=a;let l=new Ps({format:`Turtle`,prefixes:o}),u=new Ec;u.addQuads(a),l.addQuads(u.getQuads()),l.end((e,t)=>{let n=document.getElementById(`ttl`);e?(n.textContent=`Error: `+e,Ml=``):(n.textContent=t||`No TTL output generated`,Ml=t||``)});try{let{text:e}=I({quads:a,context:o,primarySubject:s}),t=document.getElementById(`mdld`);t&&(Mn(t,e||`No MDLD output generated`),Nl=e||``)}catch(e){console.error(`Error generating MDLD:`,e);let t=document.getElementById(`mdld`);t&&(t.textContent=`Error generating MDLD: `+e.message,Nl=``)}try{let t=L(e),n=document.getElementById(`html-output`);n&&(n.innerHTML=t||`No HTML output generated`,Pl=t||``)}catch(e){console.error(`Error generating HTML:`,e);let t=document.getElementById(`html-output`);t&&(t.textContent=`Error generating HTML: `+e.message,Pl=``)}if(c){let e=document.getElementById(`quad-graph`);e&&(e.context=o,e.quads=a)}let d=document.getElementById(`primary-subject`);s?(d.textContent=s,d.style.color=pn(s)):(d.textContent=`No primary subject found in this document`,d.style.color=`var(--text-secondary, #6b7280)`);let f=document.getElementById(`statements-graph`),p=document.getElementById(`statements-stats`);f&&r.statements&&r.statements.length>0?(f.quads=r.statements,f.context=o,p.textContent=`${r.statements.length} elevated statements`):f&&(f.quads=[],f.context=o,p.textContent=`No elevated statements`);try{let e=Li({quads:r.quads,context:o}),t=document.getElementById(`shacl-stats`),n=document.getElementById(`shacl-output`);t&&(t.textContent=e.conforms?`conforms`:`${e.results.length} violations`),n&&(n.innerHTML=e.conforms?`<div class="notice notice-ok">✓ Document conforms to its shapes</div>`:e.results.slice(0,50).map(e=>Cl(e,o)).join(``)+(e.results.length>50?`<div class="notice">…and ${e.results.length-50} more violations</div>`:``))}catch(e){let t=document.getElementById(`shacl-stats`),n=document.getElementById(`shacl-output`);t&&(t.textContent=``),n&&(n.innerHTML=`<div class="notice">No SHACL shapes: ${$(e.message)}</div>`)}try{let e=[...new Set(r.quads.filter(e=>e.predicate.value===`http://www.w3.org/1999/02/22-rdf-syntax-ns#type`&&e.object.value===`http://www.w3.org/ns/shacl#NodeShape`).map(e=>e.subject.value))],t={},n=0;for(let i of e){let e=Pi({quads:r.quads,context:o,allowJS:!1},i,{byNode:!0}),a=Object.keys(e);a.length&&(n+=a.length,t[`${D(i,o)} (${a.length})`]=e)}window.pojoTabs=t;let i=document.getElementById(`pojo-stats`),a=document.getElementById(`pojo-output`),s=document.getElementById(`pojo-tabs`);if(i&&(i.textContent=`${n} records across ${Object.keys(t).length} shapes`),s){s.innerHTML=``;for(let[e,t]of Object.entries(window.pojoTabs)){let n=document.createElement(`button`);n.className=`button secondary`,n.textContent=e,n.onclick=()=>{window.pojoActive=t,a&&(a.innerHTML=wl(t)||`<div class="notice">No records.</div>`),s.querySelectorAll(`button`).forEach(e=>e.classList.remove(`primary`)),n.classList.add(`primary`)},s.appendChild(n)}let e=s.querySelector(`button`);e?e.click():(window.pojoActive=null,a&&(a.innerHTML=`<div class="notice">No extractable shape in this document.</div>`))}else a&&(window.pojoActive=null,a.innerHTML=`<div class="notice">No extractable shape in this document.</div>`)}catch(e){let t=document.getElementById(`pojo-stats`),n=document.getElementById(`pojo-output`);t&&(t.textContent=``),n&&(n.innerHTML=`<div class="notice">No extractable shape: ${$(e.message)}</div>`)}n.textContent=`${r.quads.length} quads • ${i}ms${c?``:` (no change)`}`}catch(e){t.textContent=`Error: ${e.message}`,n.textContent=``}else{t&&(t.textContent=`Quads will appear here...`),n.textContent=``;let e=document.getElementById(`primary-subject`);e&&(e.textContent=`No primary subject found...`,e.style.color=`var(--text-secondary, #6b7280)`);let r=document.getElementById(`statements-graph`),i=document.getElementById(`statements-stats`);r&&(r.quads=[],r.context={}),i&&(i.textContent=``)}},window.parseTTL=async function(e){let t=e.target.files[0];if(t){try{let e=await t.text(),n=new os,r=await new Promise((t,r)=>{let i=[];n.parse(e,(e,n)=>{e?r(e):n?i.push(n):t(i)})}),i=Ol(e),a=I({quads:r,context:i}),o=a.text||a;ul&&ul.updateCode(o),parseMDLD(),console.log(`Successfully imported ${r.length} quads from TTL file with ${Object.keys(i).length} prefixes`)}catch(e){console.error(`Error parsing TTL file:`,e),alert(`Error parsing TTL file: ${e.message}`)}e.target.value=``}};function Ol(e){let t={},n=/@prefix\s+(\w+):\s*<([^>]+)>\s*\./gi,r;for(;(r=n.exec(e))!==null;){let e=r[1];t[e]=r[2]}return t}document.addEventListener(`DOMContentLoaded`,()=>{document.getElementById(`import-ttl-btn`).querySelector(`input[type="file"]`).addEventListener(`change`,window.parseTTL)});function kl(e){let t=`"${e.value.replace(/"/g,`\\"`)}"`;return e.language?t+=`@${e.language}`:e.datatype&&e.datatype.value&&e.datatype.value!==`http://www.w3.org/2001/XMLSchema#string`&&(t+=`^^<${e.datatype.value}>`),t}window.clearPlayground=function(){ul&&ul.updateCode(``);let e=document.getElementById(`output`);e&&(e.textContent=`Quads will appear here...`),document.getElementById(`parse-stats`).textContent=``,Ml=``,Pl=``;let t=document.getElementById(`html-output`);t&&(t.textContent=`HTML will appear here...`);let n=document.getElementById(`ttl`);n&&(n.textContent=`TTL loading...`);let r=document.getElementById(`rdf-graph`);r&&(r.quads=[],r.context={}),fl=null,pl=null},window.runAllTests=async function(){ll=[];let e=document.getElementById(`test-progress`),t=document.getElementById(`test-progress-bar`),n=document.getElementById(`test-stats`),r=document.getElementById(`test-list`),i=document.getElementById(`test-status`);e.style.display=`block`,n.style.display=`grid`,r.innerHTML=``,i.textContent=`Running tests...`;let a=0,o=0,s=0;for(let e=0;e<Va.length;e++){let n=Va[e],r=performance.now();try{let e=n.fn(),t=Math.round(performance.now()-r);s+=t,ll.push({name:n.name,status:`passed`,duration:t,result:e}),a++,Al(n.name,`passed`,t,e)}catch(e){let t=Math.round(performance.now()-r);s+=t,ll.push({name:n.name,status:`failed`,duration:t,error:e.message}),o++,Al(n.name,`failed`,t,null,e.message)}let i=(e+1)/Va.length*100;t.style.width=`${i}%`,document.getElementById(`passed-count`).textContent=a,document.getElementById(`failed-count`).textContent=o,document.getElementById(`total-count`).textContent=Va.length,await new Promise(e=>setTimeout(e,5))}document.getElementById(`duration`).textContent=`${Math.round(s)}ms`,setTimeout(()=>{e.style.display=`none`,i.textContent=`Completed: ${a} passed, ${o} failed`},500)};function Al(e,t,n,r,i=null){let a=document.getElementById(`test-list`),o=document.createElement(`div`),s=``;t===`passed`?s=`passed`:t===`failed`&&(s=`failed`),o.className=`test-item ${s}`,o.innerHTML=`
+                </div>`).join(``)}function Tl(e){if(!e)return;let t=`#`+encodeURIComponent(e);window.location.hash!==t&&(window.location.hash=t)}function El(e){if(!e)return;let t=document.getElementById(`node-debug-overlay`),n=document.getElementById(`node-debug-title`),r=document.getElementById(`node-debug-body`),i=pl||[],a=_l(e,i,fl?.result?.context||{});n.textContent=a.label||a.shortIri||e,r.innerHTML=xl(e,i),Tl(e),t.classList.add(`visible`)}function Dl(){let e=(window.location.hash||``).replace(/^#/,``);if(e)try{let t=decodeURIComponent(e);t&&El(t)}catch(t){console.warn(`Invalid node hash`,e,t)}}window.parseMDLD=function(){let e=ul?ul.toString():``,t=document.getElementById(`output`),n=document.getElementById(`parse-stats`);if(e.trim())try{let t=performance.now(),r=F({text:e}),i=Math.round(performance.now()-t);fl={input:e,result:r};let{quads:a,context:o,primarySubject:s}=r;delete o[`@vocab`];let c=!ml(a,pl);pl=a;let l=new Ps({format:`Turtle`,prefixes:o}),u=new Ec;u.addQuads(a),l.addQuads(u.getQuads()),l.end((e,t)=>{let n=document.getElementById(`ttl`);e?(n.textContent=`Error: `+e,Il=``):(n.textContent=t||`No TTL output generated`,Il=t||``)});try{let{text:e}=I({quads:a,context:o,primarySubject:s}),t=document.getElementById(`mdld`);t&&(Mn(t,e||`No MDLD output generated`),Ll=e||``)}catch(e){console.error(`Error generating MDLD:`,e);let t=document.getElementById(`mdld`);t&&(t.textContent=`Error generating MDLD: `+e.message,Ll=``)}try{Rl=r.md||``;let e=document.getElementById(`md-output`);e&&Mn(e,Rl||`No markdown output generated`)}catch(e){console.error(`Error generating markdown:`,e);let t=document.getElementById(`md-output`);t&&(t.textContent=`Error generating markdown: `+e.message),Rl=``}if(c){let e=document.getElementById(`quad-graph`);e&&(e.context=o,e.quads=a)}let d=document.getElementById(`primary-subject`);s?(d.textContent=s,d.style.color=pn(s)):(d.textContent=`No primary subject found in this document`,d.style.color=`var(--text-secondary, #6b7280)`);let f=document.getElementById(`statements-graph`),p=document.getElementById(`statements-stats`);f&&r.statements&&r.statements.length>0?(f.quads=r.statements,f.context=o,p.textContent=`${r.statements.length} elevated statements`):f&&(f.quads=[],f.context=o,p.textContent=`No elevated statements`);try{let e=Li({quads:r.quads,context:o}),t=document.getElementById(`shacl-stats`),n=document.getElementById(`shacl-output`);t&&(t.textContent=e.conforms?`conforms`:`${e.results.length} violations`),n&&(n.innerHTML=e.conforms?`<div class="notice notice-ok">✓ Document conforms to its shapes</div>`:e.results.slice(0,50).map(e=>Cl(e,o)).join(``)+(e.results.length>50?`<div class="notice">…and ${e.results.length-50} more violations</div>`:``))}catch(e){let t=document.getElementById(`shacl-stats`),n=document.getElementById(`shacl-output`);t&&(t.textContent=``),n&&(n.innerHTML=`<div class="notice">No SHACL shapes: ${$(e.message)}</div>`)}try{let e=[...new Set(r.quads.filter(e=>e.predicate.value===`http://www.w3.org/1999/02/22-rdf-syntax-ns#type`&&e.object.value===`http://www.w3.org/ns/shacl#NodeShape`).map(e=>e.subject.value))],t={},n=0;for(let i of e){let e=Pi({quads:r.quads,context:o,allowJS:!1},i,{byNode:!0}),a=Object.keys(e);a.length&&(n+=a.length,t[`${D(i,o)} (${a.length})`]=e)}window.pojoTabs=t;let i=document.getElementById(`pojo-stats`),a=document.getElementById(`pojo-output`),s=document.getElementById(`pojo-tabs`);if(i&&(i.textContent=`${n} records across ${Object.keys(t).length} shapes`),s){s.innerHTML=``;for(let[e,t]of Object.entries(window.pojoTabs)){let n=document.createElement(`button`);n.className=`button secondary`,n.textContent=e,n.onclick=()=>{window.pojoActive=t,a&&(a.innerHTML=wl(t)||`<div class="notice">No records.</div>`),s.querySelectorAll(`button`).forEach(e=>e.classList.remove(`primary`)),n.classList.add(`primary`)},s.appendChild(n)}let e=s.querySelector(`button`);e?e.click():(window.pojoActive=null,a&&(a.innerHTML=`<div class="notice">No extractable shape in this document.</div>`))}else a&&(window.pojoActive=null,a.innerHTML=`<div class="notice">No extractable shape in this document.</div>`)}catch(e){let t=document.getElementById(`pojo-stats`),n=document.getElementById(`pojo-output`);t&&(t.textContent=``),n&&(n.innerHTML=`<div class="notice">No extractable shape: ${$(e.message)}</div>`)}n.textContent=`${r.quads.length} quads • ${i}ms${c?``:` (no change)`}`,kl()}catch(e){t.textContent=`Error: ${e.message}`,n.textContent=``}else{t&&(t.textContent=`Quads will appear here...`),n.textContent=``;let e=document.getElementById(`primary-subject`);e&&(e.textContent=`No primary subject found...`,e.style.color=`var(--text-secondary, #6b7280)`);let r=document.getElementById(`statements-graph`),i=document.getElementById(`statements-stats`);r&&(r.quads=[],r.context={}),i&&(i.textContent=``),kl()}};var Ol=!1;window.togglePreview=function(){Ol=!Ol;let e=document.getElementById(`editor`),t=document.getElementById(`preview`),n=document.getElementById(`preview-toggle`);e&&(e.style.display=Ol?`none`:`block`),t&&(t.style.display=Ol?`block`:`none`),n&&n.classList.toggle(`active`,Ol),Ol&&kl()};function kl(){let e=document.getElementById(`preview`);if(!e||!Ol)return;let t=ul?ul.toString():``;if(!t.trim())e.innerHTML=`<p class="mdld-paragraph">Nothing to preview yet.</p>`;else try{e.innerHTML=L(t)}catch(t){e.textContent=`Preview error: ${t.message}`}}function Al(e){if(e.dataset&&e.dataset.iri)return e.dataset.iri;let t=e.getAttribute&&e.getAttribute(`href`)||``;if(t&&!t.startsWith(`#`)&&!/^(?:https?:|mailto:|tel:)/i.test(t))return t;let n=e.dataset&&e.dataset.annotation;if(n)try{let e=O(n),t=e.object||e.subject;if(t&&t!==`RESET`&&!t.startsWith(`#`))return t}catch{}return null}var jl=document.getElementById(`preview`);jl&&jl.addEventListener(`dblclick`,e=>{let t=e.target&&e.target.closest?e.target.closest(`a.mdld-link, [data-iri], [data-annotation]`):null;if(!t)return;let n=t.getAttribute&&t.getAttribute(`href`)||``;if(/^(?:https?:|mailto:|tel:)/i.test(n))return;let r=Al(t);if(r){try{r=E(r,fl?.result?.context||{})}catch{}e.preventDefault(),e.stopPropagation(),El(r)}}),window.parseTTL=async function(e){let t=e.target.files[0];if(t){try{let e=await t.text(),n=new os,r=await new Promise((t,r)=>{let i=[];n.parse(e,(e,n)=>{e?r(e):n?i.push(n):t(i)})}),i=Ml(e),a=I({quads:r,context:i}),o=a.text||a;ul&&ul.updateCode(o),parseMDLD(),console.log(`Successfully imported ${r.length} quads from TTL file with ${Object.keys(i).length} prefixes`)}catch(e){console.error(`Error parsing TTL file:`,e),alert(`Error parsing TTL file: ${e.message}`)}e.target.value=``}};function Ml(e){let t={},n=/@prefix\s+(\w+):\s*<([^>]+)>\s*\./gi,r;for(;(r=n.exec(e))!==null;){let e=r[1];t[e]=r[2]}return t}document.addEventListener(`DOMContentLoaded`,()=>{document.getElementById(`import-ttl-btn`).querySelector(`input[type="file"]`).addEventListener(`change`,window.parseTTL)});function Nl(e){let t=`"${e.value.replace(/"/g,`\\"`)}"`;return e.language?t+=`@${e.language}`:e.datatype&&e.datatype.value&&e.datatype.value!==`http://www.w3.org/2001/XMLSchema#string`&&(t+=`^^<${e.datatype.value}>`),t}window.clearPlayground=function(){ul&&ul.updateCode(``);let e=document.getElementById(`output`);e&&(e.textContent=`Quads will appear here...`),document.getElementById(`parse-stats`).textContent=``,Il=``,Rl=``;let t=document.getElementById(`md-output`);t&&(t.textContent=`Markdown will appear here...`);let n=document.getElementById(`ttl`);n&&(n.textContent=`TTL loading...`);let r=document.getElementById(`rdf-graph`);r&&(r.quads=[],r.context={}),fl=null,pl=null},window.runAllTests=async function(){ll=[];let e=document.getElementById(`test-progress`),t=document.getElementById(`test-progress-bar`),n=document.getElementById(`test-stats`),r=document.getElementById(`test-list`),i=document.getElementById(`test-status`);e.style.display=`block`,n.style.display=`grid`,r.innerHTML=``,i.textContent=`Running tests...`;let a=0,o=0,s=0;for(let e=0;e<Va.length;e++){let n=Va[e],r=performance.now();try{let e=n.fn(),t=Math.round(performance.now()-r);s+=t,ll.push({name:n.name,status:`passed`,duration:t,result:e}),a++,Pl(n.name,`passed`,t,e)}catch(e){let t=Math.round(performance.now()-r);s+=t,ll.push({name:n.name,status:`failed`,duration:t,error:e.message}),o++,Pl(n.name,`failed`,t,null,e.message)}let i=(e+1)/Va.length*100;t.style.width=`${i}%`,document.getElementById(`passed-count`).textContent=a,document.getElementById(`failed-count`).textContent=o,document.getElementById(`total-count`).textContent=Va.length,await new Promise(e=>setTimeout(e,5))}document.getElementById(`duration`).textContent=`${Math.round(s)}ms`,setTimeout(()=>{e.style.display=`none`,i.textContent=`Completed: ${a} passed, ${o} failed`},500)};function Pl(e,t,n,r,i=null){let a=document.getElementById(`test-list`),o=document.createElement(`div`),s=``;t===`passed`?s=`passed`:t===`failed`&&(s=`failed`),o.className=`test-item ${s}`,o.innerHTML=`
                     <div class="flex items-center gap-2 mb-2">
                       <span class="text-base">${t===`passed`?`✅`:`❌`}</span>
                       <span class="flex-1 font-medium text-sm">${e}</span>
@@ -2075,12 +2170,12 @@ Quick start examples demonstrating core MD-LD patterns and features.
                     <div class="mt-2 pt-2 border-t border-gray-600 dark:border-gray-400 hidden" id="details-${e.replace(/\s+/g,`-`)}">
                       ${r?`
                         <div class="output small">${r.input}</div>
-                        <div class="output small">${(r.output.quads||[]).map(e=>`${e.subject.value} -> ${e.predicate.value} -> ${e.object.termType===`Literal`?kl(e.object):`<${e.object.value}>`}`).join(`
+                        <div class="output small">${(r.output.quads||[]).map(e=>`${e.subject.value} -> ${e.predicate.value} -> ${e.object.termType===`Literal`?Nl(e.object):`<${e.object.value}>`}`).join(`
 `)}</div>
                       `:``}
                       ${i?`<div class="text-red-600 dark:text-red-400 font-mono text-xs">${i}</div>`:``}
                     </div>
-                  `,o.addEventListener(`click`,()=>{o.querySelector(`#details-${e.replace(/\s+/g,`-`)}`).classList.toggle(`hidden`)}),a.appendChild(o)}window.clearTests=function(){ll=[],document.getElementById(`test-list`).innerHTML=`<p class="text-center text-gray-600 dark:text-gray-400 p-4">Click "Run Tests" to see results</p>`,document.getElementById(`test-stats`).classList.add(`hidden`),document.getElementById(`test-progress`).classList.add(`hidden`),document.getElementById(`test-status`).textContent=``};var jl=()=>{ul&&ul.onUpdate(e=>{try{localStorage.setItem(dl,e)}catch{}clearTimeout(window.parseTimeout),window.parseTimeout=setTimeout(parseMDLD,300)})};window.addEventListener(`load`,()=>{let e=document.getElementById(`editor`);e&&(ul={updateCode:(t,n=!0)=>{e.value=t,n&&e.dispatchEvent(new Event(`input`))},toString:()=>e.value,onUpdate:t=>e.addEventListener(`input`,()=>t(e.value))},jl());let t=[document.getElementById(`quad-graph`),document.getElementById(`statements-graph`)].filter(Boolean);for(let e of t)e.persist=!0,e.addEventListener(`node-click`,e=>{El(e.detail)});function n(e){if(!e)return null;if(e.dataset&&e.dataset.node)return e.dataset.node;if(e.dataset&&e.dataset.iri)return e.dataset.iri;let t=e.getAttribute?e.getAttribute(`href`):``;if(t&&t.startsWith(`#`))try{return decodeURIComponent(t.slice(1))}catch{return null}return null}function r(e){let t=e.target&&e.target.closest?e.target.closest(`.node-link, [data-iri]`):null;if(!t||t.matches&&t.matches(`[data-iri]`)&&!t.closest(`.node-link`)&&e.type!==`dblclick`)return;let r=n(t);r&&(e.preventDefault(),e.stopPropagation(),El(r))}document.addEventListener(`click`,e=>{e.target&&e.target.closest&&e.target.closest(`.node-link`)&&r(e)}),document.addEventListener(`dblclick`,e=>{e.target&&e.target.closest&&e.target.closest(`[data-iri]`)&&r(e)}),window.addEventListener(`hashchange`,Dl),Dl();let i=document.getElementById(`node-debug-overlay`);i&&i.addEventListener(`click`,e=>{e.target===i&&(i.classList.remove(`visible`),window.location.hash&&history.pushState(null,null,` `))});let a=document.getElementById(`node-debug-close`);a&&a.addEventListener(`click`,()=>{document.getElementById(`node-debug-overlay`).classList.remove(`visible`),window.location.hash&&history.pushState(null,null,` `)});let o=null;try{o=localStorage.getItem(dl)}catch{}o!==null&&ul?ul.updateCode(o):loadExample(`recipe`),setTimeout(()=>{runAllTests()},500)});var Ml=``,Nl=``,Pl=``;document.getElementById(`copy-ttl-btn`).addEventListener(`click`,async()=>{if(!Ml)Fl(`No TTL content to copy`,`error`);else try{await navigator.clipboard.writeText(Ml),Fl(`TTL copied to clipboard!`,`success`)}catch{let e=document.createElement(`textarea`);e.value=Ml,document.body.appendChild(e),e.select(),document.execCommand(`copy`),document.body.removeChild(e),Fl(`TTL copied to clipboard!`,`success`)}}),document.getElementById(`download-ttl-btn`).addEventListener(`click`,()=>{if(!Ml){Fl(`No TTL content to download`,`error`);return}let e=new Blob([Ml],{type:`text/turtle`}),t=URL.createObjectURL(e),n=document.createElement(`a`);n.href=t,n.download=`output.ttl`,document.body.appendChild(n),n.click(),document.body.removeChild(n),URL.revokeObjectURL(t),Fl(`TTL file downloaded`,`success`)}),document.getElementById(`copy-mdld-btn`).addEventListener(`click`,async()=>{if(!Nl)Fl(`No MDLD content to copy`,`error`);else try{await navigator.clipboard.writeText(Nl),Fl(`MDLD copied to clipboard`,`success`)}catch(e){Fl(`Failed to copy MDLD: `+e.message,`error`)}}),document.getElementById(`copy-pojo-btn`).addEventListener(`click`,async()=>{let e=window.pojoActive;if(!e)Fl(`No POJO content to copy`,`error`);else try{await navigator.clipboard.writeText(JSON.stringify(e,null,2)),Fl(`POJOs copied to clipboard`,`success`)}catch{Fl(`POJOs copied to clipboard`,`success`)}}),document.getElementById(`download-mdld-btn`).addEventListener(`click`,()=>{if(!Nl){Fl(`No MDLD content to download`,`error`);return}let e=new Blob([Nl],{type:`text/markdown`}),t=URL.createObjectURL(e),n=document.createElement(`a`);n.href=t,n.download=`output.mdld.md`,document.body.appendChild(n),n.click(),document.body.removeChild(n),URL.revokeObjectURL(t),Fl(`MDLD file downloaded`,`success`)}),document.getElementById(`copy-html-btn`).addEventListener(`click`,async()=>{if(!Pl)Fl(`No HTML content to copy`,`error`);else try{await navigator.clipboard.writeText(Pl),Fl(`HTML copied to clipboard`,`success`)}catch(e){Fl(`Failed to copy HTML: `+e.message,`error`)}}),document.getElementById(`download-html-btn`).addEventListener(`click`,()=>{if(!Pl){Fl(`No HTML content to download`,`error`);return}let e=new Blob([Pl],{type:`text/html`}),t=URL.createObjectURL(e),n=document.createElement(`a`);n.href=t,n.download=`output.html`,document.body.appendChild(n),n.click(),document.body.removeChild(n),URL.revokeObjectURL(t),Fl(`HTML file downloaded`,`success`)});function Fl(e,t=`info`){let n=document.createElement(`div`);n.style.cssText=`
+                  `,o.addEventListener(`click`,()=>{o.querySelector(`#details-${e.replace(/\s+/g,`-`)}`).classList.toggle(`hidden`)}),a.appendChild(o)}window.clearTests=function(){ll=[],document.getElementById(`test-list`).innerHTML=`<p class="text-center text-gray-600 dark:text-gray-400 p-4">Click "Run Tests" to see results</p>`,document.getElementById(`test-stats`).classList.add(`hidden`),document.getElementById(`test-progress`).classList.add(`hidden`),document.getElementById(`test-status`).textContent=``};var Fl=()=>{ul&&ul.onUpdate(e=>{try{localStorage.setItem(dl,e)}catch{}clearTimeout(window.parseTimeout),window.parseTimeout=setTimeout(parseMDLD,300)})};window.addEventListener(`load`,()=>{let e=document.getElementById(`editor`);e&&(ul={updateCode:(t,n=!0)=>{e.value=t,n&&e.dispatchEvent(new Event(`input`))},toString:()=>e.value,onUpdate:t=>e.addEventListener(`input`,()=>t(e.value))},Fl());let t=[document.getElementById(`quad-graph`),document.getElementById(`statements-graph`)].filter(Boolean);for(let e of t)e.persist=!0,e.addEventListener(`node-click`,e=>{El(e.detail)});function n(e){if(!e)return null;if(e.dataset&&e.dataset.node)return e.dataset.node;if(e.dataset&&e.dataset.iri)return e.dataset.iri;let t=e.getAttribute?e.getAttribute(`href`):``;if(t&&t.startsWith(`#`))try{return decodeURIComponent(t.slice(1))}catch{return null}return null}function r(e){let t=e.target&&e.target.closest?e.target.closest(`.node-link, [data-iri]`):null;if(!t||t.matches&&t.matches(`[data-iri]`)&&!t.closest(`.node-link`)&&e.type!==`dblclick`)return;let r=n(t);r&&(e.preventDefault(),e.stopPropagation(),El(r))}document.addEventListener(`click`,e=>{e.target&&e.target.closest&&e.target.closest(`.node-link`)&&r(e)}),document.addEventListener(`dblclick`,e=>{e.target&&e.target.closest&&e.target.closest(`[data-iri]`)&&r(e)}),window.addEventListener(`hashchange`,Dl),Dl();let i=document.getElementById(`node-debug-overlay`);i&&i.addEventListener(`click`,e=>{e.target===i&&(i.classList.remove(`visible`),window.location.hash&&history.pushState(null,null,` `))});let a=document.getElementById(`node-debug-close`);a&&a.addEventListener(`click`,()=>{document.getElementById(`node-debug-overlay`).classList.remove(`visible`),window.location.hash&&history.pushState(null,null,` `)});let o=null;try{o=localStorage.getItem(dl)}catch{}o!==null&&ul?ul.updateCode(o):loadExample(`recipe`),setTimeout(()=>{runAllTests()},500)});var Il=``,Ll=``,Rl=``;document.getElementById(`copy-ttl-btn`).addEventListener(`click`,async()=>{if(!Il)zl(`No TTL content to copy`,`error`);else try{await navigator.clipboard.writeText(Il),zl(`TTL copied to clipboard!`,`success`)}catch{let e=document.createElement(`textarea`);e.value=Il,document.body.appendChild(e),e.select(),document.execCommand(`copy`),document.body.removeChild(e),zl(`TTL copied to clipboard!`,`success`)}}),document.getElementById(`download-ttl-btn`).addEventListener(`click`,()=>{if(!Il){zl(`No TTL content to download`,`error`);return}let e=new Blob([Il],{type:`text/turtle`}),t=URL.createObjectURL(e),n=document.createElement(`a`);n.href=t,n.download=`output.ttl`,document.body.appendChild(n),n.click(),document.body.removeChild(n),URL.revokeObjectURL(t),zl(`TTL file downloaded`,`success`)}),document.getElementById(`copy-mdld-btn`).addEventListener(`click`,async()=>{if(!Ll)zl(`No MDLD content to copy`,`error`);else try{await navigator.clipboard.writeText(Ll),zl(`MDLD copied to clipboard`,`success`)}catch(e){zl(`Failed to copy MDLD: `+e.message,`error`)}}),document.getElementById(`copy-pojo-btn`).addEventListener(`click`,async()=>{let e=window.pojoActive;if(!e)zl(`No POJO content to copy`,`error`);else try{await navigator.clipboard.writeText(JSON.stringify(e,null,2)),zl(`POJOs copied to clipboard`,`success`)}catch{zl(`POJOs copied to clipboard`,`success`)}}),document.getElementById(`download-mdld-btn`).addEventListener(`click`,()=>{if(!Ll){zl(`No MDLD content to download`,`error`);return}let e=new Blob([Ll],{type:`text/markdown`}),t=URL.createObjectURL(e),n=document.createElement(`a`);n.href=t,n.download=`output.mdld.md`,document.body.appendChild(n),n.click(),document.body.removeChild(n),URL.revokeObjectURL(t),zl(`MDLD file downloaded`,`success`)}),document.getElementById(`copy-md-btn`).addEventListener(`click`,async()=>{if(!Rl)zl(`No markdown content to copy`,`error`);else try{await navigator.clipboard.writeText(Rl),zl(`Markdown copied to clipboard`,`success`)}catch(e){zl(`Failed to copy markdown: `+e.message,`error`)}}),document.getElementById(`download-md-btn`).addEventListener(`click`,()=>{if(!Rl){zl(`No markdown content to download`,`error`);return}let e=new Blob([Rl],{type:`text/markdown`}),t=URL.createObjectURL(e),n=document.createElement(`a`);n.href=t,n.download=`output.md`,document.body.appendChild(n),n.click(),document.body.removeChild(n),URL.revokeObjectURL(t),zl(`Markdown file downloaded`,`success`)});function zl(e,t=`info`){let n=document.createElement(`div`);n.style.cssText=`
                 position: fixed;
                 bottom: 20px;
                 right: 20px;
@@ -2092,7 +2187,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
                 z-index: 1000;
                 opacity: 0;
                 transition: opacity 0.3s;
-            `,n.textContent=e,document.body.appendChild(n),setTimeout(()=>n.style.opacity=`1`,10),setTimeout(()=>{n.style.opacity=`0`,setTimeout(()=>document.body.removeChild(n),300)},3e3)}window.openCrawlDialog=function(){let e=document.getElementById(`crawl-dialog-overlay`),t=document.getElementById(`crawl-dialog`),n=document.getElementById(`crawl-url`),r=document.getElementById(`crawl-status`);e.classList.add(`visible`),t.classList.remove(`crawling`),n.value=``,r.textContent=``,n.focus()},window.closeCrawlDialog=function(){let e=document.getElementById(`crawl-dialog-overlay`);document.getElementById(`crawl-dialog`).classList.contains(`crawling`)||e.classList.remove(`visible`)},window.startCrawl=async function(){let e=document.getElementById(`crawl-url`),t=document.getElementById(`crawl-status`),n=document.getElementById(`crawl-dialog`),r=e.value.trim();if(!r)t.textContent=`Please enter a URL`;else{n.classList.add(`crawling`),t.innerHTML=`<span class="crawl-spinner"></span>Crawling...`;try{let e=await cl(r,{maxDepth:3,maxPages:50,sameOrigin:!0});if(n.classList.remove(`crawling`),e.aborted){t.textContent=`Crawl was aborted`,Fl(`Crawl was aborted`,`error`);return}if(e.pages.length===0){t.textContent=`No pages found`,Fl(`No pages found`,`error`);return}let i=e.pages.map((e,t)=>`# Page: ${e.url}\n\n${e.text}\n\n---\n\n`).join(``);ul&&(ul.updateCode(i),parseMDLD()),t.textContent=`Crawled ${e.pages.length} pages successfully`,Fl(`Crawled ${e.pages.length} pages successfully`,`success`),console.log(`Crawl result:`,e),e.errors.length>0&&console.warn(`Crawl errors:`,e.errors),setTimeout(()=>{closeCrawlDialog()},500)}catch(e){console.error(`Crawl error:`,e),n.classList.remove(`crawling`),t.textContent=`Error: `+e.message,Fl(`Crawl failed: `+e.message,`error`)}}},document.addEventListener(`DOMContentLoaded`,()=>{let e=document.getElementById(`crawl-dialog-overlay`),t=document.getElementById(`crawl-dialog`);e&&e.addEventListener(`click`,n=>{t.classList.contains(`crawling`)||n.target===e&&closeCrawlDialog()});let n=document.getElementById(`crawl-url`);n&&n.addEventListener(`keydown`,e=>{e.key===`Enter`&&startCrawl()})});</script>
+            `,n.textContent=e,document.body.appendChild(n),setTimeout(()=>n.style.opacity=`1`,10),setTimeout(()=>{n.style.opacity=`0`,setTimeout(()=>document.body.removeChild(n),300)},3e3)}window.openCrawlDialog=function(){let e=document.getElementById(`crawl-dialog-overlay`),t=document.getElementById(`crawl-dialog`),n=document.getElementById(`crawl-url`),r=document.getElementById(`crawl-status`);e.classList.add(`visible`),t.classList.remove(`crawling`),n.value=``,r.textContent=``,n.focus()},window.closeCrawlDialog=function(){let e=document.getElementById(`crawl-dialog-overlay`);document.getElementById(`crawl-dialog`).classList.contains(`crawling`)||e.classList.remove(`visible`)},window.startCrawl=async function(){let e=document.getElementById(`crawl-url`),t=document.getElementById(`crawl-status`),n=document.getElementById(`crawl-dialog`),r=e.value.trim();if(!r)t.textContent=`Please enter a URL`;else{n.classList.add(`crawling`),t.innerHTML=`<span class="crawl-spinner"></span>Crawling...`;try{let e=await cl(r,{maxDepth:3,maxPages:50,sameOrigin:!0});if(n.classList.remove(`crawling`),e.aborted){t.textContent=`Crawl was aborted`,zl(`Crawl was aborted`,`error`);return}if(e.pages.length===0){t.textContent=`No pages found`,zl(`No pages found`,`error`);return}let i=e.pages.map((e,t)=>`# Page: ${e.url}\n\n${e.text}\n\n---\n\n`).join(``);ul&&(ul.updateCode(i),parseMDLD()),t.textContent=`Crawled ${e.pages.length} pages successfully`,zl(`Crawled ${e.pages.length} pages successfully`,`success`),console.log(`Crawl result:`,e),e.errors.length>0&&console.warn(`Crawl errors:`,e.errors),setTimeout(()=>{closeCrawlDialog()},500)}catch(e){console.error(`Crawl error:`,e),n.classList.remove(`crawling`),t.textContent=`Error: `+e.message,zl(`Crawl failed: `+e.message,`error`)}}},document.addEventListener(`DOMContentLoaded`,()=>{let e=document.getElementById(`crawl-dialog-overlay`),t=document.getElementById(`crawl-dialog`);e&&e.addEventListener(`click`,n=>{t.classList.contains(`crawling`)||n.target===e&&closeCrawlDialog()});let n=document.getElementById(`crawl-url`);n&&n.addEventListener(`keydown`,e=>{e.key===`Enter`&&startCrawl()})});</script>
   <style rel="stylesheet" crossorigin>/* CSS Reset - Base styles */
     *,
     *::before,
@@ -2124,6 +2219,24 @@ Quick start examples demonstrating core MD-LD patterns and features.
         font-size: 0.7em;
         font-weight: normal;
         opacity: 0.65;
+    }
+
+    #preview-toggle {
+        position: absolute;
+        top: 1em;
+        right: 1em;
+        z-index: 40;
+        font-size: 1.5rem;
+        border-radius: 0.25rem;
+        background: #555;
+        border: none;
+        cursor: pointer;
+        opacity: 0.5;
+        transition: all 0.2s ease;
+    }
+
+    #preview-toggle:hover {
+        opacity: 0.95;
     }
 
     .playground {
@@ -2175,7 +2288,9 @@ Quick start examples demonstrating core MD-LD patterns and features.
         --border-tertiary: var(--border-tertiary-dark);
     }
 
-
+    #quad-graph {
+        border-radius: 6px;
+    }
 
     /* Semantic Component Classes */
     .main-content {
@@ -2186,9 +2301,8 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     .header {
         text-align: start;
-        margin: 0 0 1rem 0;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid var(--border-secondary);
+        margin: 0;
+        padding: 0 0.5rem;
         display: flex;
         flex-direction: column;
         flex-wrap: wrap;
@@ -2226,7 +2340,6 @@ Quick start examples demonstrating core MD-LD patterns and features.
     .nav {
         display: flex;
         gap: 0.5rem;
-        justify-content: center;
         flex-wrap: wrap;
         margin: 0.5rem 0;
         margin-right: auto;
@@ -2280,7 +2393,11 @@ Quick start examples demonstrating core MD-LD patterns and features.
         background-color: var(--bg-secondary);
         border-radius: 0.5rem;
         padding: 0.5rem;
-        flex: 1;
+        flex: 1 1 180px;
+    }
+
+    .feature-icon {
+        font-size: 2em;
     }
 
     .feature-title {
@@ -2291,8 +2408,20 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .feature-desc {
-        font-size: 0.75rem;
+        font-size: 0.85rem;
+        line-height: 1.5em;
         color: var(--text-secondary);
+    }
+
+    .feature-code {
+        font-size: 0.75rem;
+        line-height: 1.5;
+        margin: 0.5rem 0 0;
+        padding: 0.5rem 0.75rem;
+        overflow-x: auto;
+        border-radius: 6px;
+        background: rgba(128, 128, 128, 0.12);
+        color: var(--text-primary);
     }
 
     .playground {
@@ -4328,78 +4457,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
         </header>
 
-        <section class="section">
-            <section id="format">
-                <h3 class="section-title">📖 What is MD-LD?</h3>
-                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends Markdown with
-                    semantic annotations using <code class="font-mono text-sm">{...}</code> blocks. Write natural
-                    language
-                    documents while embedding structured RDF data.</p>
-
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <h4 class="feature-title">📝 Natural Syntax</h4>
-                        <p class="feature-desc">Write semantic data in familiar Markdown</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">🔗 RDF Output</h4>
-                        <p class="feature-desc">Parse to standard RDF triples</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">⚡ Zero Dependencies</h4>
-                        <p class="feature-desc">Lightweight parser</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">🔄 Bidirectional</h4>
-                        <p class="feature-desc">Parse & serialize round-trip</p>
-                    </article>
-                </div>
-            </section>
-
-
-
         </section>
-
-        <details class="details mx-auto w-full" id="tests">
-            <summary class="p-4 text-xl font-bold cursor-pointer">
-                <span>Test Suite</span>
-                <span style="flex:1"></span>
-                <span id="test-status" class="stats"></span>
-            </summary>
-            <div class="p-2">
-                <div class="flex gap-2 m-2 items-center">
-                    <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
-                    <button onclick="clearTests()" class="button">🗑️ Clear</button>
-                </div>
-                <div id="test-progress" class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
-                    <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
-                        role="progressbar" aria-label="Test progress"></progress>
-                </div>
-                <div id="test-stats" class="test-grid hidden">
-                    <article class="stat-card">
-                        <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
-                        <div class="stat-label">Passed</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
-                        <div class="stat-label">Failed</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
-                        <div class="stat-label">Total</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="duration" class="stat-number">0ms</div>
-                        <div class="stat-label">Duration</div>
-                    </article>
-                </div>
-                <div id="test-list" class="max-h-80 overflow-y-auto">
-                    <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
-                        load...</p>
-                </div>
-            </div>
-        </details>
-
         <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
             <button class="button" onclick="loadExample('minimal')">Minimal</button>
             <button class="button" onclick="loadExample('stepByStep')">Step-by-Step</button>
@@ -4408,17 +4466,17 @@ Quick start examples demonstrating core MD-LD patterns and features.
             <button class="button" onclick="loadExample('project')">Project</button>
             <button class="button" onclick="loadExample('education')">Education</button>
             <button class="button" onclick="loadExample('research')">Research</button>
-            <button class="button" onclick="openCrawlDialog()">🕷️ Crawl</button>
-            <button class="button" style="background-color: #E006;" onclick="clearPlayground()">
+            <button class="button" onclick="openCrawlDialog()">🌐 Crawl</button>
+            <button class="button" style="background-color: #E003;flex: 0 0 70px;" onclick="clearPlayground(); ">
                 🗑️ Clear
             </button>
         </div>
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
-            <div style="flex: 1 0 220px; max-width: 65ch;">
-
-
+            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;">
+                <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
+                <article id="preview"></article>
                 <mdld-editor id="editor" height="100%"
                     style="min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
 
@@ -4429,10 +4487,10 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
 
                 <!-- Interactive Graph (Primary) -->
-                <div class="w-full p-2">
-                    <quad-graph id="quad-graph"></quad-graph>
 
-                </div>
+                <quad-graph id="quad-graph"></quad-graph>
+
+
 
 
                 <div id="primary-subject" class="font-bold" style="word-break: break-all;">No
@@ -4535,28 +4593,154 @@ Quick start examples demonstrating core MD-LD patterns and features.
                     </div>
                 </details>
 
-                <!-- HTML Output Section -->
+                <!-- Clean Markdown Output Section (parse().md — annotations stripped) -->
                 <details class="details">
                     <summary>
-                        <span>HTML</span>
+                        <span>Markdown</span>
                         <span style="flex: 1"></span>
-                        <button id="copy-html-btn" class="button secondary" title="Copy HTML to clipboard">
+                        <button id="copy-md-btn" class="button secondary" title="Copy markdown to clipboard">
                             📋 Copy
                         </button>
-                        <button id="download-html-btn" class="button primary" title="Download HTML file">
+                        <button id="download-md-btn" class="button primary" title="Download markdown file">
                             💾 Download
                         </button>
                     </summary>
                     <div class="flex flex-col">
-                        <pre
-                            class="w-full p-4 min-h-32 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
-                            <code id="html-output" class="language-html text-xs block">HTML will appear here...</code>
+                        <pre class="w-full p-4 min-h-32 max-h-72 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
+                            style="background: var(--bg-primary, transparent)">
+                            <code id="md-output" class="language-markdown text-xs block">Markdown will appear here...</code>
                         </pre>
                     </div>
                 </details>
 
             </div>
         </section>
+
+        <section class="section">
+            <section id="format">
+                <h3 class="section-title">📖 What is MD-LD?</h3>
+                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
+                    <code class="font-mono text-sm">{...}</code> annotation blocks — prose that is secretly a
+                    knowledge graph.
+                </p>
+
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📝</span>
+                        <h4 class="feature-title"> The surface is just Markdown</h4>
+                        <p class="feature-desc">Headings, lists, links, prose — everything you already know how to
+                            write. Tucked inside <code>{...}</code> blocks is a second document: statements about
+                            what things <em>are</em>, not just what they say.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Underneath, it's the W3C semantic web</h4>
+                        <p class="feature-desc">Annotations compile to standard RDF triples — the graph model
+                            behind schema.org and Wikidata. Any RDF-aware tool reads the output; knowledge stops
+                            being trapped in databases and becomes text you can read, diff, and email.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">The vision: a text file as a knowledge engine</h4>
+                        <p class="feature-desc">One ~60 kB dependency-free script parses, validates, renders, and
+                            edits live — offline or air-gapped. A folder of <code>.md</code> files is a knowledge
+                            base, an agent's memory, a spec, and a test suite at once.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📄</span>
+                        <h4 class="feature-title">Text proposes, shapes dispose</h4>
+                        <p class="feature-desc">A document isn't truth — it's a proposal. Parsing turns carriers
+                            into triples; evaluation decides what counts as knowledge; serialization renders the
+                            graph back byte-identically.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🔁</span>
+                        <h4 class="feature-title"> Claims are loops, not promises</h4>
+                        <p class="feature-desc">Round-trip fidelity and canonical seals are invariants that fail
+                            loudly — not documentation that quietly drifts from the code.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🏝️</span>
+                        <h4 class="feature-title"> Isolation is the feature</h4>
+                        <p class="feature-desc">Self-minted namespaces mean your ontology never collides with
+                            anyone else's. Share the W3C floor and interoperate freely — or coexist in one graph,
+                            mutually invisible.</p>
+                    </article>
+                </div>
+
+                <h4 class="section-title" style="margin:1.5rem 0">How to use MD-LD?</h4>
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">npm / Node</h4>
+                        <p class="feature-desc">Any WinterTC compatible environment can install and use it straight away
+                            as <a href="https://npmjs.com/package/mdld-parse" target="_blank"><b>mdld-parse</b></a>
+                            dependency
+                        </p>
+                        <pre class="feature-code"><code>pnpm add mdld-parse
+import { parse } from 'mdld-parse'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🗂️</span>
+                        <h4 class="feature-title">Single file</h4>
+                        <p class="feature-desc"><a href="/mdld-parse.js" download>Download mdld-parse.js</a> —
+                            one ~240 kB file, zero dependencies - and use directly as a module.</p>
+                        <pre class="feature-code"><code>import { parse } from './mdld-parse.js'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Browser importmap</h4>
+                        <p class="feature-desc">Import it directly in the browser from this site or preferred CDN.</p>
+                        <p class="feature-code">&lt;script type="importmap"&gt;
+                            {"imports": { "mdld-parse": "https://mdld.js.org/mdld-parse.js"}}
+                            &lt;/script&gt;
+                            import { parse } from 'mdld-parse'</p>
+                    </article>
+                </div>
+
+            </section>
+
+            <details class="details mx-auto w-full" id="tests">
+                <summary class="p-4 text-xl font-bold cursor-pointer">
+                    <span>Test Suite</span>
+                    <span style="flex:1"></span>
+                    <span id="test-status" class="stats"></span>
+                </summary>
+                <div class="p-2">
+                    <div class="flex gap-2 m-2 items-center">
+                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
+                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
+                    </div>
+                    <div id="test-progress"
+                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
+                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
+                            role="progressbar" aria-label="Test progress"></progress>
+                    </div>
+                    <div id="test-stats" class="test-grid hidden">
+                        <article class="stat-card">
+                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
+                            <div class="stat-label">Passed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
+                            <div class="stat-label">Failed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
+                            <div class="stat-label">Total</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="duration" class="stat-number">0ms</div>
+                            <div class="stat-label">Duration</div>
+                        </article>
+                    </div>
+                    <div id="test-list" class="max-h-80 overflow-y-auto">
+                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
+                            load...</p>
+                    </div>
+                </div>
+            </details>
+
     </main>
 
 

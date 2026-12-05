@@ -24,8 +24,11 @@ function sortKeys(o) { if (o instanceof Date) return o.toISOString(); if (Array.
 
 let failures = 0
 const problems = []
+const VERBOSE = process.argv.includes('--verbose') || process.argv.includes('-v')
+let oks = []
+function ok(msg) { if (VERBOSE) console.log('  ok  ', msg); else oks.push(msg) }
+function flushOk() { if (!VERBOSE && oks.length) console.log(`  ${oks.length} check(s) ok`); oks = [] }
 function fail(msg) { failures++; problems.push(msg) }
-function ok(msg) { console.log('  ok  ', msg) }
 
 const packs = readdirSync(here).filter(f => f.endsWith('.shapes.md')).sort()
 if (packs.length === 0) { console.log('no *.shapes.md packs found'); process.exit(0) }
@@ -33,6 +36,7 @@ if (packs.length === 0) { console.log('no *.shapes.md packs found'); process.exi
 for (const file of packs) {
   const name = file.replace(/\.shapes\.md$/, '')
   console.log(`\n${file}`)
+  oks = []
 
   const packText = readFileSync(join(here, file), 'utf8')
   const { quads: packQuads } = parse({ text: packText })
@@ -93,14 +97,21 @@ for (const file of packs) {
       } catch (e) { fail(`${name} extractedPOJO check error: ${e.message}`) }
     }
   }
+  flushOk()
 }
 
 // Catalog contracts — *.catalog.md */Demo nodes verified against sibling packs.
-const catalogs = readdirSync(here).filter(f => f.endsWith('.catalog.md') && f !== 'shacl.catalog.md').sort()
+// WIP catalogs are excluded loudly until their packs land — a skipped file is
+// reported, never silently dropped.
+const WIP_CATALOGS = new Set(['prov-o.catalog.md'])
+const allCatalogs = readdirSync(here).filter(f => f.endsWith('.catalog.md') && f !== 'shacl.catalog.md').sort()
+for (const w of WIP_CATALOGS) if (allCatalogs.includes(w)) console.log(`\n${w}  [skipped — work in progress]`)
+const catalogs = allCatalogs.filter(f => !WIP_CATALOGS.has(f))
 const localName = v => String(v || '').split(/[#/]/).pop()
 for (const file of catalogs) {
   const base = file.replace(/\.catalog\.md$/, '')
   console.log(`\n${file}`)
+  oks = []
   const { quads: catQuads } = parse({ text: readFileSync(join(here, file), 'utf8') })
   let shapeQuads = []
   let vocabQuads = []
@@ -151,6 +162,7 @@ for (const file of catalogs) {
       } catch (e) { fail(`${file} ${d.name} extractedPOJO check error: ${e.message}`) }
     }
   }
+  flushOk()
 }
 
 console.log(`\n${packs.length} pack(s), ${catalogs.length} catalog(s): ${failures === 0 ? 'all pass' : failures + ' failure(s)'}`)
