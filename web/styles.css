@@ -223,6 +223,17 @@
         color: var(--text-secondary);
     }
 
+    .feature-code {
+        font-size: 0.75rem;
+        line-height: 1.5;
+        margin: 0.5rem 0 0;
+        padding: 0.5rem 0.75rem;
+        overflow-x: auto;
+        border-radius: 6px;
+        background: rgba(128, 128, 128, 0.12);
+        color: var(--text-primary);
+    }
+
     .playground {
         display: flex;
         flex-direction: column;

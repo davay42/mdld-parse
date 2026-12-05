@@ -1721,6 +1721,36 @@
                     </article>
                 </div>
 
+                <h4 class="section-title" style="margin:1.5rem 0">How to use MD-LD?</h4>
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">npm / Node</h4>
+                        <p class="feature-desc">Any WinterTC compatible environment can install and use it straight away
+                            as <a href="https://npmjs.com/package/mdld-parse" target="_blank"><b>mdld-parse</b></a>
+                            dependency
+                        </p>
+                        <pre class="feature-code"><code>pnpm add mdld-parse
+import { parse } from 'mdld-parse'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🗂️</span>
+                        <h4 class="feature-title">Single file</h4>
+                        <p class="feature-desc"><a href="/mdld-parse.js" download>Download mdld-parse.js</a> —
+                            one ~240 kB file, zero dependencies - and use directly as a module.</p>
+                        <pre class="feature-code"><code>import { parse } from './mdld-parse.js'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Browser importmap</h4>
+                        <p class="feature-desc">Import it directly in the browser from this site or preferred CDN.</p>
+                        <pre class="feature-code"><code>&lt;script type="importmap"&gt;
+{"imports":{"mdld-parse":"https://mdld.js.org/mdld-parse.js"}}
+&lt;/script&gt;
+import { parse } from 'mdld-parse'</code></pre>
+                    </article>
+                </div>
+
             </section>
 
             <details class="details mx-auto w-full" id="tests">
