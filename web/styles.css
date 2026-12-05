@@ -31,6 +31,24 @@
         opacity: 0.65;
     }
 
+    #preview-toggle {
+        position: absolute;
+        top: 1em;
+        right: 1em;
+        z-index: 40;
+        font-size: 1.5rem;
+        border-radius: 0.25rem;
+        background: #555;
+        border: none;
+        cursor: pointer;
+        opacity: 0.5;
+        transition: all 0.2s ease;
+    }
+
+    #preview-toggle:hover {
+        opacity: 0.95;
+    }
+
     .playground {
         gap: 12px;
     }
@@ -80,7 +98,9 @@
         --border-tertiary: var(--border-tertiary-dark);
     }
 
-
+    #quad-graph {
+        border-radius: 6px;
+    }
 
     /* Semantic Component Classes */
     .main-content {
@@ -91,9 +111,8 @@
 
     .header {
         text-align: start;
-        margin: 0 0 1rem 0;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid var(--border-secondary);
+        margin: 0;
+        padding: 0 0.5rem;
         display: flex;
         flex-direction: column;
         flex-wrap: wrap;
@@ -131,7 +150,6 @@
     .nav {
         display: flex;
         gap: 0.5rem;
-        justify-content: center;
         flex-wrap: wrap;
         margin: 0.5rem 0;
         margin-right: auto;
@@ -185,7 +203,11 @@
         background-color: var(--bg-secondary);
         border-radius: 0.5rem;
         padding: 0.5rem;
-        flex: 1;
+        flex: 1 0 200px;
+    }
+
+    .feature-icon {
+        font-size: 2em;
     }
 
     .feature-title {
@@ -196,7 +218,8 @@
     }
 
     .feature-desc {
-        font-size: 0.75rem;
+        font-size: 0.85rem;
+        line-height: 1.5em;
         color: var(--text-secondary);
     }
 

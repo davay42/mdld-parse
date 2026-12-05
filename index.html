@@ -62,8 +62,110 @@
 
     <link rel="stylesheet" href="./web/styles.css">
 
+    <style>
+        #preview {
+            display: none;
+            flex: 1;
+            min-height: 400px;
+            max-width: 65ch;
+            overflow-y: auto;
+            padding: 16px 20px;
+            border: 1px solid var(--border-primary, #d1d5db);
+            border-radius: 6px;
+            background: var(--bg-primary, #fff);
+            color: var(--text-primary, #1f2937);
+            font: 15px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif;
+        }
+
+        #preview .mdld-heading {
+            margin: 1.1em 0 .45em;
+            font-size: 1.35em;
+            line-height: 1.3;
+        }
+
+        #preview .mdld-heading:first-child {
+            margin-top: 0;
+        }
+
+        #preview .mdld-paragraph {
+            margin: .6em 0;
+        }
+
+        #preview .mdld-bold {
+            font-weight: 700;
+        }
+
+        #preview .mdld-italic {
+            font-style: italic;
+        }
+
+        #preview .mdld-link {
+            color: #2563eb;
+        }
+
+        .dark #preview .mdld-link {
+            color: #93c5fd;
+        }
+
+        #preview .mdld-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: .88em;
+            background: rgba(128, 128, 128, .16);
+            padding: .1em .35em;
+            border-radius: 4px;
+        }
+
+        #preview .mdld-codeblock {
+            display: block;
+            padding: 12px 14px;
+            overflow-x: auto;
+            background: rgba(128, 128, 128, .13);
+            border-radius: 6px;
+            font-size: .85em;
+            line-height: 1.5;
+        }
+
+        #preview .mdld-list {
+            margin: .6em 0;
+            padding-left: 1.5em;
+        }
+
+        #preview .mdld-item {
+            margin: .25em 0;
+        }
+
+        #preview .mdld-quote {
+            margin: .8em 0;
+            padding: .2em 1em;
+            border-left: 3px solid var(--border-primary, #d1d5db);
+            color: var(--text-secondary, #6b7280);
+        }
+
+        #preview .mdld-hr {
+            border: none;
+            border-top: 1px solid var(--border-primary, #d1d5db);
+            margin: 1.5em 0;
+        }
+
+        #preview .mdld-prefix,
+        #preview .mdld-standalone {
+            color: var(--text-secondary, #6b7280);
+            font-size: .85em;
+        }
+
+        #preview .mdld-image {
+            max-width: 100%;
+        }
+
+        #preview-toggle.active {
+            outline: 2px solid #f97316;
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+    </style>
+
     <script type="module">
-        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable } from './src/index.js';
+        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock } from './src/index.js';
         import { render } from './src/render.js'
         import { runTests, tests } from './tests/index.js';
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
@@ -446,7 +548,7 @@
                 if (statementsStats) {
                     statementsStats.textContent = '';
                 }
-
+                updatePreview();
                 return;
             }
 
@@ -499,21 +601,21 @@
                     }
                 }
 
-                // Generate Semantic HTML from MDLD text
+                // Clean markdown — parse().md with all annotations stripped,
+                // for copying into semantic-condensation tests
                 try {
-                    const htmlResult = render(input);
-                    const htmlDiv = document.getElementById('html-output');
-                    if (htmlDiv) {
-                        htmlDiv.innerHTML = htmlResult || 'No HTML output generated';
-                        currentHTML = htmlResult || '';
+                    currentMD = result.md || '';
+                    const mdDiv = document.getElementById('md-output');
+                    if (mdDiv) {
+                        highlightElement(mdDiv, currentMD || 'No markdown output generated');
                     }
                 } catch (err) {
-                    console.error('Error generating HTML:', err);
-                    const htmlDiv = document.getElementById('html-output');
-                    if (htmlDiv) {
-                        htmlDiv.textContent = 'Error generating HTML: ' + err.message;
-                        currentHTML = '';
+                    console.error('Error generating markdown:', err);
+                    const mdDiv = document.getElementById('md-output');
+                    if (mdDiv) {
+                        mdDiv.textContent = 'Error generating markdown: ' + err.message;
                     }
+                    currentMD = '';
                 }
 
                 // Update RDF graph viewer only if quads changed
@@ -630,6 +732,7 @@
                 // Convert quads to readable format
 
                 stats.textContent = `${result.quads.length} quads • ${duration}ms${quadsChanged ? '' : ' (no change)'}`;
+                updatePreview();
 
 
             } catch (error) {
@@ -638,6 +741,73 @@
 
             }
         };
+
+        // Preview toggle: swap the editor for render() output on the raw MD-LD —
+        // reads as clean markdown while every element carries its semantic
+        // payload (data-annotation, data-iri, typed classes) for live use.
+        let previewVisible = false;
+        window.togglePreview = function () {
+            previewVisible = !previewVisible;
+            const editor = document.getElementById('editor');
+            const preview = document.getElementById('preview');
+            const btn = document.getElementById('preview-toggle');
+            if (editor) editor.style.display = previewVisible ? 'none' : 'block';
+            if (preview) preview.style.display = previewVisible ? 'block' : 'none';
+            if (btn) btn.classList.toggle('active', previewVisible);
+            if (previewVisible) updatePreview();
+        };
+        function updatePreview() {
+            const preview = document.getElementById('preview');
+            if (!preview || !previewVisible) return;
+            const input = jar ? jar.toString() : '';
+            if (!input.trim()) {
+                preview.innerHTML = '<p class="mdld-paragraph">Nothing to preview yet.</p>';
+                return;
+            }
+            try {
+                preview.innerHTML = render(input);
+            } catch (e) {
+                preview.textContent = `Preview error: ${e.message}`;
+            }
+        }
+
+        // Entity navigation inside the preview: rendered elements carry their
+        // semantic payload (data-iri / data-annotation / link href), so a
+        // double-click resolves to the same node dialog quad-graph opens.
+        // Web links pass through; single clicks never trigger the dialog.
+        function iriFromPreviewElement(el) {
+            if (el.dataset && el.dataset.iri) return el.dataset.iri;
+            const href = el.getAttribute ? el.getAttribute('href') || '' : '';
+            if (href && !href.startsWith('#') && !/^(?:https?:|mailto:|tel:)/i.test(href)) return href;
+            const annotation = el.dataset && el.dataset.annotation;
+            if (annotation) {
+                try {
+                    const sem = parseSemanticBlock(annotation);
+                    const candidate = sem.object || sem.subject;
+                    if (candidate && candidate !== 'RESET' && !candidate.startsWith('#')) return candidate;
+                } catch { /* malformed annotation — not navigable */ }
+            }
+            return null;
+        }
+        const previewArticle = document.getElementById('preview');
+        if (previewArticle) {
+            previewArticle.addEventListener('dblclick', (event) => {
+                const el = event.target && event.target.closest
+                    ? event.target.closest('a.mdld-link, [data-iri], [data-annotation]')
+                    : null;
+                if (!el) return;
+                const href = el.getAttribute ? el.getAttribute('href') || '' : '';
+                if (/^(?:https?:|mailto:|tel:)/i.test(href)) return; // real web links navigate normally
+                let iri = iriFromPreviewElement(el);
+                if (!iri) return;
+                try {
+                    iri = expandIRI(iri, lastParse?.result?.context || {});
+                } catch { /* keep raw IRI */ }
+                event.preventDefault();
+                event.stopPropagation();
+                openNodeDialog(iri);
+            });
+        }
 
         // TTL import functionality
         window.parseTTL = async function (event) {
@@ -738,10 +908,10 @@
 
             // Clear TTL content and graph viewer
             currentTTL = '';
-            currentHTML = '';
-            const htmlDiv = document.getElementById('html-output');
-            if (htmlDiv) {
-                htmlDiv.textContent = 'HTML will appear here...';
+            currentMD = '';
+            const mdDiv = document.getElementById('md-output');
+            if (mdDiv) {
+                mdDiv.textContent = 'Markdown will appear here...';
             }
             const ttlDiv = document.getElementById('ttl');
             if (ttlDiv) {
@@ -1010,7 +1180,7 @@
         // TTL Export functionality
         let currentTTL = '';
         let currentMDLD = '';
-        let currentHTML = '';
+        let currentMD = '';
 
         // Copy TTL to clipboard
         document.getElementById('copy-ttl-btn').addEventListener('click', async () => {
@@ -1100,36 +1270,36 @@
             showNotification('MDLD file downloaded', 'success');
         });
 
-        // Copy HTML to clipboard
-        document.getElementById('copy-html-btn').addEventListener('click', async () => {
-            if (!currentHTML) {
-                showNotification('No HTML content to copy', 'error');
+        // Copy clean markdown (parse().md) to clipboard
+        document.getElementById('copy-md-btn').addEventListener('click', async () => {
+            if (!currentMD) {
+                showNotification('No markdown content to copy', 'error');
                 return;
             }
             try {
-                await navigator.clipboard.writeText(currentHTML);
-                showNotification('HTML copied to clipboard', 'success');
+                await navigator.clipboard.writeText(currentMD);
+                showNotification('Markdown copied to clipboard', 'success');
             } catch (err) {
-                showNotification('Failed to copy HTML: ' + err.message, 'error');
+                showNotification('Failed to copy markdown: ' + err.message, 'error');
             }
         });
 
-        // Download HTML file
-        document.getElementById('download-html-btn').addEventListener('click', () => {
-            if (!currentHTML) {
-                showNotification('No HTML content to download', 'error');
+        // Download clean markdown file
+        document.getElementById('download-md-btn').addEventListener('click', () => {
+            if (!currentMD) {
+                showNotification('No markdown content to download', 'error');
                 return;
             }
-            const blob = new Blob([currentHTML], { type: 'text/html' });
+            const blob = new Blob([currentMD], { type: 'text/markdown' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'output.html';
+            a.download = 'output.md';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showNotification('HTML file downloaded', 'success');
+            showNotification('Markdown file downloaded', 'success');
         });
 
         // Notification helper
@@ -1340,78 +1510,7 @@
 
         </header>
 
-        <section class="section">
-            <section id="format">
-                <h3 class="section-title">📖 What is MD-LD?</h3>
-                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends Markdown with
-                    semantic annotations using <code class="font-mono text-sm">{...}</code> blocks. Write natural
-                    language
-                    documents while embedding structured RDF data.</p>
-
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <h4 class="feature-title">📝 Natural Syntax</h4>
-                        <p class="feature-desc">Write semantic data in familiar Markdown</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">🔗 RDF Output</h4>
-                        <p class="feature-desc">Parse to standard RDF triples</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">⚡ Zero Dependencies</h4>
-                        <p class="feature-desc">Lightweight parser</p>
-                    </article>
-                    <article class="feature-card">
-                        <h4 class="feature-title">🔄 Bidirectional</h4>
-                        <p class="feature-desc">Parse & serialize round-trip</p>
-                    </article>
-                </div>
-            </section>
-
-
-
         </section>
-
-        <details class="details mx-auto w-full" id="tests">
-            <summary class="p-4 text-xl font-bold cursor-pointer">
-                <span>Test Suite</span>
-                <span style="flex:1"></span>
-                <span id="test-status" class="stats"></span>
-            </summary>
-            <div class="p-2">
-                <div class="flex gap-2 m-2 items-center">
-                    <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
-                    <button onclick="clearTests()" class="button">🗑️ Clear</button>
-                </div>
-                <div id="test-progress" class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
-                    <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
-                        role="progressbar" aria-label="Test progress"></progress>
-                </div>
-                <div id="test-stats" class="test-grid hidden">
-                    <article class="stat-card">
-                        <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
-                        <div class="stat-label">Passed</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
-                        <div class="stat-label">Failed</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
-                        <div class="stat-label">Total</div>
-                    </article>
-                    <article class="stat-card">
-                        <div id="duration" class="stat-number">0ms</div>
-                        <div class="stat-label">Duration</div>
-                    </article>
-                </div>
-                <div id="test-list" class="max-h-80 overflow-y-auto">
-                    <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
-                        load...</p>
-                </div>
-            </div>
-        </details>
-
         <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
             <button class="button" onclick="loadExample('minimal')">Minimal</button>
             <button class="button" onclick="loadExample('stepByStep')">Step-by-Step</button>
@@ -1420,17 +1519,17 @@
             <button class="button" onclick="loadExample('project')">Project</button>
             <button class="button" onclick="loadExample('education')">Education</button>
             <button class="button" onclick="loadExample('research')">Research</button>
-            <button class="button" onclick="openCrawlDialog()">🕷️ Crawl</button>
-            <button class="button" style="background-color: #E006;" onclick="clearPlayground()">
+            <button class="button" onclick="openCrawlDialog()">🌐 Crawl</button>
+            <button class="button" style="background-color: #E003;flex: 0 0 70px;" onclick="clearPlayground(); ">
                 🗑️ Clear
             </button>
         </div>
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
-            <div style="flex: 1 0 220px; max-width: 65ch;">
-
-
+            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;">
+                <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
+                <article id="preview"></article>
                 <mdld-editor id="editor" height="100%"
                     style="min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
 
@@ -1441,10 +1540,10 @@
 
 
                 <!-- Interactive Graph (Primary) -->
-                <div class="w-full p-2">
-                    <quad-graph id="quad-graph"></quad-graph>
 
-                </div>
+                <quad-graph id="quad-graph"></quad-graph>
+
+
 
 
                 <div id="primary-subject" class="font-bold" style="word-break: break-all;">No
@@ -1547,28 +1646,124 @@
                     </div>
                 </details>
 
-                <!-- HTML Output Section -->
+                <!-- Clean Markdown Output Section (parse().md — annotations stripped) -->
                 <details class="details">
                     <summary>
-                        <span>HTML</span>
+                        <span>Markdown</span>
                         <span style="flex: 1"></span>
-                        <button id="copy-html-btn" class="button secondary" title="Copy HTML to clipboard">
+                        <button id="copy-md-btn" class="button secondary" title="Copy markdown to clipboard">
                             📋 Copy
                         </button>
-                        <button id="download-html-btn" class="button primary" title="Download HTML file">
+                        <button id="download-md-btn" class="button primary" title="Download markdown file">
                             💾 Download
                         </button>
                     </summary>
                     <div class="flex flex-col">
-                        <pre
-                            class="w-full p-4 min-h-32 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
-                            <code id="html-output" class="language-html text-xs block">HTML will appear here...</code>
+                        <pre class="w-full p-4 min-h-32 max-h-72 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
+                            style="background: var(--bg-primary, transparent)">
+                            <code id="md-output" class="language-markdown text-xs block">Markdown will appear here...</code>
                         </pre>
                     </div>
                 </details>
 
             </div>
         </section>
+
+        <section class="section">
+            <section id="format">
+                <h3 class="section-title">📖 What is MD-LD?</h3>
+                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
+                    <code class="font-mono text-sm">{...}</code> annotation blocks — prose that is secretly a
+                    knowledge graph.
+                </p>
+
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📝</span>
+                        <h4 class="feature-title"> The surface is just Markdown</h4>
+                        <p class="feature-desc">Headings, lists, links, prose — everything you already know how to
+                            write. Tucked inside <code>{...}</code> blocks is a second document: statements about
+                            what things <em>are</em>, not just what they say.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Underneath, it's the W3C semantic web</h4>
+                        <p class="feature-desc">Annotations compile to standard RDF triples — the graph model
+                            behind schema.org and Wikidata. Any RDF-aware tool reads the output; knowledge stops
+                            being trapped in databases and becomes text you can read, diff, and email.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">The vision: a text file as a knowledge engine</h4>
+                        <p class="feature-desc">One ~60 kB dependency-free script parses, validates, renders, and
+                            edits live — offline or air-gapped. A folder of <code>.md</code> files is a knowledge
+                            base, an agent's memory, a spec, and a test suite at once.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📄</span>
+                        <h4 class="feature-title">Text proposes, shapes dispose</h4>
+                        <p class="feature-desc">A document isn't truth — it's a proposal. Parsing turns carriers
+                            into triples; evaluation decides what counts as knowledge; serialization renders the
+                            graph back byte-identically.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🔁</span>
+                        <h4 class="feature-title"> Claims are loops, not promises</h4>
+                        <p class="feature-desc">Round-trip fidelity and canonical seals are invariants that fail
+                            loudly — not documentation that quietly drifts from the code.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🏝️</span>
+                        <h4 class="feature-title"> Isolation is the feature</h4>
+                        <p class="feature-desc">Self-minted namespaces mean your ontology never collides with
+                            anyone else's. Share the W3C floor and interoperate freely — or coexist in one graph,
+                            mutually invisible.</p>
+                    </article>
+                </div>
+
+            </section>
+
+            <details class="details mx-auto w-full" id="tests">
+                <summary class="p-4 text-xl font-bold cursor-pointer">
+                    <span>Test Suite</span>
+                    <span style="flex:1"></span>
+                    <span id="test-status" class="stats"></span>
+                </summary>
+                <div class="p-2">
+                    <div class="flex gap-2 m-2 items-center">
+                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
+                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
+                    </div>
+                    <div id="test-progress"
+                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
+                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
+                            role="progressbar" aria-label="Test progress"></progress>
+                    </div>
+                    <div id="test-stats" class="test-grid hidden">
+                        <article class="stat-card">
+                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
+                            <div class="stat-label">Passed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
+                            <div class="stat-label">Failed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
+                            <div class="stat-label">Total</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="duration" class="stat-number">0ms</div>
+                            <div class="stat-label">Duration</div>
+                        </article>
+                    </div>
+                    <div id="test-list" class="max-h-80 overflow-y-auto">
+                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
+                            load...</p>
+                    </div>
+                </div>
+            </details>
+
     </main>
 
 

@@ -66,14 +66,7 @@ Confidence: [0.72] {research:confidence ^^xsd:decimal} — below the reporting t
 
 To ensure the graph stays consistent, we defined a shape targeting every [Paper] {+research:Paper ?sh:targetClass} in the graph. Any paper must carry exactly [one title] {+#title ?sh:property sh:name}, at least [one author] {+#author ?sh:property sh:name}, and at least [one citation] {+#citation ?sh:property sh:name} — otherwise it isn't a complete scientific record.
 
-### Paper must have exactly one title. {=#title .sh:PropertyShape sh:message}
-The [rdfs:label] {+rdfs:label ?sh:path} property holds the title — exactly [1] {sh:minCount sh:maxCount ^^xsd:integer}.
-
-## Paper must have at least one author. {=#author .sh:PropertyShape sh:message}
-Every paper needs at least [1] {sh:minCount ^^xsd:integer} value on [author] {+research:author ?sh:path}.
-
-## Paper must have at least one citation. {=#citation .sh:PropertyShape sh:message}
-Same idea for citations: [citation] {+research:citation ?sh:path} must appear at least [1] {sh:minCount ^^xsd:integer} time.
+**Paper title** {=#title .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [label] {+label ?sh:path} assigned. If violated it reports an *info* {+sh:Info ?sh:severity} level message: `Paper doesn't have a title` {sh:message}. **Paper author** {=#author .sh:PropertyShape label} [ rule expects every paper to have at least [1] {sh:minCount ^^xsd:integer} [author] {+research:author ?sh:path}. If violated reports an *info* {+sh:Info ?sh:severity} level message:  `Paper doesn't have an author` {sh:message}. **Paper citations** {=#citation .sh:PropertyShape sh:message} rule expects at least [1] {sh:minCount ^^xsd:integer} [citation] {+research:citation ?sh:path}. If none present - `Paper doesn't have at least 1 citation` {sh:message}
 
 ### Test Data
 
@@ -103,27 +96,27 @@ These shapes state what a *complete* research graph looks like. Every violation 
 
 Every [dataset] {+research:Dataset ?sh:targetClass} declares its [train count] {+#dsTrain ?sh:property sh:name}, [validation count] {+#dsVal ?sh:property sh:name}, and [test count] {+#dsTest ?sh:property sh:name} — a dataset without a split isn't reproducible.
 
-`Dataset train count is required — {$focusNode} missing {$path}` {=#dsTrain .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [train] {+data:trainCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
+`Dataset train count is required — missing {$path}` {=#dsTrain .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [train] {+data:trainCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
-`Dataset validation count is required — {$focusNode} missing {$path}` {=#dsVal .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [validation] {+data:valCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
+`Dataset validation count is required — missing {$path}` {=#dsVal .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [validation] {+data:valCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
-`Dataset test count is required — {$focusNode} missing {$path}` {=#dsTest .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [test] {+data:testCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
+`Dataset test count is required — missing {$path}` {=#dsTest .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [test] {+data:testCount ?sh:path} as [integer] {+xsd:integer ?sh:datatype}.
 
 # Activities {=research:Activities .sh:NodeShape label}
 
 Every [activity] {+prov:Activity ?sh:targetClass} has a **start** {+#actStart ?sh:property sh:name}, an **end** {+#actEnd ?sh:property sh:name}, and an **agent** {+#actAgent ?sh:property sh:name} — work without time bounds or ownership isn't trackable.
 
-`Activity start is required — {$focusNode} missing {$path}` {=#actStart .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [start] {+prov:startedAtTime ?sh:path}.
+`Activity start is required — missing {$path}` {=#actStart .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [start] {+prov:startedAtTime ?sh:path}.
 
-`Activity end is required — {$focusNode} missing {$path}` {=#actEnd .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [end] {+prov:endedAtTime ?sh:path}.
+`Activity end is required — missing {$path}` {=#actEnd .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [end] {+prov:endedAtTime ?sh:path}.
 
-`Activity agent is required — {$focusNode} missing {$path}` {=#actAgent .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [agent] {+prov:wasAssociatedWith ?sh:path}.
+`Activity agent is required — missing {$path}` {=#actAgent .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [agent] {+prov:wasAssociatedWith ?sh:path}.
 
 # Person Shape {=research:PersonShape .sh:NodeShape label}
 
 Every [person] {+prov:Person ?sh:targetClass} has a **label** {+#personLabel ?sh:property sh:name} and an **email** {+#personEmail ?sh:property sh:name} — an uncontactable author isn't an author.
 
-`Person label is required — {$focusNode} missing {$path}` {=#personLabel .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [label] {+rdfs:label ?sh:path}.
+`Person label is required — missing {$path}` {=#personLabel .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [label] {+rdfs:label ?sh:path}.
 
 `Person email is required — {$focusNode} missing {$path}` {=#personEmail .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [email] {+research:email ?sh:path}.
 
@@ -131,44 +124,44 @@ Every [person] {+prov:Person ?sh:targetClass} has a **label** {+#personLabel ?sh
 
 [The metrics] {+research:metrics ?sh:targetNode} report **train accuracy** {+#mTrain ?sh:property sh:name}, **validation accuracy** {+#mVal ?sh:property sh:name}, **test accuracy** {+#mTest ?sh:property sh:name}, **F1** {+#mF1 ?sh:property sh:name}, **AUC-ROC** {+#mAuc ?sh:property sh:name}, **significance** {+#mSig ?sh:property sh:name}, and **sample size** {+#mN ?sh:property sh:name}.
 
-`Metrics train — {$focusNode}` {=#mTrain .sh:PropertyShape sh:name} reads our [train accuracy] {+research:trainAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+`Metrics train` {=#mTrain .sh:PropertyShape label} reads our [train accuracy] {+research:trainAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-`Metrics validation — {$focusNode}` {=#mVal .sh:PropertyShape sh:name} reads our [validation accuracy] {+research:valAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+`Metrics validation` {=#mVal .sh:PropertyShape label} reads our [validation accuracy] {+research:valAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-`Metrics test — {$focusNode}` {=#mTest .sh:PropertyShape sh:name} reads our [test accuracy] {+research:testAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+`Metrics test` {=#mTest .sh:PropertyShape label} reads our [test accuracy] {+research:testAcc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [100] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-`Metrics F1 — {$focusNode}` {=#mF1 .sh:PropertyShape sh:name} reads our [F1] {+research:f1 ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+`Metrics F1` {=#mF1 .sh:PropertyShape label} reads our [F1] {+research:f1 ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-`Metrics AUC — {$focusNode}` {=#mAuc .sh:PropertyShape sh:name} reads our [AUC-ROC] {+research:auc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
+`Metrics AUC` {=#mAuc .sh:PropertyShape label} reads our [AUC-ROC] {+research:auc ?sh:path}. Valid range: [0] {sh:minInclusive ^^xsd:decimal} to [1] {sh:maxInclusive ^^xsd:decimal} [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}.
 
-`Metrics significance — {$focusNode}` {=#mSig .sh:PropertyShape sh:name} reads our [significance] {+research:significance ?sh:path}.
+`Metrics significance` {=#mSig .sh:PropertyShape label} reads our [significance] {+research:significance ?sh:path}.
 
-`Metrics sample — {$focusNode}` {=#mN .sh:PropertyShape sh:name} reads our [sample size] {+research:sampleSize ?sh:path}. Valid range: at least [30] {sh:minInclusive ^^xsd:integer} patients. [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}
+`Metrics sample` {=#mN .sh:PropertyShape label} reads our [sample size] {+research:sampleSize ?sh:path}. Valid range: at least [30] {sh:minInclusive ^^xsd:integer} patients. [Out of clinical range — {$focusNode} {$path} = {$value}] {sh:message}
 
 # Funding Shape {=research:FundingShape .sh:NodeShape label}
 
 [The grant] {+research:funding ?sh:targetNode} records its **number** {+#fundNumber ?sh:property sh:name}, **amount** {+#fundAmount ?sh:property sh:name}, **period** {+#fundPeriod ?sh:property sh:name}, and **funder** {+#fundFunder ?sh:property sh:name} — money without provenance isn't funding.
 
-`Funding number — {$focusNode}` {=#fundNumber .sh:PropertyShape sh:name} reads our [grant number] {+research:grantNumber ?sh:path}.
+`Funding number` {=#fundNumber .sh:PropertyShape label} reads our [grant number] {+research:grantNumber ?sh:path}.
 
-`Funding amount — {$focusNode}` {=#fundAmount .sh:PropertyShape sh:name} reads our [amount] {+research:amount ?sh:path}.
+`Funding amount` {=#fundAmount .sh:PropertyShape label} reads our [amount] {+research:amount ?sh:path}.
 
-`Funding period — {$focusNode}` {=#fundPeriod .sh:PropertyShape sh:name} reads our [period] {+research:period ?sh:path}.
+`Funding period` {=#fundPeriod .sh:PropertyShape label} reads our [period] {+research:period ?sh:path}.
 
-`Funding funder — {$focusNode}` {=#fundFunder .sh:PropertyShape sh:name} reads our [funder] {+prov:wasAttributedTo ?sh:path} — the organization attributed.
+`Funding funder` {=#fundFunder .sh:PropertyShape label} reads our [funder] {+prov:wasAttributedTo ?sh:path} — the organization attributed.
 
 # Statement Shape {=research:StatementShape .sh:NodeShape label}
 
 Every [statement] {+rdf:Statement ?sh:targetClass} — a reified claim — carries **subject** {+#stmtSub ?sh:property sh:name}, **predicate** {+#stmtPred ?sh:property sh:name}, and **object** {+#stmtObj ?sh:property sh:name} plus its own **label** {+#stmtLabel ?sh:property sh:name}, **time** {+#stmtTime ?sh:property sh:name}, and **confidence** {+#stmtConf ?sh:property sh:name}.
 
-`Statement subject is required — {$focusNode} missing {$path}` {=#stmtSub .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path}.
+`Statement subject is required — missing {$path}` {=#stmtSub .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path}.
 
-`Statement predicate is required — {$focusNode} missing {$path}` {=#stmtPred .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path}.
+`Statement predicate is required — missing {$path}` {=#stmtPred .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path}.
 
-`Statement object is required — {$focusNode} missing {$path}` {=#stmtObj .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [object] {+rdf:object ?sh:path}.
+`Statement object is required —  missing {$path}` {=#stmtObj .sh:PropertyShape sh:message} expects at least [1] {sh:minCount ^^xsd:integer} [object] {+rdf:object ?sh:path}.
 
-`Statement label — {$focusNode}` {=#stmtLabel .sh:PropertyShape sh:name} reads our [label] {+rdfs:label ?sh:path}.
+`Statement label` {=#stmtLabel .sh:PropertyShape label} reads our [label] {+rdfs:label ?sh:path}.
 
-`Statement time — {$focusNode}` {=#stmtTime .sh:PropertyShape sh:name} reads our [established-at] {+prov:generatedAtTime ?sh:path} — a claim without a valid time isn't citable.
+`Statement time` {=#stmtTime .sh:PropertyShape label} reads our [established-at] {+prov:generatedAtTime ?sh:path} — a claim without a valid time isn't citable.
 
-`Statement confidence — {$focusNode}` {=#stmtConf .sh:PropertyShape sh:name} reads our [confidence] {+research:confidence ?sh:path} — must reach [0.85] {sh:minInclusive ^^xsd:decimal} to be reportable. [Below threshold — {$focusNode} {$path} = {$value}] {sh:message}.
+`Statement confidence` {=#stmtConf .sh:PropertyShape label} reads our [confidence] {+research:confidence ?sh:path} — must reach [0.85] {sh:minInclusive ^^xsd:decimal} to be reportable. A *warning* {+sh:Warning ?sh:severity} would be reported in case of violation: [Below threshold — {$focusNode} {$path} = {$value}] {sh:message}.
