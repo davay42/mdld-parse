@@ -203,7 +203,7 @@
         background-color: var(--bg-secondary);
         border-radius: 0.5rem;
         padding: 0.5rem;
-        flex: 1 0 200px;
+        flex: 1 1 180px;
     }
 
     .feature-icon {
