@@ -56,10 +56,10 @@ Each `pack:Demo` node carries its own contract in the graph: the source lives in
 [pack] <https://mdld.js.org/ns/pack/>
 
 # Scale Reading {=pack:m1 .pack:Measurement label}
-Weighed [12.5] {pack:value ^^xsd:decimal}, flagged [true] {pack:flag ^^xsd:boolean}, taken [2026-01-15T10:30:00] {pack:takenAt ^^xsd:dateTime}.
+Weighed [12.5] {pack:value ^^xsd:decimal}, flagged [true] {pack:flag ^^xsd:boolean}, taken [2026-01-15T10:30:00+07:00] {pack:takenAt ^^xsd:dateTime}.
 
 # Thermometer Reading {=pack:m2 .pack:Measurement label}
-Weighed [36.6] {pack:value ^^xsd:decimal}, flagged [false] {pack:flag ^^xsd:boolean}, taken [2026-01-15T10:31:00] {pack:takenAt ^^xsd:dateTime}.
+Weighed [36.6] {pack:value ^^xsd:decimal}, flagged [false] {pack:flag ^^xsd:boolean}, taken [2026-01-15T10:31:00+07:00] {pack:takenAt ^^xsd:dateTime}.
 ~~~~~~
 
 ## Spreadsheet-corrupted readings {=pack:xsdViolation .pack:Demo label}
