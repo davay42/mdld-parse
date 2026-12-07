@@ -56,7 +56,7 @@ The shape-dense extreme — all 38 catalog worlds replicated 8× (608 shape sets
 - **Zero-dependency**: plain term objects, no RDF framework overhead, no re-serialization
 - **Interned terms**: `DataFactory` returns one canonical instance per distinct IRI/literal/bnode — identity is equality, memory scales with vocabulary size not occurrence count, and index keys memoize on the term itself
 - **Composite indexes**: `(subject,predicate) → objects` adjacency plus per-subject `Map<predicate, values>` turn path probes into single `Map.get`s; absent simple paths skip `resolvePath` entirely (empty results still flow through cardinality constraints correctly)
-- **Compiled-once shapes**: constraint extraction, path structures, and `sh:js` compilation happen once per shape
+- **Compiled-once shapes**: constraint extraction and path structures happen once per shape
 - **Conformance threading**: pass-1 results feed the projection gate — no triple evaluation
 - **Single traversal**: `evaluate()` produces violations + records together — the old `validate()`+`extract()` pair cost *more* while delivering less
 

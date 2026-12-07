@@ -53,9 +53,9 @@ new Validator(shapeQuads).validate(dataQuads)   // reusable shape cache
 
 ### Coverage
 
-Full SHACL Core surface: all constraint components (value-type, cardinality, range, string, property-pair, logical `not`/`and`/`or`/`xone`, shape-based, `closed`), all target types (`targetClass` with `subClassOf` traversal, `targetNode`, `target`, `targetSubjectsOf`, `targetObjectsOf`), all seven property-path types — expressed as IRIs, so MD-LD needs no blank nodes — qualified counts, `sh:message`/`sh:severity`/`sh:deactivated`. SHACL-JS (`sh:js`) is opt-in via `allowJS: true`, off by default.
+Full SHACL Core surface: all constraint components (value-type, cardinality, range, string, property-pair, logical `not`/`and`/`or`/`xone`, shape-based, `closed`), all target types (`targetClass` with `subClassOf` traversal, `targetNode`, `target`, `targetSubjectsOf`, `targetObjectsOf`), all seven property-path types — expressed as IRIs, so MD-LD needs no blank nodes — qualified counts, `sh:message`/`sh:severity`/`sh:deactivated`.
 
-Out of scope by design: SHACL-SPARQL, SHACL-AF, external JS libraries. See `docs/shacl-ecosystem.md` for the honest-limitations list.
+Out of scope by design: SHACL-SPARQL, SHACL-AF, SHACL-JS (`sh:js` and the `jsFunctionName`/`jsLibrary` machinery — no code execution, keeping validation a pure text→verdict loop). See `docs/shacl-ecosystem.md` for the honest-limitations list.
 
 ---
 
@@ -92,7 +92,7 @@ extract({ quads }, 'tag:ex,ProductShape')
 // InvalidProduct2 appears WITHOUT "price" — the key's absence is the violation
 ```
 
-Every key in the output is a validated fact. `sh:js` guards execute during projection only when `allowJS: true` is passed — js-guarded fields that fail are omitted, keeping extraction and validation in sync (`evaluate()` produces both views in one pass).
+Every key in the output is a validated fact. Offending fields are omitted and focus nodes left with no conforming fields are dropped entirely (`evaluate()` produces both views in one pass).
 
 `extract` accepts `{ quads }`, `{ shapes, data }`, or a raw `Quad[]`; omitting `shapeIRI` uses the first non-deactivated NodeShape. Options: `byNode: true` returns `{ focusValue: pojo }`, `maxDepth` bounds `sh:node` recursion (cycles degrade to the bare IRI).
 

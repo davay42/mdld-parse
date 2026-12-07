@@ -22,7 +22,7 @@ const isCustom = v => typeof v === 'string' && v.includes('alice@example.com,202
 /** Structural signature: everything except literal values and node IRIs. */
 function signature(file) {
   const { quads, context } = parse({ text: readFileSync(join(dir, file), 'utf8') })
-  const report = evaluate({ quads, context, allowJS: true })
+  const report = evaluate({ quads, context })
 
   // rdfs:seeAlso anchors are cross-language links, not structure — excluded
   // from the quad count so variants stay comparable to the English baseline.

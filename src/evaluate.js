@@ -442,7 +442,6 @@ const CONSTRAINT_PREDICATES = [
   'not', 'and', 'or', 'xone', 'node',
   'hasValue', 'in', 'closed', 'ignoredProperties',
   'qualifiedValueShape', 'qualifiedMinCount', 'qualifiedMaxCount',
-  'js',
 ]
 
 /** Targeting predicates implemented by resolveTargets. */
@@ -556,7 +555,6 @@ function extractConstraints(shapesDS, shapeTerm) {
       closed: raw !== false && !(isLiteral(raw) && ['false', '0'].includes(raw.value.toLowerCase())),
       ignoredProperties: p.ignoredProperties ? readListParam(p.ignoredProperties) : []
     }) },
-    { param: 'js', component: 'JSConstraintComponent', many: true },
   ]
 
   for (const spec of specs) {
@@ -820,37 +818,6 @@ function checkNodeKind(value, nodeKindIRI) {
   }
 }
 
-// ─── SHACL-JS ─────────────────────────────────────────────────────────────────
-
-/** Lexical form passed to sh:js scripts as `value` (literal lexical / IRI / blank label). */
-function jsValue(t) {
-  return t ? t.value : null
-}
-
-/**
- * Compile a sh:script body into a callable function.
- * Same realm, no sandbox: the script runs with validator helpers in scope —
- * value, term, focusNode, values, graph, termEquals, valuesOf.
- */
-function compileJs(src, shapeTerm) {
-  try {
-    return new Function('value', 'path', 'focusNode', src)
-  } catch (e) {
-    throw new Error(`sh:js compile error in shape ${shapeTerm?.value}: ${e.message}`)
-  }
-}
-
-/** Resolve the JS source for a sh:js parameter (JSConstraint node or inline literal). */
-function jsSource(shapesDS, jsTerm) {
-  if (isLiteral(jsTerm)) return jsTerm.value
-  const scripts = valuesOf(shapesDS, jsTerm, sh('script'))
-  if (scripts.length > 0) return scripts[0].value
-  // Fallback: code carried directly on sh:js of the constraint node
-  const alt = valuesOf(shapesDS, jsTerm, sh('js'))
-  if (alt.length > 0 && isLiteral(alt[0])) return alt[0].value
-  throw new Error(`sh:js constraint ${jsTerm?.value} has no sh:script`)
-}
-
 /** Invert an MD-LD context {prefix: iri} into a longest-first [iri, prefix] list for message shortening. */
 function buildPrefixes(context) {
   if (!context || typeof context !== 'object') return null
@@ -1099,31 +1066,6 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
           violations.push(viol({ path: q.predicate, value: q.object }))
         }
       }
-      break
-    }
-    case 'JSConstraintComponent': {
-      // sh:js executes arbitrary code — opt-in only (untrusted shapes must not reach this)
-      if (!ctx.allowJS) break
-      const fnNames = isLiteral(params.js) ? [] : valuesOf(shapesDS, params.js, sh('jsFunctionName'))
-      let fn
-      if (fnNames.length > 0) {
-        // sh:jsFunctionName + sh:jsLibrary -> sh:JSLibrary -> sh:jsLibraryURL:
-        // the engine loads the library file once and extracts the named function.
-        const name = fnNames[0].value
-        fn = ctx.jsLibraries?.[name]
-        if (typeof fn !== 'function') throw new Error(`sh:jsFunctionName "${name}" not provided in jsLibraries`)
-      } else {
-        const src = jsSource(shapesDS, params.js)
-        ctx.jsCache ??= new Map()
-        const key = termKey(params.js)
-        fn = ctx.jsCache.get(key)
-        if (!fn) {
-          fn = compileJs(src, ctx.shapeTerm)
-          ctx.jsCache.set(key, fn)
-        }
-      }
-      const ok = fn(value, ctx.path || null, focusNode)
-      if (!ok) violations.push(viol())
       break
     }
     case 'QualifiedMinCountConstraintComponent': {
@@ -1483,15 +1425,14 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
 
   for (const entry of projectionPlanFor(shapesDS, shapeTerm, shapeCache)) {
     // validFields semantics: a property is emitted only if it conforms to
-    // its shape — every key in the POJO is a validated fact. sh:js constraints
-    // sh:js runs only when the caller opts in via allowJS — same gate as validate().
+    // its shape — every key in the POJO is a validated fact.
     // Constraint-free property shapes skip the gate entirely.
     if (entry.gated) {
       const gk = `${termKey(entry.shape)}|${termKey(focusNode)}`
       const ok = options?.conforms?.get(gk)
       if (ok === undefined
         ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode,
-            { visited: new Set(), shapeCache, jsCache: new Map(), allowJS: options?.allowJS === true, jsLibraries: options?.jsLibraries }).length > 0
+            { visited: new Set(), shapeCache }).length > 0
         : !ok) continue
     }
     for (const pathTerm of entry.pathTerms) {
@@ -1703,7 +1644,6 @@ const EVAL_NODE_LEVEL_SKIP = ['MinCountConstraintComponent', 'MaxCountConstraint
  * @param {Array}  [options.shapes]  - Shape quads only
  * @param {Array}  [options.data]    - Data quads only
  * @param {string} [options.shape]   - Restrict to one shape IRI
- * @param {boolean}[options.allowJS] - Opt-in sh:js execution (default false)
  * @param {Object} [options.context] - Prefix context for messages/keys
  * @param {boolean}[options.byNode]  - Key records by focus IRI (default true)
  * @param {number} [options.maxDepth] - Projection recursion cap (default 32)
@@ -1712,12 +1652,9 @@ const EVAL_NODE_LEVEL_SKIP = ['MinCountConstraintComponent', 'MaxCountConstraint
 function evaluate(options = {}) {
   const { shapesDS, dataDS } = resolveDatasets(options)
   const prefixes = buildPrefixes(options.context)
-  const allowJS = options.allowJS === true
-  const jsLibraries = options.jsLibraries
   const byNode = options.byNode !== false
   const maxDepth = options.maxDepth ?? 32
   const shapeCache = new Map()
-  const jsCache = new Map()
   const conforms = new Map()  // (shape|focus) → zero-violation, shared pass1→projection
 
   let shapeTerms = findShapes(shapesDS).map(k => getShapeTerm(shapesDS, k)).filter(Boolean)
@@ -1735,7 +1672,7 @@ function evaluate(options = {}) {
 
     const shapeKey = shapeTerm.value
     const targets = resolveTargets(dataDS, shapesDS, shapeTerm)
-    const vctx = { visited: new Set(), shapeTerm, shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms }
+    const vctx = { visited: new Set(), shapeTerm, shapeCache, prefixes, conforms }
 
     // Pass 1 — violations (full constraint evaluation per focus node)
     for (const focusNode of targets) {
@@ -1747,10 +1684,10 @@ function evaluate(options = {}) {
     const hasNodeConstraints = nodeInfo.constraints.some(c => !EVAL_NODE_LEVEL_SKIP.includes(c.component))
     const kept = !hasNodeConstraints ? targets : targets.filter(t =>
       validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t,
-        { visited: new Set(), shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms },
+        { visited: new Set(), shapeCache, prefixes, conforms },
         { nodeLevelOnly: true }).length === 0)
 
-    const pojoOptions = { ...options, prefixes, allowJS, conforms }
+    const pojoOptions = { ...options, prefixes, conforms }
     const pojos = kept.map(t => pojoForNode(dataDS, shapesDS, shapeTerm, t, shapeCache, new Set(), maxDepth, pojoOptions))
     if (byNode) {
       const out = {}
@@ -1801,7 +1738,7 @@ class Validator {
   }
 
   validate(dataQuads) {
-    return validate({ shapes: this.#shapeQuads, data: dataQuads, allowJS: this.#options.allowJS, context: this.#options.context })
+    return validate({ shapes: this.#shapeQuads, data: dataQuads, context: this.#options.context })
   }
 }
 

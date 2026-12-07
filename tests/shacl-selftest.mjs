@@ -139,8 +139,7 @@ for (const d of demos.values()) {
   }
   try {
     const { quads: demoQuads } = parse({ text: d.source })
-    // catalog demos are trusted shapes — sh:js enabled explicitly
-    const report = validate({ quads: demoQuads, allowJS: true })
+    const report = validate({ quads: demoQuads })
     const actual = report.results.length
     // Optional message-level expectations: every cat:expectedViolationMessage
     // literal must substring-match some actual violation's rendered message.
@@ -194,7 +193,7 @@ function canonJSON(v) {
       const base = m ? m[1] : null
       const short = v => (base && typeof v === 'string' && v.startsWith(base)) ? 'ex:' + v.slice(base.length) : v
       // one evaluate() per demo — violations pass already ran in the demo loop,
-      // here we need only the records view; shapeCache/jsCache are per-call so
+      // here we need only the records view; shapeCache is per-call so
       // this is a single traversal producing every shape's POJO at once
       const report = evaluate({ quads })
       const actual = {}

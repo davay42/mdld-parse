@@ -130,14 +130,8 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `Parameter` {=sh:Parameter .Class label @en}
 `parameter` {=sh:parameter .rdf:Property label @en}
 `Parameterizable` {=sh:Parameterizable .Class label @en}
-`JavaScript-based constraint` {=sh:JSConstraint .Class label @en}
-`JavaScript library` {=sh:JSLibrary .Class label @en}
 `Node kind` {=sh:NodeKind .Class label @en}
 `Severity` {=sh:Severity .Class label @en}
-`JavaScript library URL` {=sh:jsLibraryURL .rdf:Property label @en}
-`JavaScript constraint` {=sh:js .rdf:Property label @en}
-`JavaScript library` {=sh:jsLibrary .rdf:Property label @en}
-`JavaScript function name` {=sh:jsFunctionName .rdf:Property label @en}
 `optional` {=sh:optional .rdf:Property label @en}
 `IRI` {=sh:IRI .sh:NodeKind label @en}
 `Blank node` {=sh:BlankNode .sh:NodeKind label @en}
@@ -148,9 +142,6 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `Violation` {=sh:Violation .sh:Severity label @en}
 `Warning` {=sh:Warning .sh:Severity label @en}
 `Info` {=sh:Info .sh:Severity label @en}
-`JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}
-`JavaScript executable` {=sh:JSExecutable .Class label @en}
-`JavaScript function` {=sh:JSFunction .Class label @en}
 
 
 `And constraint component` {=sh:AndConstraintComponent .sh:ConstraintComponent label @en}
@@ -187,6 +178,16 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `JavaScript constraint component` {=sh:JSConstraintComponent .sh:ConstraintComponent label @en}
 
 ## Exclude 
+
+`JavaScript-based constraint` {=sh:JSConstraint .Class label @en}
+`JavaScript library` {=sh:JSLibrary .Class label @en}
+`JavaScript library URL` {=sh:jsLibraryURL .rdf:Property label @en}
+`JavaScript constraint` {=sh:js .rdf:Property label @en}
+`JavaScript library` {=sh:jsLibrary .rdf:Property label @en}
+`JavaScript function name` {=sh:jsFunctionName .rdf:Property label @en}
+`JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}
+`JavaScript executable` {=sh:JSExecutable .Class label @en}
+`JavaScript function` {=sh:JSFunction .Class label @en}
 
 `Validator` {=sh:Validator .Class label @en}
 `qualified value shapes disjoint` {=sh:qualifiedValueShapesDisjoint .rdf:Property label @en}

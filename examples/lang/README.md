@@ -2,7 +2,7 @@
 
 One project, nine voices. This directory holds `project.md` — a
 website-relaunch knowledge graph with SHACL shapes, PROV activities,
-`rdf:Statement` claims, and a `sh:js` decimal lexical check — translated
+and `rdf:Statement` claims — translated
 into eight languages (de, zh, ar, th, ru, ko, hi) plus a fully emoji
 variant. Every file is a complete, self-validating document; together
 they are the working proof that MD-LD is genuinely language-agnostic.
@@ -68,11 +68,11 @@ for the validation machinery these documents exercise.
 ### `{=}` rebinds; `{+}` doesn't
 
 The single most expensive bug in this suite: a fenced code block
-declaring `{=proj:DecimalCheck .sh:JSConstraint sh:script}` **rebinds
+declaring `{=proj:SomeShape .sh:NodeShape}` **rebinds
 the fragment base** for every subsequent `=#id` heading. The `#status`
-and `#sponsor` property shapes silently resolved as
-`DecimalCheck#status`/`DecimalCheck#sponsor` — orphaned shapes, dropped
-POJO keys, *zero warnings*. The fix is `{+proj:DecimalCheck …}`: `+`
+and `#sponsor` property shapes silently resolved against the wrong
+parent — orphaned shapes, dropped
+POJO keys, *zero warnings*. The fix is `{+iri …}`: `+`
 introduces the object without rebinding. Same rule applies to bare
 `{=iri}` lines: they set subject *and* fragment base, so anything
 following that relies on `#frag` or `?pred` reverse links needs a
@@ -94,21 +94,14 @@ says "at least one" and `budget`/`email` keep `maxCount 1` because
 their values are language-neutral and dedupe to one. The shapes had to
 become language-aware for the data to be honest.
 
-### `sh:js` is opt-in trusted code, and it gates per-field
+### `sh:datatype` checks the IRI, not the lexical form
 
-The decimal check (`$25,000` fails the XSD lexical regex) runs only with
-`allowJS: true` — consistent with `sh:js` being arbitrary code. Once the
-shape wiring was correct, a failing JS constraint drops only that
-field's POJO key (`budget`), not the whole record — earlier whole-node
-drops were an artifact of the orphaned-shape bug, not engine policy.
-
-### `Number()` is not a decimal validator
-
-The lexical check uses a regex (`/^[+-]?(\d+(\.\d*)?|\.\d+)$/`) because
-`Number()` silently accepts `"1e5"`, `"0x1F"`, and `""` — all invalid
-`xsd:decimal` lexical forms. `sh:datatype` checks the datatype IRI only;
-lexical validity is deliberately the document's job (that's what
-`sh:js` is for), keeping the engine spec-pure.
+`sh:datatype xsd:decimal` verifies the datatype IRI only — `"$25,000"`
+passes it even though it is not a valid `xsd:decimal` lexical form.
+Lexical validity is the document's job: either the author writes clean
+literals, or a future constraint mechanism (SHACL-JS is deliberately out
+of scope — no code execution in the loop) checks them. The engine stays
+spec-pure.
 
 ### Quad-position alignment made the IRI mapping mechanical
 

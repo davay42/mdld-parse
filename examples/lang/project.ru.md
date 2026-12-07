@@ -60,14 +60,9 @@
 {=проект:форма-проекта}
 
 #### Десятичный бюджет обязателен {=#budget .sh:PropertyShape sh:message}
-[проект:бюджет] {+проект:бюджет ?sh:path} должен встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз, иметь тип [decimal] {+xsd:decimal ?sh:datatype} и пройти [decimal check] {+проект:DecimalCheck ?sh:js}. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
-
-```js {+проект:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
+[проект:бюджет] {+проект:бюджет ?sh:path} должен встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз, иметь тип [decimal] {+xsd:decimal ?sh:datatype}. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
 [«Бюджет»] {=проект:бюджет} означает по-английски [«Budget»] {+proj:budget ?rdfs:seeAlso}
-[«DecimalCheck»] {=проект:DecimalCheck} означает по-английски [«DecimalCheck»] {+proj:DecimalCheck ?rdfs:seeAlso}.
 {=проект:форма-проекта}
 
 #### Статус обязателен {=#status .sh:PropertyShape sh:message}

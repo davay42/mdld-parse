@@ -16,6 +16,9 @@
 ### Fixed
 - **`ontologies/xsd.shapes.md`** — timezone-related shape correction
 
+### Removed
+- **SHACL-JS support** — `sh:js`/`sh:script`/`jsFunctionName`/`jsLibrary*` constraint execution, the `allowJS` and `jsLibraries` options, and `examples/js.md` are gone. Validation is now strictly text→verdict with no code execution anywhere in the loop: shapes are pure data, any document can be validated without a sandbox, and the walk's `## Exclude` vocabulary stays honest about what the engine resolves
+
 ### Verification
 - 207 core tests, `pnpm build` clean; ~236 kB unminified bundle (readable-by-design ES2022 target)
 

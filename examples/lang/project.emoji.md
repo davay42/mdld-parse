@@ -60,14 +60,9 @@ Validates every [🚀:🗂️] {+🚀:🗂️ ?sh:targetClass} to carry a [budge
 {=🚀:🧭}
 
 #### Budget decimal is required {=#💰 .sh:PropertyShape sh:message}
-[🚀:💰] {+🚀:💰 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time, be a [decimal] {+xsd:decimal ?sh:datatype} and pass the [decimal check] {+🚀:DecimalCheck ?sh:js}. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
-
-```js {+🚀:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
+[🚀:💰] {+🚀:💰 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and be a [decimal] {+xsd:decimal ?sh:datatype}. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
 [💰] {=🚀:💰} means in English [Budget] {+proj:budget ?rdfs:seeAlso}
-[DecimalCheck] {=🚀:DecimalCheck} means in English [DecimalCheck] {+proj:DecimalCheck ?rdfs:seeAlso}.
 {=🚀:🧭}
 
 #### Status is required {=#🚦 .sh:PropertyShape sh:message}

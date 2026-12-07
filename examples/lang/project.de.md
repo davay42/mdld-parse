@@ -60,14 +60,9 @@ Validiert jedes [projekt:Projekt] {+projekt:Projekt ?sh:targetClass} darauf, ein
 {=projekt:ProjektShape}
 
 #### Budget-Dezimalzahl ist erforderlich {=#budget .sh:PropertyShape sh:message}
-[projekt:budget] {+projekt:budget ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen, ein [decimal] {+xsd:decimal ?sh:datatype} sein und die [decimal check] {+projekt:DecimalCheck ?sh:js} bestehen. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
-
-```js {+projekt:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
+[projekt:budget] {+projekt:budget ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen, ein [decimal] {+xsd:decimal ?sh:datatype} sein. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
 [„Budget“] {=projekt:budget} bedeutet auf Englisch [„Budget“] {+proj:budget ?rdfs:seeAlso}
-[„DecimalCheck“] {=projekt:DecimalCheck} bedeutet auf Englisch [„DecimalCheck“] {+proj:DecimalCheck ?rdfs:seeAlso}.
 {=projekt:ProjektShape}
 
 #### Status ist erforderlich {=#status .sh:PropertyShape sh:message}
