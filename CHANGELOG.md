@@ -1,6 +1,6 @@
 # MD-LD evolution
 
-## v1.3.0 pre-release (unreleased)
+## v1.3.0 Datatypes instead of JS constraints, better highlighting (2026-12-07) 
 
 ### Added
 - **`{ text }` input for the whole SHACL surface** — `evaluate()`, `validate()`, `extract()`, `extractGraph()` (and `Validator` callers going through `validate()`) accept raw MD-LD source and parse it in place when no `quads`/`shapes`/`data` partition is given: `evaluate({ text })` is the one-call text→verdict form. Explicit quad sources always take precedence; `resolveDatasets()` is the single funnel so every entry point inherits the sugar
