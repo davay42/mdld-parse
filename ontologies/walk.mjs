@@ -19,15 +19,24 @@
  *
  * Exit 0 = full coverage; exit 1 = gaps found.
  *
- * Usage:  node ontologies/walk.mjs
+ * Usage:  node ontologies/walk.mjs                          # coverage + merged-graph report
+ *         node ontologies/walk.mjs --snapshot <file>        # save walk quad set
+ *         node ontologies/walk.mjs --oracle <file>          # verify quad set unchanged
+ *
+ * The oracle compares QUAD SETS, not generate() text — generate preserves
+ * document order, but narrative condensation is free to reorder carriers as
+ * long as the graph itself is untouched.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { parse } from '../src/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const WALK = join(here, 'walk.md')
+const arg = flag => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : null }
+const SNAPSHOT = arg('--snapshot')
+const ORACLE = arg('--oracle')
 
 const LAYERS = [
   { name: 'RDF', file: 'rdf.md', ns: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#' },
@@ -138,5 +147,22 @@ console.log(`merged graph: ${ontologyQuads.size} ontology quads vs ${walkQuads.s
 if (missingByPred.size) {
   const top = [...missingByPred.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
   console.log('  next predicates to narrate: ' + top.map(([p, n]) => `${p} (${n})`).join(', '))
+}
+
+// ── narrative oracle: quad-set equality across condensation rewrites ─────────
+if (SNAPSHOT) {
+  writeFileSync(SNAPSHOT, [...walkQuads].sort().join('\n') + '\n')
+  console.log(`oracle: snapshotted ${walkQuads.size} quads → ${SNAPSHOT}`)
+}
+if (ORACLE) {
+  const before = new Set(readFileSync(ORACLE, 'utf8').trim().split('\n'))
+  const lost = [...before].filter(k => !walkQuads.has(k))
+  const gained = [...walkQuads].filter(k => !before.has(k))
+  if (lost.length || gained.length) {
+    console.log(`oracle: FAIL — ${lost.length} quad(s) lost, ${gained.length} gained`)
+    for (const k of [...lost, ...gained].slice(0, 10)) console.log('  ', k.slice(0, 160))
+    process.exit(1)
+  }
+  console.log(`oracle: OK — ${walkQuads.size} quads identical (set equality)`)
 }
 process.exit(errors.length ? 1 : 0)

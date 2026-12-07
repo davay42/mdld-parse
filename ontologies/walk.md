@@ -9,44 +9,21 @@ Knowledge graphs become possible because of use of IRIs (Internationalized Resou
 - `urn:isbn:0451450523`
 - `mailto:alice@example.org`
 
-Any IRI is kind of like a pointer for data - it can point at anything, from a person to a book to a concept. Then we can use it to point at a subject in a triple by using the `=` annotation: `Resource` {=Resource .Class label} is anything we can point at with an IRI. It can have a `type` {+rdf:type .rdf:Property label} property that makes it an instance of a `Class` {+Class .Class label}, a `label` {+rdfs:label .rdf:Property label} property that gives it a human-readable name, and a `comment` {+rdfs:comment .rdf:Property label} property that provides additional information. These are two most generic properties of any given node in the knowledge graph: pointer, what kind is it, how is it called, what is said about it.
+Any IRI is kind of like a pointer for data - it can point at anything, from a person to a book to a concept. Then we can use it to point at a subject in a triple by using the `=` annotation: `Resource` {=Resource .Class label} is anything we can point at with an IRI. It can have a `type` {+rdf:type .rdf:Property label} property that makes it an instance of a `Class` {+Class .Class label}, a `label` {+rdfs:label .rdf:Property label} property that gives it a human-readable name, and a `comment` {+rdfs:comment .rdf:Property label} property that provides additional information. These are two most generic properties of any given node in the knowledge graph: pointer, what kind is it, how is it called, what is said about it. `seeAlso` {=rdfs:seeAlso .rdf:Property label} and `isDefinedBy` {=rdfs:isDefinedBy .rdf:Property label} point readers onward to related or defining documents.
 
 ## Resource Definition Framework
 
-RDF defines the very basic building blocks of the semantic web. The core concept is the **triple** - a *Statement* {=rdf:Statement .Class label} having 3 parts: a *subject* {=rdf:subject .rdf:Property label} - what we are talking about, a *predicate* {=rdf:predicate .rdf:Property label} - what we are saying about it, and an *object* {=rdf:object .rdf:Property label} - the value of our statement. This forms the fundamental unit of knowledge representation. It is as simple as "I like bananas" - "I" is the subject, "like" is the predicate, and "bananas" is the object.
+RDF defines the very basic building blocks of the semantic web. The core concept is the **triple** — a *Statement* {=rdf:Statement .Class label}, a `subclass` {+rdfs:Resource ?subClassOf} of the root, that reifies any fact through three facets. The *subject* {=rdf:subject .rdf:Property label} names what the fact is about — a `statement` {+rdf:Statement ?domain} facet pointing to a `resource` {+rdfs:Resource ?range}; the *predicate* {=rdf:predicate .rdf:Property label} names the relation — a `statement` {+rdf:Statement ?domain} to a `resource` {+rdfs:Resource ?range}; the *object* {=rdf:object .rdf:Property label} names the target — a `statement` {+rdf:Statement ?domain} to a `resource` {+rdfs:Resource ?range}. It is as simple as "I like bananas" — "I" is the subject, "like" is the predicate, "bananas" is the object.
 
-So subjects are always IRIs, predicates are always IRIs, and objects can be other IRIs or `Literal` {=rdfs:Literal .Class label} values like `100` number or *conforms* text. Predicate IRIs are a bit special - they are called `Property` {=rdf:Property .Class label} - ways things can relate to each other. The most basic relations are just having a generic `value` {=rdf:value .rdf:Property label} or having a type which means being an instance of some class.
+`type` {=rdf:type .rdf:Property label} is the assertion itself — any `resource` {+rdfs:Resource ?domain} may become an instance of a `class` {+rdfs:Class ?range}. `Property` {=rdf:Property .Class label} is the shared kind of every predicate — a `subclass` {+rdfs:Resource ?subClassOf} of `Resource`; `value` {=rdf:value .rdf:Property label} is the idiomatic slot where any `resource` {+rdfs:Resource ?domain} may carry another `resource` {+rdfs:Resource ?range}.
 
-`First List Item` {=rdf:first .rdf:Property label}
-`Rest List Item` {=rdf:rest .rdf:Property label}
-`nil` {=rdf:nil .rdf:List label}
-`List` {=rdf:List .Class label}
-`Bag` {=rdf:Bag .Class label}
-`Seq` {=rdf:Seq .Class label}
-`Alt` {=rdf:Alt .Class label}
-`CompoundLiteral` {=rdf:CompoundLiteral .Class label}
-`Language-tagged String` {=rdf:langString .rdfs:Datatype label}
-`Plain Literal` {=rdf:PlainLiteral .rdfs:Datatype label}
-`HTML` {=rdf:HTML .rdfs:Datatype label}
-`XMLLiteral` {=rdf:XMLLiteral .rdfs:Datatype label}
-`JSON` {=rdf:JSON .rdfs:Datatype label}
-`Compound Literal Language` {=rdf:language .rdf:Property label}
-`Compound Literal Direction` {=rdf:direction .rdf:Property label}
+The class tower describes itself: `Class` {=rdfs:Class .Class label} is the category of categories — a `subclass` {+rdfs:Resource ?subClassOf} of `Resource` {=rdfs:Resource .Class label}, the root everything is a `resource` of; `Literal` {=rdfs:Literal .Class label} is a `subclass` {+rdfs:Resource ?subClassOf} of `Resource` — the typed leaves objects can be; `Datatype` {=rdfs:Datatype .Class label} is a `subclass` {+rdfs:Class ?subClassOf} of `Class` — datatypes are classes of typed leaves.
 
-### RDFS
- 
-`Datatype` {=rdfs:Datatype .Class label}
+`label` {=rdfs:label} gives any `resource` {+rdfs:Resource ?domain} a human-readable `literal` {+rdfs:Literal ?range}; `comment` {=rdfs:comment} gives any `resource` {+rdfs:Resource ?domain} an explanatory `literal` {+rdfs:Literal ?range}; `seeAlso` {=rdfs:seeAlso} points any `resource` {+rdfs:Resource ?domain} to related `resources` {+rdfs:Resource ?range}; `isDefinedBy` {=rdfs:isDefinedBy} points any `resource` {+rdfs:Resource ?domain} to defining `resources` {+rdfs:Resource ?range}. The machinery is declared the same way: `subClassOf` {=rdfs:subClassOf .rdf:Property label} relates a `class` {+rdfs:Class ?domain} to the `class` {+rdfs:Class ?range} below it; `subPropertyOf` {=rdfs:subPropertyOf .rdf:Property label} relates a `property` {+rdf:Property ?domain} to the `property` {+rdf:Property ?range} it refines; `domain` {=rdfs:domain .rdf:Property label} says a `property` {+rdf:Property ?domain} applies to a `class` {+rdfs:Class ?range}; `range` {=rdfs:range .rdf:Property label} says a `property` {+rdf:Property ?domain} may produce a `class` {+rdfs:Class ?range}.
 
+`First List Item` {=rdf:first .rdf:Property label} reads a `list` {+rdf:List ?domain} to a `resource` {+rdfs:Resource ?range}; `Rest List Item` {=rdf:rest .rdf:Property label} reads a `list` {+rdf:List ?domain} to the next `list` {+rdf:List ?range} — the chain terminating at `nil` {=rdf:nil .rdf:List label}, the empty list itself. `List` {=rdf:List .Class label} is a `subclass` {+rdfs:Resource ?subClassOf} of `Resource`; `Bag` {=rdf:Bag .Class label} — a `subclass` {+rdfs:Container ?subClassOf}; `Seq` {=rdf:Seq .Class label} — a `subclass` {+rdfs:Container ?subClassOf}; `Alt` {=rdf:Alt .Class label} — a `subclass` {+rdfs:Container ?subClassOf}: the unordered, ordered and alternative containers under `Container` {=rdfs:Container .Class label}, itself a `subclass` {+rdfs:Resource ?subClassOf} of `Resource`. `member` {=rdfs:member .rdf:Property label} ties any `resource` {+rdfs:Resource ?domain} to another `resource` {+rdfs:Resource ?range}; `ContainerMembershipProperty` {=rdfs:ContainerMembershipProperty .Class label} is a `subclass` {+rdf:Property ?subClassOf} marking which properties may play that role.
 
-`seeAlso` {=rdfs:seeAlso .rdf:Property label}
-`isDefinedBy` {=rdfs:isDefinedBy .rdf:Property label}
-`subClassOf` {=rdfs:subClassOf .rdf:Property label}
-`subPropertyOf` {=rdfs:subPropertyOf .rdf:Property label}
-`domain` {=rdfs:domain .rdf:Property label}
-`range` {=rdfs:range .rdf:Property label}
-`member` {=rdfs:member .rdf:Property label}
-`Container` {=rdfs:Container .Class label}
-`ContainerMembershipProperty` {=rdfs:ContainerMembershipProperty .Class label}
+A `CompoundLiteral` {=rdf:CompoundLiteral .Class label} is a `subclass` {+rdfs:Resource ?subClassOf} of `Resource` bundling a value with its `Compound Literal Language` {=rdf:language .rdf:Property label} — a `property` {+rdf:CompoundLiteral ?domain} — and `Compound Literal Direction` {=rdf:direction .rdf:Property label} — a `property` {+rdf:CompoundLiteral ?domain}. Literal payloads come typed as `Language-tagged String` {=rdf:langString .rdfs:Datatype label} — a `literal` {+rdfs:Literal ?subClassOf}; `Plain Literal` {=rdf:PlainLiteral .rdfs:Datatype label} — a `literal` {+rdfs:Literal ?subClassOf}; `HTML` {=rdf:HTML .rdfs:Datatype label} — a `literal` {+rdfs:Literal ?subClassOf}; `XMLLiteral` {=rdf:XMLLiteral .rdfs:Datatype label} — a `literal` {+rdfs:Literal ?subClassOf}; `JSON` {=rdf:JSON .rdfs:Datatype label} — a `literal` {+rdfs:Literal ?subClassOf}.
 
 ### XSD
 `xsd:anyType` {=xsd:anyType .rdfs:Datatype label}
