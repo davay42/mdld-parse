@@ -3456,7 +3456,7 @@ Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Employee must 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:advanced/>
 
-## HR Records Shape {=ex:Employees.sh:NodeShape label}
+## HR Records Shape {=ex:Employees .sh:NodeShape label}
 
 We keep the personnel file for a small company. Every [Employee] {+ex:Employee ?sh:targetClass} on file must satisfy our full rulebook at once: a valid [department] {+ex:DepartmentRule ?sh:property sh:name}, a permissible [status] {+ex:StatusRule ?sh:property sh:name}, enough finished [projects] {+ex:ProjectsRule ?sh:property sh:name}, and a positive [salary] {+ex:SalaryRule ?sh:property sh:name}.
 
