@@ -432,7 +432,7 @@ for (const [shape, nodes] of Object.entries(evaluate({ quads, context }).records
 
 The whole loop still fits in the single file: parser, canonical generator,
 SHACL evaluator/projection, record renderer, live editor, and graph cortex —
-about 60 kB gzip — enough to carry text → quads → tables → violations → shapes
+about 65 kB gzip — enough to carry text → quads → tables → violations → shapes
 → text vortices → knowledge without leaving the document.
 
 ### The Loom
@@ -533,7 +533,7 @@ merge replays it; the address locates any claim to its exact characters).
 
 The entire method needs exactly three primitives: **parseable text**,
 **JS quad arrays**, and **decidable equality** (generate-compare or hash).
-MD-LD ships all three in one ~60 kB file, but nothing in the cycle is
+MD-LD ships all three in one ~65 kB file, but nothing in the cycle is
 MD-LD-specific — the shapes are data, the violations are a work list, the
 seals are hashes, the ledger is statements. Hand this document and the
 library to an agent in any environment and the loop closes the same way:

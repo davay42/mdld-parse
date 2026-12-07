@@ -156,7 +156,7 @@ const merged = merge([doc1, doc2, doc3]);
 ## 📦 Installation
 
 **One file. Zero dependencies. Fully self-contained** — `mdld-parse.js`
-(~237 kB) is the entire engine: parser, canonical generator, SHACL validator
+(~242 kB) is the entire engine: parser, canonical generator, SHACL validator
 (`evaluate`/`validate`/`extract`), graph renderer (`<quad-graph>`, browser-only,
 exported as `undefined` elsewhere), merge, render, and the token-based
 highlighter (`highlightTokens`, `highlightElement`, `clearHighlights`). There are no
