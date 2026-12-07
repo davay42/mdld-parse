@@ -16,6 +16,7 @@ import {
 export { default as QuadGraph } from './graph.js';
 export { MdldEditor } from './highlight.js';
 export { validate, Validator, evaluate, createShapeDetector, Store, SUPPORTED_VOCABULARY, isSupportedTerm, extractGraph, extract, recordTable } from './evaluate.js';
+export { checkLiterals, DATATYPES } from './datatypes.js';
 
 export { parse, merge, generate, generateNode, DEFAULT_CONTEXT, DataFactory, hash, expandIRI, shortenIRI, parseSemanticBlock, locate, render, deconstruct, highlightTokens, highlightElement, clearHighlights };
 

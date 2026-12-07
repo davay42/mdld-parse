@@ -22,7 +22,7 @@ const isCustom = v => typeof v === 'string' && v.includes('alice@example.com,202
 /** Structural signature: everything except literal values and node IRIs. */
 function signature(file) {
   const { quads, context } = parse({ text: readFileSync(join(dir, file), 'utf8') })
-  const report = evaluate({ quads, context, allowJS: true })
+  const report = evaluate({ quads, context })
 
   // rdfs:seeAlso anchors are cross-language links, not structure — excluded
   // from the quad count so variants stay comparable to the English baseline.
@@ -61,6 +61,7 @@ function signature(file) {
     unanchored,
     badTargets,
     violations: report.violations.length,
+    illTyped: report.illTyped.length,
     recordCount: records.length,
     records,
   }
@@ -72,13 +73,14 @@ let failed = false
 // Baseline = English project.md (or first file alphabetically if absent)
 const baseline = results.find(r => r.file === 'project.md') ?? results[0]
 
-console.log('file            quads  see  viol  records')
+console.log('file            quads  see  viol  ill  records')
 for (const r of results) {
   const ok = r.quads === baseline.quads && r.violations === baseline.violations
+    && r.illTyped === baseline.illTyped
     && r.recordCount === baseline.recordCount && JSON.stringify(r.records) === JSON.stringify(baseline.records)
     && r.unanchored.length === 0 && r.badTargets.length === 0
   if (!ok) failed = true
-  console.log(`${r.file.padEnd(15)} ${String(r.quads).padStart(5)} ${String(r.seeAlso).padStart(4)} ${String(r.violations).padStart(5)} ${String(r.recordCount).padStart(8)}  ${ok ? 'ok' : 'MISMATCH'}`)
+  console.log(`${r.file.padEnd(15)} ${String(r.quads).padStart(5)} ${String(r.seeAlso).padStart(4)} ${String(r.violations).padStart(5)} ${String(r.illTyped).padStart(4)} ${String(r.recordCount).padStart(8)}  ${ok ? 'ok' : 'MISMATCH'}`)
   if (r.unanchored.length) console.log(`  unanchored: ${r.unanchored.slice(0, 3).join(', ')}`)
   if (r.badTargets.length) console.log(`  bad seeAlso targets: ${r.badTargets.length}`)
 }

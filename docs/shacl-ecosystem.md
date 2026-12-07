@@ -124,7 +124,7 @@ The core operation — one traversal per (shape, focus node) produces **both vie
 ```javascript
 import { evaluate } from 'mdld-parse'
 
-const report = evaluate({ quads, allowJS: true, context })
+const report = evaluate({ quads, context })
 // report.conforms  — true when violations is empty
 // report.violations — ValidationResult[] (same as validate().results)
 // report.records    — { [shapeIRI]: { [nodeKey]: pojo } } (same as extract byNode)
@@ -134,12 +134,11 @@ const report = evaluate({ quads, allowJS: true, context })
 |--------|------|-------------|
 | `quads` / `shapes`+`data` | `Quad[]` | Input graph (auto-classified or pre-split) |
 | `shape` | `string` | Restrict evaluation to one shape IRI |
-| `allowJS` | `boolean` | Opt-in `sh:js` execution — **default `false`** (untrusted shapes can't run code) |
 | `context` | `Object` | Prefix map for messages and record keys |
 | `byNode` | `boolean` | Key records by focus IRI — **default `true`** |
 | `maxDepth` | `number` | Projection recursion cap — default `32` |
 
-`validate()` and `extract()` are thin views over `evaluate()` — same evaluation, different projection. `sh:js` constraints honor `allowJS` identically in both views, so violations and records can never disagree.
+`validate()` and `extract()` are thin views over `evaluate()` — same evaluation, different projection, so violations and records can never disagree.
 
 ### `validate(options) → { conforms, results }`
 
@@ -184,7 +183,7 @@ const isShape = detector.classify(quad)
 
 ### `extract(input, shapeIRI?, options?) → Object | Object[]`
 
-Projects data through a shape into plain JavaScript objects — the SHACL shape acts as the extraction schema (the `rdf-lens` idea, zero dependencies). **Every emitted key is a validated fact, and every emitted record satisfies the node shape**: node-level constraints (`sh:closed`, `sh:not`, `sh:and`/`or`/`xone` on the node, …) gate whole records; each property is extracted only if its values conform to the property shape — offending fields are omitted, and focus nodes left with no conforming fields are dropped entirely. A missing key *is* the violation rendered structurally. (`sh:js` constraints run during projection only when `allowJS: true` is passed — js-guarded fields that fail are omitted, keeping projection and validation in sync.) For each extractable property it resolves `sh:path` values, uses `sh:name` (falling back to the path's local name) as the key, and casts literals by datatype: `xsd:integer`/`decimal`/etc. → `Number`, `xsd:boolean` → `boolean`, `xsd:date`/`dateTime` → `Date`, everything else → `string`.
+Projects data through a shape into plain JavaScript objects — the SHACL shape acts as the extraction schema (the `rdf-lens` idea, zero dependencies). **Every emitted key is a validated fact, and every emitted record satisfies the node shape**: node-level constraints (`sh:closed`, `sh:not`, `sh:and`/`or`/`xone` on the node, …) gate whole records; each property is extracted only if its values conform to the property shape — offending fields are omitted, and focus nodes left with no conforming fields are dropped entirely. A missing key *is* the violation rendered structurally. For each extractable property it resolves `sh:path` values, uses `sh:name` (falling back to the path's local name) as the key, and casts literals by datatype: `xsd:integer`/`decimal`/etc. → `Number`, `xsd:boolean` → `boolean`, `xsd:date`/`dateTime` → `Date`, everything else → `string`.
 
 "Extractable properties" means `sh:property` links **plus** PropertyShape members of `sh:and`/`sh:or`/`sh:xone` compositions (`sh:not` members are excluded — they describe what must *not* appear), and a shape's own `sh:path` when the shape is property-shape-like. `sh:deactivated` property shapes are skipped. `sh:node` and `sh:qualifiedValueShape` both recurse into nested POJOs; RDF lists (`rdf:first`/`rdf:rest`) become arrays; IRIs without a shape project to their IRI string.
 
@@ -214,7 +213,7 @@ This validator is intentionally scoped. Here's what it **doesn't** do, and why:
 | Feature | Status | Reason |
 |---------|--------|--------|
 | **SHACL-SPARQL** (`sh:sparql`, `sh:targetWhere`) | ❌ Not supported | Requires a SPARQL engine — out of scope for a zero-dep validator |
-| **SHACL-JS** (`sh:js` + `sh:script`) | ⚠️ Opt-in | Executes arbitrary JS — enable only for trusted shapes via `allowJS: true` |
+| **SHACL-JS** (`sh:js` + `sh:script`) | ❌ Not supported | Executes arbitrary JS — deliberately out of scope: validation stays a pure text→verdict loop |
 | **SHACL-AF** (rules, inference, functions) | ❌ Not supported | Different use case; can be added as a separate package |
 | **SHACL-UI** | ❌ Not supported | Orthogonal concern |
 | **Full RDFS entailment** | ⚠️ Partial | Only `rdfs:subClassOf` for `sh:class`; no `rdfs:subPropertyOf`, no domain/range inference |
@@ -306,7 +305,7 @@ src/evaluate.js (~1,600 LOC)
 | API | Async | Sync |
 | SHACL Core | ✅ Full | ✅ Full |
 | SHACL-SPARQL | ✅ Supported | ❌ Out of scope |
-| SHACL-JS | ❌ Not supported | ⚠️ Opt-in (`allowJS`) |
+| SHACL-JS | ❌ Not supported | ❌ Not supported |
 | SHACL-AF | Partial | ❌ Out of scope |
 | Custom stores | Requires grapoi compat | Works with any DatasetCore |
 | Factory flexibility | Any RDF/JS factory | Specialized to mdld-parse |
@@ -327,7 +326,7 @@ const report = validate({ shapes: shapesQuads,  dataQuads })
 
 **Breaking changes:**
 - Sync API (no `await`)
-- No SPARQL/AF support; SHACL-JS only with explicit `allowJS: true`
+- No SPARQL/AF/JS support — no code execution anywhere in the loop
 - Different error shapes on malformed input
 
 ## The Self-Validating Loop
@@ -397,11 +396,10 @@ Authoring rules learned the hard way:
 
 ### Trust boundary
 
-`sh:js` executes arbitrary JavaScript — **disabled by default**. Enable only
-for trusted shapes: `validate({ quads, allowJS: true })` or
-`new Validator(shapeQuads, { allowJS: true })`. `tests/shacl-selftest.mjs` opts in
-explicitly because the catalog is trusted. Never enable on crawled or
-untrusted documents.
+No code execution, ever: SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`,
+`jsLibrary*`) is not implemented, so shapes are pure data — any document,
+crawled or trusted, can be validated without a sandbox. `tests/shacl-selftest.mjs`
+needs no opt-in flags.
 
 **Current status:** 32/32 demos pass, 0 skipped; 32/32 `cat:extractedPOJO`
 blocks verified against `extract`; catalog conforms to its own
@@ -465,11 +463,13 @@ mdld-parse validates RDF data against SHACL shapes on mdld-parse's own principle
 
 ### Scope
 
-**In scope — SHACL Core** (W3C REC-shacl): every SHACL 1.1 Core constraint component except `qualifiedValueShapesDisjoint` — deprecated upstream, absent from the SHACL 1.2 Core WD — plus all target types, all property path types, logical constraints (`not`/`and`/`or`/`xone`), qualified counts, closed shapes, severity/message/deactivated, and `sh:js` (opt-in via `allowJS`).
+**In scope — SHACL Core** (W3C REC-shacl): every SHACL 1.1 Core constraint component except `qualifiedValueShapesDisjoint` — deprecated upstream, absent from the SHACL 1.2 Core WD — plus all target types, all property path types, logical constraints (`not`/`and`/`or`/`xone`), qualified counts, closed shapes, severity/message/deactivated. SHACL-JS is deliberately excluded — no code execution in the loop.
 
 **SHACL 1.2 Core WD additions not yet implemented:** list constraints (`memberShape`, `minListLength`, `maxListLength`, `uniqueMembers`), `singleLine`/`flags`, `subsetOf`, `someValue`, RDF-star reification components, `rootClass`, `uniqueValuesFor`, and the SPARQL-dependent targets (`targetWhere`, `sh:shape`, `sh:ShapeClass`).
 
-**Out of scope:** SHACL-SPARQL (`sh:sparql`, `sh:targetWhere`, `sh:ask`/`select`/`construct`/`update`), SHACL-AF (rules, functions, entailment regimes), SHACL-UI, `sh:jsLibrary*`/`jsFunctionName` (external libraries are never fetched), full RDFS entailment (only `rdfs:subClassOf` for `sh:class`/targeting and `rdfs:subPropertyOf` for property-pair constraints), `qualifiedValueShapesDisjoint`.
+**Beyond SHACL — datatype soundness:** `evaluate()`/`validate()` also run `checkLiterals()`, a graph-wide sweep flagging ill-typed literals (RDF 1.1 Concepts §5.1) — `^^xsd:decimal` values like `"$25,000"` whose lexical form can't map to the declared type. Results land in `report.illTyped` (`{subject, predicate, value, datatype, reason}`), deliberately outside `violations`/`conforms` since they're data defects, not shape violations. Only registry datatypes are checked; unknown types pass through. `DATATYPES` exposes the shared lexical/cast table that `castLiteral` and comparison coercion also consume.
+
+**Out of scope:** SHACL-SPARQL (`sh:sparql`, `sh:targetWhere`, `sh:ask`/`select`/`construct`/`update`), SHACL-AF (rules, functions, entailment regimes), SHACL-UI, SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`, `jsLibrary*` — no code execution), full RDFS entailment (only `rdfs:subClassOf` for `sh:class`/targeting and `rdfs:subPropertyOf` for property-pair constraints), `qualifiedValueShapesDisjoint`.
 
 ### Integration with mdld-parse
 
@@ -501,17 +501,13 @@ All path types resolve through `resolvePath`: predicate IRIs, and complex struct
 
 `(shapeTerm, focusNode)` pairs are tracked in `ctx.visited`; revisiting returns `conforms: true` (optimistic cycle-breaking), then the key is removed so sibling branches can re-validate.
 
-### SHACL-JS
-
-`sh:js` → `sh:JSConstraint` → `sh:script` literal. Compiled once per constraint (`ctx.jsCache`) via `new Function('value','term','focusNode','values','graph','termEquals','valuesOf', src)` — same realm, validator helpers in scope, `value` bound to the lexical form. **Disabled by default**; requires `allowJS: true`. Missing `sh:script` or compile errors throw.
-
 ### sh:message templating
 
 `{$value}`, `{$path}`, `{$focusNode}` placeholders are substituted per violation.
 
 ### Error handling
 
-Malformed RDF lists and missing `sh:script` throw with context. Everything else degrades to violations, never crashes.
+Malformed RDF lists throw with context. Everything else degrades to violations, never crashes.
 
 ### Testing strategy
 

@@ -27,7 +27,6 @@ are never flagged — only actual shape usage is.
 [cat:pack/iri/datatype] {+cat:pack/iri/datatype ?sh:property}
 [cat:pack/iri/disjoint] {+cat:pack/iri/disjoint ?sh:property}
 [cat:pack/iri/equals] {+cat:pack/iri/equals ?sh:property}
-[cat:pack/iri/js] {+cat:pack/iri/js ?sh:property}
 [cat:pack/iri/lessThan] {+cat:pack/iri/lessThan ?sh:property}
 [cat:pack/iri/lessThanOrEquals] {+cat:pack/iri/lessThanOrEquals ?sh:property}
 [cat:pack/iri/node] {+cat:pack/iri/node ?sh:property}
@@ -94,12 +93,6 @@ Every constraint that references another resource — classes, datatypes, shapes
 [equals] {sh:name}
 [sh:IRI] {+sh:IRI ?sh:nodeKind}
 [sh:equals] {+sh:equals ?sh:path}
-
-## pack/iri/js {=cat:pack/iri/js .sh:PropertyShape}
-[IRI required — {$focusNode} on {$path}] {sh:message}
-[js] {sh:name}
-[sh:IRI] {+sh:IRI ?sh:nodeKind}
-[sh:js] {+sh:js ?sh:path}
 
 ## pack/iri/lessThan {=cat:pack/iri/lessThan .sh:PropertyShape}
 [IRI required — {$focusNode} on {$path}] {sh:message}

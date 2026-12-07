@@ -9,7 +9,8 @@
  * ontologies, that the walk graph contains:
  *   - at least one rdf:type triple            (error if absent)
  *   - at least one rdfs:label triple          (error if absent)
- *   - declared types matching the ontology's  (warning if different)
+ *   - declared types matching the ontology's  (warning if different —
+ *     modulo the owl:→rdfs:/rdf: translation documented at TYPE_CANON)
  *   - label text matching the ontology's      (warning if different)
  *
  * It also reports progress toward the end state: walk.md's quad set vs the
@@ -48,6 +49,26 @@ const LAYERS = [
 
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
 const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label'
+const OWL_NS = 'http://www.w3.org/2002/07/owl#'
+
+// walk.md deliberately translates OWL typing into the RDF/RDFS vocabulary:
+//   owl:Class                -> rdfs:Class
+//   owl:ObjectProperty       -> rdf:Property
+//   owl:DatatypeProperty     -> rdf:Property
+//   owl:AnnotationProperty   -> rdf:Property
+//   owl:NamedIndividual      -> (dropped — walk carries no OWL individuals)
+// Canonicalize rdf:type objects through this map on BOTH sides so the
+// translation compares equal; NamedIndividual type quads are ignored as noise.
+const TYPE_CANON = new Map([
+  [`${OWL_NS}Class`, 'http://www.w3.org/2000/01/rdf-schema#Class'],
+  [`${OWL_NS}ObjectProperty`, 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property'],
+  [`${OWL_NS}DatatypeProperty`, 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property'],
+  [`${OWL_NS}AnnotationProperty`, 'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property'],
+])
+const OWL_NAMED_INDIVIDUAL = `${OWL_NS}NamedIndividual`
+const isTypeQuad = q => q.predicate.value === RDF_TYPE
+const canonType = q => isTypeQuad(q) ? (TYPE_CANON.get(q.object.value) ?? q.object.value) : q.object.value
+const isIgnoredType = q => isTypeQuad(q) && q.object.value === OWL_NAMED_INDIVIDUAL
 
 // ── term index: iri -> { types:Set, label } from the source ontologies ───────
 const NOISE = new Set([
@@ -55,7 +76,7 @@ const NOISE = new Set([
   'http://www.w3.org/2000/01/rdf-schema#comment',
 ])
 const quadKey = q => JSON.stringify([
-  q.subject.value, q.predicate.value, q.object.value,
+  q.subject.value, q.predicate.value, canonType(q),
   q.object.datatype ?? null, q.object.language ?? null,
 ])
 const ontologyQuads = new Map() // key -> file
@@ -63,12 +84,12 @@ const terms = new Map()
 for (const { name, file, ns } of LAYERS) {
   const { quads: oq } = parse({ text: readFileSync(join(here, file), 'utf8') })
   for (const q of oq) {
-    if (!NOISE.has(q.predicate.value)) ontologyQuads.set(quadKey(q), name)
+    if (!NOISE.has(q.predicate.value) && !isIgnoredType(q)) ontologyQuads.set(quadKey(q), name)
     const s = q.subject.value
     if (!s.startsWith(ns) || s === ns) continue
     if (!terms.has(s)) terms.set(s, { layer: file, types: new Set(), label: null })
     const t = terms.get(s)
-    if (q.predicate.value === RDF_TYPE) t.types.add(q.object.value)
+    if (isTypeQuad(q) && !isIgnoredType(q)) t.types.add(canonType(q))
     if (q.predicate.value === RDFS_LABEL && !t.label) t.label = q.object.value
   }
 }
@@ -83,7 +104,7 @@ for (const q of quads) {
   if (!terms.has(s)) continue // only track ontology terms
   if (!declared.has(s)) declared.set(s, { types: new Set(), labels: [] })
   const d = declared.get(s)
-  if (q.predicate.value === RDF_TYPE) d.types.add(q.object.value)
+  if (isTypeQuad(q)) d.types.add(canonType(q))
   if (q.predicate.value === RDFS_LABEL) d.labels.push(q.object.value)
 }
 

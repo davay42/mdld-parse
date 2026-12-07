@@ -60,14 +60,9 @@
 {=परियोजना:परियोजना-आकृति}
 
 #### बजट दशमलव आवश्यक है {=#budget .sh:PropertyShape sh:message}
-[परियोजना:बजट] {+परियोजना:बजट ?sh:path} ठीक [1] {sh:minCount sh:maxCount ^^xsd:integer} बार दिखना चाहिए, [decimal] {+xsd:decimal ?sh:datatype} होना चाहिए और [decimal check] {+परियोजना:DecimalCheck ?sh:js} से गुजरना चाहिए। ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
-
-```js {+परियोजना:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
+[परियोजना:बजट] {+परियोजना:बजट ?sh:path} ठीक [1] {sh:minCount sh:maxCount ^^xsd:integer} बार दिखना चाहिए, [decimal] {+xsd:decimal ?sh:datatype} होना चाहिए। ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
 [“बजट”] {=परियोजना:बजट} अंग्रेज़ी में [“Budget”] {+proj:budget ?rdfs:seeAlso}
-[“DecimalCheck”] {=परियोजना:DecimalCheck} अंग्रेज़ी में [“DecimalCheck”] {+proj:DecimalCheck ?rdfs:seeAlso}
 {=परियोजना:परियोजना-आकृति}
 
 #### स्थिति आवश्यक है {=#status .sh:PropertyShape sh:message}

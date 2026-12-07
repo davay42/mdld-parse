@@ -417,7 +417,7 @@ The point is not a prettier JSON dump. A folder of `.md`/`.mdld` files plus
 `mdld-parse.js` becomes a workbench: open a document, see admitted facts as
 tables, and read violations as the driving force of a Shapes Driven Knowledge
 Curation cycle (the loom). Each violation is a task — focus node, path, value, component,
-message — and shapes + `sh:js` turn those tasks into text vortices that pull
+message — and shapes turn those tasks into text vortices that pull
 prose toward meaningful knowledge. Drive violations to zero, then improve the
 shapes themselves — clearer `sh:name` keys, tighter paths, better `sh:message`
 text — so validation keeps authoring the schema instead of merely checking it.

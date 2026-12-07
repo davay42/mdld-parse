@@ -5348,6 +5348,222 @@ var QuadGraph = class extends Base {
 var IS_BROWSER = typeof HTMLElement !== "undefined" && typeof customElements !== "undefined" && typeof document !== "undefined";
 if (IS_BROWSER && !customElements.get("quad-graph")) customElements.define("quad-graph", QuadGraph);
 var graph_default = IS_BROWSER ? QuadGraph : void 0;
+// src/datatypes.js
+/**
+* mdld-datatypes.js — XSD datatype registry.
+*
+* One table of the built-in datatypes the engine understands, each with a
+* lexical-space test (is this string a valid lexical form?), an optional
+* cast (lexical → native JS value for POJO extraction), and optional
+* numeric coercion. `checkLiterals()` runs the standalone ill-typed-literal
+* sweep; `castLiteral()`/`toNumber()` in evaluate.js consume the same table,
+* so validation, extraction, and comparison share one source of truth.
+*
+* Datatypes not in the table are skipped — we can only assert ill-typedness
+* where we know the lexical grammar. Coverage is deliberately the types the
+* engine already casts/compares, plus trivially-checkable binary forms.
+*/
+var XSD = "http://www.w3.org/2001/XMLSchema#";
+var INT_LEX = /^[+-]?\d+$/;
+var DEC_LEX = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+var FLOAT_LEX = /^(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?INF|NaN)$/;
+var BOOL_LEX = /^(?:true|false|1|0)$/;
+var HEX_LEX = /^(?:[0-9a-fA-F]{2})*$/;
+var B64_LEX = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+String.raw`(?:Z|[+-]\d{2}:\d{2})`;
+var DATE_RE = /^(-?\d{4,})-(\d{2})-(\d{2})$/;
+var TIME_RE = /^(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
+var DATETIME_RE = /^(-?\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
+var GYEAR_RE = /^(-?\d{4,})(Z|[+-]\d{2}:\d{2})?$/;
+var GYEARMON_RE = /^(-?\d{4,})-(\d{2})(Z|[+-]\d{2}:\d{2})?$/;
+var GMON_RE = /^--(\d{2})(Z|[+-]\d{2}:\d{2})?$/;
+var GMONTHDAY_RE = /^--(\d{2})-(\d{2})(Z|[+-]\d{2}:\d{2})?$/;
+var GDAY_RE = /^---(\d{2})(Z|[+-]\d{2}:\d{2})?$/;
+var DAYS_IN_MONTH = [
+	31,
+	28,
+	31,
+	30,
+	31,
+	30,
+	31,
+	31,
+	30,
+	31,
+	30,
+	31
+];
+var isLeap = (y) => y % 4 === 0 && y % 100 !== 0 || y % 400 === 0;
+function validDateParts(y, m, d) {
+	if (y === 0 || m < 1 || m > 12 || d < 1) return false;
+	return d <= (m === 2 && isLeap(y) ? 29 : DAYS_IN_MONTH[m - 1]);
+}
+function validMonthDay(m, d) {
+	if (m < 1 || m > 12 || d < 1) return false;
+	return d <= (m === 2 ? 29 : DAYS_IN_MONTH[m - 1]);
+}
+function validTimeParts(h, m, s, tz) {
+	if (h > 23 || m > 59 || s > 59) return false;
+	if (tz === void 0) return true;
+	if (tz === "Z") return true;
+	const t = /^([+-])(\d{2}):(\d{2})$/.exec(tz);
+	if (!t) return false;
+	const th = +t[2], tm = +t[3];
+	return th <= 14 && tm <= 59 && (th < 14 || tm === 0);
+}
+var numericCast = (v) => {
+	const n = Number(v);
+	return Number.isNaN(n) ? v : n;
+};
+var floatCast = (v) => {
+	if (v === "INF" || v === "+INF") return 1e400;
+	if (v === "-INF") return -1e400;
+	if (v === "NaN") return NaN;
+	return numericCast(v);
+};
+var boolCast = (v) => v === "true" || v === "1";
+var dateCast = (v) => {
+	const d = new Date(v);
+	return Number.isNaN(d.getTime()) ? v : d;
+};
+/** Integer family: lexical digits + optional sign, bounded value space via BigInt. */
+var intDef = (min, max) => ({
+	test: (v) => {
+		if (!INT_LEX.test(v)) return false;
+		if (min === null) return true;
+		const n = BigInt(v);
+		return n >= min && n <= max;
+	},
+	cast: numericCast,
+	reason: (v) => INT_LEX.test(v) ? "out of range" : "invalid lexical form"
+});
+/** date: regex captures feed the component validators. */
+var dateDef = (re) => ({
+	test: (v) => {
+		const m = re.exec(v);
+		return !!m && validDateParts(+m[1], +m[2], +m[3]);
+	},
+	cast: dateCast
+});
+/** @type {Object<string, {test: Function, cast?: Function, reason?: string}>} */
+var DATATYPES = {};
+function def(local, d) {
+	DATATYPES[XSD + local] = d;
+}
+def("integer", intDef(null, null));
+def("int", intDef(-2147483648n, 2147483647n));
+def("long", intDef(-9223372036854775808n, 9223372036854775807n));
+def("short", intDef(-32768n, 32767n));
+def("byte", intDef(-128n, 127n));
+def("nonNegativeInteger", intDef(0n, null));
+def("positiveInteger", intDef(1n, null));
+def("nonPositiveInteger", intDef(null, 0n));
+def("negativeInteger", intDef(null, -1n));
+def("unsignedLong", intDef(0n, 18446744073709551615n));
+def("unsignedInt", intDef(0n, 4294967295n));
+def("unsignedShort", intDef(0n, 65535n));
+def("unsignedByte", intDef(0n, 255n));
+def("decimal", {
+	test: (v) => DEC_LEX.test(v),
+	cast: numericCast
+});
+def("float", {
+	test: (v) => FLOAT_LEX.test(v),
+	cast: floatCast
+});
+def("double", {
+	test: (v) => FLOAT_LEX.test(v),
+	cast: floatCast
+});
+def("boolean", {
+	test: (v) => BOOL_LEX.test(v),
+	cast: boolCast
+});
+def("date", dateDef(DATE_RE));
+def("time", {
+	test: (v) => {
+		const m = TIME_RE.exec(v);
+		return !!m && validTimeParts(+m[1], +m[2], +m[3], m[4]);
+	},
+	cast: dateCast
+});
+def("dateTime", {
+	test: (v) => {
+		const m = DATETIME_RE.exec(v);
+		return !!m && validDateParts(+m[1], +m[2], +m[3]) && validTimeParts(+m[4], +m[5], +m[6], m[7]);
+	},
+	cast: dateCast
+});
+def("dateTimeStamp", {
+	test: (v) => {
+		const m = DATETIME_RE.exec(v);
+		return !!m && m[7] !== void 0 && validDateParts(+m[1], +m[2], +m[3]) && validTimeParts(+m[4], +m[5], +m[6], m[7]);
+	},
+	cast: dateCast
+});
+def("gYear", {
+	test: (v) => {
+		const m = GYEAR_RE.exec(v);
+		return !!m && +m[1] !== 0;
+	},
+	cast: dateCast
+});
+def("gYearMonth", {
+	test: (v) => {
+		const m = GYEARMON_RE.exec(v);
+		return !!m && +m[1] !== 0 && +m[2] >= 1 && +m[2] <= 12;
+	},
+	cast: dateCast
+});
+def("gMonth", {
+	test: (v) => {
+		const m = GMON_RE.exec(v);
+		return !!m && +m[1] >= 1 && +m[1] <= 12;
+	},
+	cast: dateCast
+});
+def("gMonthDay", {
+	test: (v) => {
+		const m = GMONTHDAY_RE.exec(v);
+		return !!m && validMonthDay(+m[1], +m[2]);
+	},
+	cast: dateCast
+});
+def("gDay", {
+	test: (v) => {
+		const m = GDAY_RE.exec(v);
+		return !!m && +m[1] >= 1 && +m[1] <= 31;
+	},
+	cast: dateCast
+});
+def("duration", { test: (v) => /^-?P(?:(?:\d+(?:\.\d+)?)Y)?(?:(?:\d+(?:\.\d+)?)M)?(?:(?:\d+(?:\.\d+)?)D)?(?:T(?:(?:\d+(?:\.\d+)?)H)?(?:(?:\d+(?:\.\d+)?)M)?(?:(?:\d+(?:\.\d+)?)S)?)?$/.test(v) && /\d/.test(v.slice(v.startsWith("-") ? 2 : 1)) });
+def("hexBinary", { test: (v) => HEX_LEX.test(v) });
+def("base64Binary", { test: (v) => B64_LEX.test(v) });
+/**
+* Scan quads for ill-typed literals — `^^datatype` values whose lexical form
+* cannot map to the declared datatype's value space (RDF 1.1 Concepts §5.1).
+* Only registry datatypes are checked; everything else passes through.
+*
+* @param {Iterable} quads - quad objects with .subject/.predicate/.object terms
+* @returns {Array<{subject: string, predicate: string, value: string, datatype: string, reason: string}>}
+*/
+function checkLiterals(quads) {
+	const bad = [];
+	for (const q of quads) {
+		const o = q.object;
+		if (o?.termType !== "Literal" || !o.datatype) continue;
+		const d = DATATYPES[o.datatype.value];
+		if (!d || d.test(o.value)) continue;
+		bad.push({
+			subject: q.subject?.value ?? null,
+			predicate: q.predicate?.value ?? null,
+			value: o.value,
+			datatype: o.datatype.value,
+			reason: typeof d.reason === "function" ? d.reason(o.value) : d.reason || "invalid lexical form"
+		});
+	}
+	return bad;
+}
 // src/evaluate.js
 /**
 * mdld-shapes.js — Zero-dependency SHACL Core validator for the MD-LD ecosystem.
@@ -5363,7 +5579,6 @@ var graph_default = IS_BROWSER ? QuadGraph : void 0;
 var RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 var RDFS = "http://www.w3.org/2000/01/rdf-schema#";
 var SH = "http://www.w3.org/ns/shacl#";
-var XSD = "http://www.w3.org/2001/XMLSchema#";
 var nn = (v) => DataFactory.namedNode(v);
 var RDF_TYPE = nn(RDF + "type");
 var RDF_FIRST = nn(RDF + "first");
@@ -5755,8 +5970,7 @@ var CONSTRAINT_PREDICATES = [
 	"ignoredProperties",
 	"qualifiedValueShape",
 	"qualifiedMinCount",
-	"qualifiedMaxCount",
-	"js"
+	"qualifiedMaxCount"
 ];
 var SUPPORTED_VOCABULARY = {
 	constraints: new Set(CONSTRAINT_PREDICATES),
@@ -5952,11 +6166,6 @@ function extractConstraints(shapesDS, shapeTerm) {
 				closed: raw !== false && !(isLiteral(raw) && ["false", "0"].includes(raw.value.toLowerCase())),
 				ignoredProperties: p.ignoredProperties ? readListParam(p.ignoredProperties) : []
 			})
-		},
-		{
-			param: "js",
-			component: "JSConstraintComponent",
-			many: true
 		}
 	];
 	for (const spec of specs) {
@@ -6156,14 +6365,9 @@ function transitive(ds, start, pred, includeStart) {
 }
 function toNumber(t) {
 	if (!isLiteral(t)) return NaN;
-	const v = t.value;
-	if (t.datatype) {
-		const dt = t.datatype.value;
-		if (dt === XSD + "integer" || dt === XSD + "int" || dt === XSD + "long" || dt === XSD + "short" || dt === XSD + "byte" || dt === XSD + "nonNegativeInteger" || dt === XSD + "positiveInteger" || dt === XSD + "unsignedInt" || dt === XSD + "unsignedLong") return parseInt(v, 10);
-		if (dt === XSD + "decimal" || dt === XSD + "float" || dt === XSD + "double") return parseFloat(v);
-	}
-	const n = Number(v);
-	return isNaN(n) ? NaN : n;
+	const def = t.datatype ? DATATYPES[t.datatype.value] : null;
+	const n = def?.cast ? def.cast(t.value) : Number(t.value);
+	return typeof n === "number" ? n : NaN;
 }
 function toDate(t) {
 	if (!isLiteral(t)) return NaN;
@@ -6187,27 +6391,6 @@ function checkNodeKind(value, nodeKindIRI) {
 		case "IRIOrLiteral": return isNamedNode(value) || isLiteral(value);
 		default: return true;
 	}
-}
-/**
-* Compile a sh:script body into a callable function.
-* Same realm, no sandbox: the script runs with validator helpers in scope —
-* value, term, focusNode, values, graph, termEquals, valuesOf.
-*/
-function compileJs(src, shapeTerm) {
-	try {
-		return new Function("value", "path", "focusNode", src);
-	} catch (e) {
-		throw new Error(`sh:js compile error in shape ${shapeTerm?.value}: ${e.message}`);
-	}
-}
-/** Resolve the JS source for a sh:js parameter (JSConstraint node or inline literal). */
-function jsSource(shapesDS, jsTerm) {
-	if (isLiteral(jsTerm)) return jsTerm.value;
-	const scripts = valuesOf(shapesDS, jsTerm, sh("script"));
-	if (scripts.length > 0) return scripts[0].value;
-	const alt = valuesOf(shapesDS, jsTerm, sh("js"));
-	if (alt.length > 0 && isLiteral(alt[0])) return alt[0].value;
-	throw new Error(`sh:js constraint ${jsTerm?.value} has no sh:script`);
 }
 /** Invert an MD-LD context {prefix: iri} into a longest-first [iri, prefix] list for message shortening. */
 function buildPrefixes(context) {
@@ -6460,27 +6643,6 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 			}));
 			break;
 		}
-		case "JSConstraintComponent": {
-			if (!ctx.allowJS) break;
-			const fnNames = isLiteral(params.js) ? [] : valuesOf(shapesDS, params.js, sh("jsFunctionName"));
-			let fn;
-			if (fnNames.length > 0) {
-				const name = fnNames[0].value;
-				fn = ctx.jsLibraries?.[name];
-				if (typeof fn !== "function") throw new Error(`sh:jsFunctionName "${name}" not provided in jsLibraries`);
-			} else {
-				const src = jsSource(shapesDS, params.js);
-				ctx.jsCache ??= /* @__PURE__ */ new Map();
-				const key = termKey(params.js);
-				fn = ctx.jsCache.get(key);
-				if (!fn) {
-					fn = compileJs(src, ctx.shapeTerm);
-					ctx.jsCache.set(key, fn);
-				}
-			}
-			if (!fn(value, ctx.path || null, focusNode)) violations.push(viol());
-			break;
-		}
 		case "QualifiedMinCountConstraintComponent":
 			if (values.filter((v) => {
 				const innerCtx = {
@@ -6592,13 +6754,16 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 	parentCtx.visited.delete(key);
 	return violations;
 }
-/** Split mixed quads into shape/data datasets, mirroring validate(). */
+/** Split mixed quads into shape/data datasets, mirroring validate().
+*  `text` sugar: { text } parses MD-LD source when no explicit quad source
+*  (quads/shapes/data) is given — evaluate({ text }) is the one-call form. */
 function resolveDatasets(input) {
-	const options = Array.isArray(input) ? { quads: input } : input;
-	if (options.quads) {
+	const options = Array.isArray(input) ? { quads: input } : input || {};
+	const quads = options.quads ?? (typeof options.text === "string" && !options.shapes && !options.data ? parse({ text: options.text }).quads : void 0);
+	if (quads) {
 		const detector = options.classify ? null : createShapeDetector();
 		const sq = [], dq = [];
-		for (const q of options.quads) ((options.classify ? options.classify(q) : detector.classify(q)) ? sq : dq).push(q);
+		for (const q of quads) ((options.classify ? options.classify(q) : detector.classify(q)) ? sq : dq).push(q);
 		return {
 			shapesDS: new Store(sq),
 			dataDS: new Store(dq)
@@ -6633,48 +6798,10 @@ function localName(iri) {
 	const i = Math.max(iri.lastIndexOf("#"), iri.lastIndexOf("/"), iri.lastIndexOf(":"));
 	return i >= 0 ? iri.slice(i + 1) : iri;
 }
-var NUMERIC_LOCALNAMES = /* @__PURE__ */ new Set([
-	"integer",
-	"int",
-	"long",
-	"short",
-	"byte",
-	"nonNegativeInteger",
-	"nonPositiveInteger",
-	"positiveInteger",
-	"negativeInteger",
-	"unsignedInt",
-	"unsignedLong",
-	"unsignedShort",
-	"unsignedByte",
-	"decimal",
-	"float",
-	"double"
-]);
-var DATE_LOCALNAMES = /* @__PURE__ */ new Set([
-	"date",
-	"dateTime",
-	"dateTimeStamp",
-	"time",
-	"gYear",
-	"gYearMonth",
-	"gMonth",
-	"gMonthDay",
-	"gDay"
-]);
 /** Cast an RDF literal to a native JS value based on its datatype. */
 function castLiteral(term) {
-	const local = term.datatype ? localName(term.datatype.value) : "";
-	if (local === "boolean") return term.value === "true" || term.value === "1";
-	if (NUMERIC_LOCALNAMES.has(local)) {
-		const n = Number(term.value);
-		return isNaN(n) ? term.value : n;
-	}
-	if (DATE_LOCALNAMES.has(local)) {
-		const d = new Date(term.value);
-		return isNaN(d.getTime()) ? term.value : d;
-	}
-	return term.value;
+	const def = term.datatype ? DATATYPES[term.datatype.value] : null;
+	return def?.cast ? def.cast(term.value) : term.value;
 }
 /** Shorten an IRI to prefix:local for POJO output when a context prefix matches; full IRI otherwise. */
 function shortenDataIRI(iri, prefixes) {
@@ -6813,10 +6940,7 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
 			const ok = options?.conforms?.get(gk);
 			if (ok === void 0 ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode, {
 				visited: /* @__PURE__ */ new Set(),
-				shapeCache,
-				jsCache: /* @__PURE__ */ new Map(),
-				allowJS: options?.allowJS === true,
-				jsLibraries: options?.jsLibraries
+				shapeCache
 			}).length > 0 : !ok) continue;
 		}
 		for (const pathTerm of entry.pathTerms) {
@@ -6959,7 +7083,7 @@ function extractGraph(input, shapeIRI, options = {}) {
 * lists become arrays. Single-target shapes return one object; multiple
 * targets return an array.
 *
-* @param {Quad[]|{quads?:Quad[], shapes?:Quad[], data?:Quad[]}} input
+* @param {Quad[]|{quads?:Quad[], shapes?:Quad[], data?:Quad[], text?:string}} input
 * @param {string} [shapeIRI]  NodeShape IRI (defaults to first non-deactivated shape)
 * @param {Object} [options]   { arrays?: boolean (always emit arrays), maxDepth?: number,
 *                               byNode?: boolean (return {focusValue: pojo} instead of pojo(s)) }
@@ -7000,22 +7124,20 @@ var EVAL_NODE_LEVEL_SKIP = [
 * @param {Array}  [options.quads]   - All quads (auto-classified)
 * @param {Array}  [options.shapes]  - Shape quads only
 * @param {Array}  [options.data]    - Data quads only
+* @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
 * @param {string} [options.shape]   - Restrict to one shape IRI
-* @param {boolean}[options.allowJS] - Opt-in sh:js execution (default false)
 * @param {Object} [options.context] - Prefix context for messages/keys
 * @param {boolean}[options.byNode]  - Key records by focus IRI (default true)
 * @param {number} [options.maxDepth] - Projection recursion cap (default 32)
-* @returns {{ conforms: boolean, violations: Array, records: Object }}
+* @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array }}
 */
 function evaluate(options = {}) {
 	const { shapesDS, dataDS } = resolveDatasets(options);
+	const illTyped = [...checkLiterals(dataDS), ...checkLiterals(shapesDS)];
 	const prefixes = buildPrefixes(options.context);
-	const allowJS = options.allowJS === true;
-	const jsLibraries = options.jsLibraries;
 	const byNode = options.byNode !== false;
 	const maxDepth = options.maxDepth ?? 32;
 	const shapeCache = /* @__PURE__ */ new Map();
-	const jsCache = /* @__PURE__ */ new Map();
 	const conforms = /* @__PURE__ */ new Map();
 	let shapeTerms = findShapes(shapesDS).map((k) => getShapeTerm(shapesDS, k)).filter(Boolean);
 	if (options.shape) {
@@ -7033,9 +7155,6 @@ function evaluate(options = {}) {
 			visited: /* @__PURE__ */ new Set(),
 			shapeTerm,
 			shapeCache,
-			jsCache,
-			allowJS,
-			jsLibraries,
 			prefixes,
 			conforms
 		};
@@ -7043,16 +7162,12 @@ function evaluate(options = {}) {
 		const kept = !getShapeInfo(shapesDS, shapeTerm, shapeCache).constraints.some((c) => !EVAL_NODE_LEVEL_SKIP.includes(c.component)) ? targets : targets.filter((t) => validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t, {
 			visited: /* @__PURE__ */ new Set(),
 			shapeCache,
-			jsCache,
-			allowJS,
-			jsLibraries,
 			prefixes,
 			conforms
 		}, { nodeLevelOnly: true }).length === 0);
 		const pojoOptions = {
 			...options,
 			prefixes,
-			allowJS,
 			conforms
 		};
 		const pojos = kept.map((t) => pojoForNode(dataDS, shapesDS, shapeTerm, t, shapeCache, /* @__PURE__ */ new Set(), maxDepth, pojoOptions));
@@ -7076,7 +7191,8 @@ function evaluate(options = {}) {
 	return {
 		conforms: uniqueViolations.length === 0,
 		violations: uniqueViolations,
-		records
+		records,
+		illTyped
 	};
 }
 /**
@@ -7086,14 +7202,16 @@ function evaluate(options = {}) {
 * @param {Array}  [options.quads]   - All quads (auto-classified into shapes + data)
 * @param {Array}  [options.shapes]  - Shape quads only
 * @param {Array}  [options.data]    - Data quads only
+* @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
 * @param {Function} [options.classify] - Custom quad classifier
-* @returns {{ conforms: boolean, results: Array }}
+* @returns {{ conforms: boolean, results: Array, illTyped: Array }}
 */
 function validate(options) {
 	const report = evaluate(options);
 	return {
 		conforms: report.conforms,
-		results: report.violations
+		results: report.violations,
+		illTyped: report.illTyped
 	};
 }
 /**
@@ -7110,7 +7228,6 @@ var Validator = class {
 		return validate({
 			shapes: this.#shapeQuads,
 			data: dataQuads,
-			allowJS: this.#options.allowJS,
 			context: this.#options.context
 		});
 	}
@@ -7131,4 +7248,4 @@ function updateValue({ text, quad, value, origin }) {
 	if (!location || !location.valueRange) return text;
 	return text.substring(0, location.valueRange.start) + value + text.substring(location.valueRange.end);
 }
-export { DEFAULT_CONTEXT, DataFactory, MdldEditor, graph_default as QuadGraph, SUPPORTED_VOCABULARY, Store, Validator, clearHighlights, createShapeDetector, deconstruct, evaluate, expandIRI, extract, extractGraph, generate, generateNode, hash, highlightElement, highlightTokens, isSupportedTerm, locate, merge, parse, parseSemanticBlock, recordTable, render, shortenIRI, updateValue, validate };
+export { DATATYPES, DEFAULT_CONTEXT, DataFactory, MdldEditor, graph_default as QuadGraph, SUPPORTED_VOCABULARY, Store, Validator, checkLiterals, clearHighlights, createShapeDetector, deconstruct, evaluate, expandIRI, extract, extractGraph, generate, generateNode, hash, highlightElement, highlightTokens, isSupportedTerm, locate, merge, parse, parseSemanticBlock, recordTable, render, shortenIRI, updateValue, validate };

@@ -60,14 +60,9 @@
 {=项目:项目形状}
 
 #### 预算十进制为必填项 {=#budget .sh:PropertyShape sh:message}
-[项目:预算] {+项目:预算 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,为 [decimal] {+xsd:decimal ?sh:datatype} 类型并通过[decimal check] {+项目:DecimalCheck ?sh:js}。 ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
+[项目:预算] {+项目:预算 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,为 [decimal] {+xsd:decimal ?sh:datatype} 类型。 ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
-```js {+项目:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
-
-[「预算」] {=项目:预算} 的英文是 [「Budget」] {+proj:budget ?rdfs:seeAlso}
-[「DecimalCheck」] {=项目:DecimalCheck} 的英文是 [「DecimalCheck」] {+proj:DecimalCheck ?rdfs:seeAlso}。
+[「预算」] {=项目:预算} 的英文是 [「Budget」] {+proj:budget ?rdfs:seeAlso}。
 {=项目:项目形状}
 
 #### 状态为必填项 {=#status .sh:PropertyShape sh:message}

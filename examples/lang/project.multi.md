@@ -1,8 +1,5 @@
 [proj] <tag:alice@example.com,2026:project/>
 
-## DecimalCheck {=proj:DecimalCheck .sh:JSConstraint}
-[return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);] {sh:script}
-
 ## Deliverable Shape {=proj:DeliverableShape .sh:NodeShape label}
 [proj:DeliverableShape#dlabel] {+proj:DeliverableShape#dlabel ?sh:property}
 [proj:DeliverableShape#generated] {+proj:DeliverableShape#generated ?sh:property}
@@ -51,7 +48,6 @@
 `1` {sh:minCount ^^xsd:integer}
 [budget] {sh:name}
 [xsd:decimal] {+xsd:decimal ?sh:datatype}
-[proj:DecimalCheck] {+proj:DecimalCheck ?sh:js}
 [proj:budget] {+proj:budget ?sh:path}
 
 ## ProjectShape#sponsor {=proj:ProjectShape#sponsor .sh:PropertyShape}

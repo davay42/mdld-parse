@@ -11,6 +11,8 @@
  */
 
 import { DataFactory } from './utils.js'
+import { checkLiterals, DATATYPES } from './datatypes.js'
+import { parse as parseMDLD } from './parse.js'
 
 // ─── Namespaces ────────────────────────────────────────────────────────────────
 
@@ -442,7 +444,6 @@ const CONSTRAINT_PREDICATES = [
   'not', 'and', 'or', 'xone', 'node',
   'hasValue', 'in', 'closed', 'ignoredProperties',
   'qualifiedValueShape', 'qualifiedMinCount', 'qualifiedMaxCount',
-  'js',
 ]
 
 /** Targeting predicates implemented by resolveTargets. */
@@ -556,7 +557,6 @@ function extractConstraints(shapesDS, shapeTerm) {
       closed: raw !== false && !(isLiteral(raw) && ['false', '0'].includes(raw.value.toLowerCase())),
       ignoredProperties: p.ignoredProperties ? readListParam(p.ignoredProperties) : []
     }) },
-    { param: 'js', component: 'JSConstraintComponent', many: true },
   ]
 
   for (const spec of specs) {
@@ -772,20 +772,9 @@ function transitive(ds, start, pred, includeStart) {
 
 function toNumber(t) {
   if (!isLiteral(t)) return NaN
-  const v = t.value
-  if (t.datatype) {
-    const dt = t.datatype.value
-    if (dt === XSD + 'integer' || dt === XSD + 'int' || dt === XSD + 'long' ||
-      dt === XSD + 'short' || dt === XSD + 'byte' || dt === XSD + 'nonNegativeInteger' ||
-      dt === XSD + 'positiveInteger' || dt === XSD + 'unsignedInt' || dt === XSD + 'unsignedLong') {
-      return parseInt(v, 10)
-    }
-    if (dt === XSD + 'decimal' || dt === XSD + 'float' || dt === XSD + 'double') {
-      return parseFloat(v)
-    }
-  }
-  const n = Number(v)
-  return isNaN(n) ? NaN : n
+  const def = t.datatype ? DATATYPES[t.datatype.value] : null
+  const n = def?.cast ? def.cast(t.value) : Number(t.value)
+  return typeof n === 'number' ? n : NaN
 }
 
 function toDate(t) {
@@ -818,37 +807,6 @@ function checkNodeKind(value, nodeKindIRI) {
     case 'IRIOrLiteral': return isNamedNode(value) || isLiteral(value)
     default: return true
   }
-}
-
-// ─── SHACL-JS ─────────────────────────────────────────────────────────────────
-
-/** Lexical form passed to sh:js scripts as `value` (literal lexical / IRI / blank label). */
-function jsValue(t) {
-  return t ? t.value : null
-}
-
-/**
- * Compile a sh:script body into a callable function.
- * Same realm, no sandbox: the script runs with validator helpers in scope —
- * value, term, focusNode, values, graph, termEquals, valuesOf.
- */
-function compileJs(src, shapeTerm) {
-  try {
-    return new Function('value', 'path', 'focusNode', src)
-  } catch (e) {
-    throw new Error(`sh:js compile error in shape ${shapeTerm?.value}: ${e.message}`)
-  }
-}
-
-/** Resolve the JS source for a sh:js parameter (JSConstraint node or inline literal). */
-function jsSource(shapesDS, jsTerm) {
-  if (isLiteral(jsTerm)) return jsTerm.value
-  const scripts = valuesOf(shapesDS, jsTerm, sh('script'))
-  if (scripts.length > 0) return scripts[0].value
-  // Fallback: code carried directly on sh:js of the constraint node
-  const alt = valuesOf(shapesDS, jsTerm, sh('js'))
-  if (alt.length > 0 && isLiteral(alt[0])) return alt[0].value
-  throw new Error(`sh:js constraint ${jsTerm?.value} has no sh:script`)
 }
 
 /** Invert an MD-LD context {prefix: iri} into a longest-first [iri, prefix] list for message shortening. */
@@ -1101,31 +1059,6 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
       }
       break
     }
-    case 'JSConstraintComponent': {
-      // sh:js executes arbitrary code — opt-in only (untrusted shapes must not reach this)
-      if (!ctx.allowJS) break
-      const fnNames = isLiteral(params.js) ? [] : valuesOf(shapesDS, params.js, sh('jsFunctionName'))
-      let fn
-      if (fnNames.length > 0) {
-        // sh:jsFunctionName + sh:jsLibrary -> sh:JSLibrary -> sh:jsLibraryURL:
-        // the engine loads the library file once and extracts the named function.
-        const name = fnNames[0].value
-        fn = ctx.jsLibraries?.[name]
-        if (typeof fn !== 'function') throw new Error(`sh:jsFunctionName "${name}" not provided in jsLibraries`)
-      } else {
-        const src = jsSource(shapesDS, params.js)
-        ctx.jsCache ??= new Map()
-        const key = termKey(params.js)
-        fn = ctx.jsCache.get(key)
-        if (!fn) {
-          fn = compileJs(src, ctx.shapeTerm)
-          ctx.jsCache.set(key, fn)
-        }
-      }
-      const ok = fn(value, ctx.path || null, focusNode)
-      if (!ok) violations.push(viol())
-      break
-    }
     case 'QualifiedMinCountConstraintComponent': {
       const conforming = values.filter(v => {
         const innerCtx = { ...ctx, shapeTerm: params.qualifiedValueShape, visited: new Set() }
@@ -1263,13 +1196,19 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 //   extractGraph → the quads an entity is allowed to have
 //   extract     → plain JavaScript objects with typed values
 
-/** Split mixed quads into shape/data datasets, mirroring validate(). */
+/** Split mixed quads into shape/data datasets, mirroring validate().
+ *  `text` sugar: { text } parses MD-LD source when no explicit quad source
+ *  (quads/shapes/data) is given — evaluate({ text }) is the one-call form. */
 function resolveDatasets(input) {
-  const options = Array.isArray(input) ? { quads: input } : input
-  if (options.quads) {
+  const options = Array.isArray(input) ? { quads: input } : (input || {})
+  const quads = options.quads ??
+    (typeof options.text === 'string' && !options.shapes && !options.data
+      ? parseMDLD({ text: options.text }).quads
+      : undefined)
+  if (quads) {
     const detector = options.classify ? null : createShapeDetector()
     const sq = [], dq = []
-    for (const q of options.quads) {
+    for (const q of quads) {
       const isShape = options.classify ? options.classify(q) : detector.classify(q)
         ; (isShape ? sq : dq).push(q)
     }
@@ -1308,30 +1247,10 @@ function localName(iri) {
   return i >= 0 ? iri.slice(i + 1) : iri
 }
 
-const NUMERIC_LOCALNAMES = new Set([
-  'integer', 'int', 'long', 'short', 'byte',
-  'nonNegativeInteger', 'nonPositiveInteger', 'positiveInteger', 'negativeInteger',
-  'unsignedInt', 'unsignedLong', 'unsignedShort', 'unsignedByte',
-  'decimal', 'float', 'double'
-])
-const DATE_LOCALNAMES = new Set([
-  'date', 'dateTime', 'dateTimeStamp', 'time',
-  'gYear', 'gYearMonth', 'gMonth', 'gMonthDay', 'gDay'
-])
-
 /** Cast an RDF literal to a native JS value based on its datatype. */
 function castLiteral(term) {
-  const local = term.datatype ? localName(term.datatype.value) : ''
-  if (local === 'boolean') return term.value === 'true' || term.value === '1'
-  if (NUMERIC_LOCALNAMES.has(local)) {
-    const n = Number(term.value)
-    return isNaN(n) ? term.value : n
-  }
-  if (DATE_LOCALNAMES.has(local)) {
-    const d = new Date(term.value)
-    return isNaN(d.getTime()) ? term.value : d
-  }
-  return term.value
+  const def = term.datatype ? DATATYPES[term.datatype.value] : null
+  return def?.cast ? def.cast(term.value) : term.value
 }
 
 /** Shorten an IRI to prefix:local for POJO output when a context prefix matches; full IRI otherwise. */
@@ -1483,15 +1402,14 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
 
   for (const entry of projectionPlanFor(shapesDS, shapeTerm, shapeCache)) {
     // validFields semantics: a property is emitted only if it conforms to
-    // its shape — every key in the POJO is a validated fact. sh:js constraints
-    // sh:js runs only when the caller opts in via allowJS — same gate as validate().
+    // its shape — every key in the POJO is a validated fact.
     // Constraint-free property shapes skip the gate entirely.
     if (entry.gated) {
       const gk = `${termKey(entry.shape)}|${termKey(focusNode)}`
       const ok = options?.conforms?.get(gk)
       if (ok === undefined
         ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode,
-            { visited: new Set(), shapeCache, jsCache: new Map(), allowJS: options?.allowJS === true, jsLibraries: options?.jsLibraries }).length > 0
+            { visited: new Set(), shapeCache }).length > 0
         : !ok) continue
     }
     for (const pathTerm of entry.pathTerms) {
@@ -1664,7 +1582,7 @@ function extractGraph(input, shapeIRI, options = {}) {
  * lists become arrays. Single-target shapes return one object; multiple
  * targets return an array.
  *
- * @param {Quad[]|{quads?:Quad[], shapes?:Quad[], data?:Quad[]}} input
+ * @param {Quad[]|{quads?:Quad[], shapes?:Quad[], data?:Quad[], text?:string}} input
  * @param {string} [shapeIRI]  NodeShape IRI (defaults to first non-deactivated shape)
  * @param {Object} [options]   { arrays?: boolean (always emit arrays), maxDepth?: number,
  *                               byNode?: boolean (return {focusValue: pojo} instead of pojo(s)) }
@@ -1702,22 +1620,20 @@ const EVAL_NODE_LEVEL_SKIP = ['MinCountConstraintComponent', 'MaxCountConstraint
  * @param {Array}  [options.quads]   - All quads (auto-classified)
  * @param {Array}  [options.shapes]  - Shape quads only
  * @param {Array}  [options.data]    - Data quads only
+ * @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
  * @param {string} [options.shape]   - Restrict to one shape IRI
- * @param {boolean}[options.allowJS] - Opt-in sh:js execution (default false)
  * @param {Object} [options.context] - Prefix context for messages/keys
  * @param {boolean}[options.byNode]  - Key records by focus IRI (default true)
  * @param {number} [options.maxDepth] - Projection recursion cap (default 32)
- * @returns {{ conforms: boolean, violations: Array, records: Object }}
+ * @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array }}
  */
 function evaluate(options = {}) {
   const { shapesDS, dataDS } = resolveDatasets(options)
+  const illTyped = [...checkLiterals(dataDS), ...checkLiterals(shapesDS)]
   const prefixes = buildPrefixes(options.context)
-  const allowJS = options.allowJS === true
-  const jsLibraries = options.jsLibraries
   const byNode = options.byNode !== false
   const maxDepth = options.maxDepth ?? 32
   const shapeCache = new Map()
-  const jsCache = new Map()
   const conforms = new Map()  // (shape|focus) → zero-violation, shared pass1→projection
 
   let shapeTerms = findShapes(shapesDS).map(k => getShapeTerm(shapesDS, k)).filter(Boolean)
@@ -1735,7 +1651,7 @@ function evaluate(options = {}) {
 
     const shapeKey = shapeTerm.value
     const targets = resolveTargets(dataDS, shapesDS, shapeTerm)
-    const vctx = { visited: new Set(), shapeTerm, shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms }
+    const vctx = { visited: new Set(), shapeTerm, shapeCache, prefixes, conforms }
 
     // Pass 1 — violations (full constraint evaluation per focus node)
     for (const focusNode of targets) {
@@ -1747,10 +1663,10 @@ function evaluate(options = {}) {
     const hasNodeConstraints = nodeInfo.constraints.some(c => !EVAL_NODE_LEVEL_SKIP.includes(c.component))
     const kept = !hasNodeConstraints ? targets : targets.filter(t =>
       validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t,
-        { visited: new Set(), shapeCache, jsCache, allowJS, jsLibraries, prefixes, conforms },
+        { visited: new Set(), shapeCache, prefixes, conforms },
         { nodeLevelOnly: true }).length === 0)
 
-    const pojoOptions = { ...options, prefixes, allowJS, conforms }
+    const pojoOptions = { ...options, prefixes, conforms }
     const pojos = kept.map(t => pojoForNode(dataDS, shapesDS, shapeTerm, t, shapeCache, new Set(), maxDepth, pojoOptions))
     if (byNode) {
       const out = {}
@@ -1768,7 +1684,7 @@ function evaluate(options = {}) {
     if (!seen.has(k)) { seen.add(k); uniqueViolations.push(v) }
   }
 
-  return { conforms: uniqueViolations.length === 0, violations: uniqueViolations, records }
+  return { conforms: uniqueViolations.length === 0, violations: uniqueViolations, records, illTyped }
 }
 
 // ─── Public API ────────────────────────────────────────────────────────────────
@@ -1780,12 +1696,13 @@ function evaluate(options = {}) {
  * @param {Array}  [options.quads]   - All quads (auto-classified into shapes + data)
  * @param {Array}  [options.shapes]  - Shape quads only
  * @param {Array}  [options.data]    - Data quads only
+ * @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
  * @param {Function} [options.classify] - Custom quad classifier
- * @returns {{ conforms: boolean, results: Array }}
+ * @returns {{ conforms: boolean, results: Array, illTyped: Array }}
  */
 function validate(options) {
   const report = evaluate(options)
-  return { conforms: report.conforms, results: report.violations }
+  return { conforms: report.conforms, results: report.violations, illTyped: report.illTyped }
 }
 
 /**
@@ -1801,7 +1718,7 @@ class Validator {
   }
 
   validate(dataQuads) {
-    return validate({ shapes: this.#shapeQuads, data: dataQuads, allowJS: this.#options.allowJS, context: this.#options.context })
+    return validate({ shapes: this.#shapeQuads, data: dataQuads, context: this.#options.context })
   }
 }
 

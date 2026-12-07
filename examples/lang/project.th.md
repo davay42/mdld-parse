@@ -60,14 +60,9 @@
 {=โปรเจกต์:รูปแบบโปรเจกต์}
 
 #### งบประมาณทศนิยมเป็นสิ่งจำเป็น {=#budget .sh:PropertyShape sh:message}
-[โปรเจกต์:งบประมาณ] {+โปรเจกต์:งบประมาณ ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดี เป็นชนิด [decimal] {+xsd:decimal ?sh:datatype} และผ่าน [decimal check] {+โปรเจกต์:DecimalCheck ?sh:js} ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
-
-```js {+โปรเจกต์:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
+[โปรเจกต์:งบประมาณ] {+โปรเจกต์:งบประมาณ ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดี เป็นชนิด [decimal] {+xsd:decimal ?sh:datatype} ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
 [“งบประมาณ”] {=โปรเจกต์:งบประมาณ} ภาษาอังกฤษคือ [“Budget”] {+proj:budget ?rdfs:seeAlso}
-[“DecimalCheck”] {=โปรเจกต์:DecimalCheck} ภาษาอังกฤษคือ [“DecimalCheck”] {+proj:DecimalCheck ?rdfs:seeAlso}
 {=โปรเจกต์:รูปแบบโปรเจกต์}
 
 #### สถานะเป็นสิ่งจำเป็น {=#status .sh:PropertyShape sh:message}

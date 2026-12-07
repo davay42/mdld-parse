@@ -79,7 +79,7 @@ for (const file of packs) {
     // (SHACL meta-shapes), so auto-classification would eat them as shapes.
     // pack:withOntology ^^xsd:boolean → evaluate against sibling vocabulary + data.
     const dataQuads = withOntQ && withOntQ.object.value === 'true' ? [...ontQuads, ...quads] : quads
-    const report = evaluate({ shapes: packQuads, data: dataQuads, context, allowJS: true })
+    const report = evaluate({ shapes: packQuads, data: dataQuads, context })
     const wantV = expVQ ? parseInt(expVQ.object.value) : null
     if (wantV != null && report.violations.length === wantV) ok(`${name}: ${wantV} violation(s) as declared`)
     else if (wantV != null) fail(`${name}: expected ${wantV} violations, got ${report.violations.length}`)
@@ -142,7 +142,7 @@ for (const file of catalogs) {
     if (!d.source) { fail(`${file} ${d.name}: no demo source`); continue }
     let parsed
     try { parsed = parse({ text: d.source }) } catch (e) { fail(`${file} ${d.name} source parse error: ${e.message}`); continue }
-    const report = evaluate({ shapes: shapeQuads, data: d.withOntology ? [...vocabQuads, ...parsed.quads] : parsed.quads, context: parsed.context, allowJS: true })
+    const report = evaluate({ shapes: shapeQuads, data: d.withOntology ? [...vocabQuads, ...parsed.quads] : parsed.quads, context: parsed.context })
     if (d.expected != null && report.violations.length === d.expected) ok(`${d.name}: ${d.expected} violation(s) as declared`)
     else if (d.expected != null) fail(`${file} ${d.name}: expected ${d.expected} violations, got ${report.violations.length}`)
     for (const m of d.messages) {

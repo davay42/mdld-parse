@@ -46,7 +46,7 @@ text ──parse()──▶ quads ──evaluate()──▶ { violations, record
 ```
 
 - **`parse(text)`** turns prose into a canonical quad graph — every annotation carrier is a fact, every fact has an address (`origin`).
-- **`evaluate({ quads, shapes })`** is the engine's backbone: *one traversal* produces both `violations` (what failed SHACL shapes) and `records` (conformance-gated typed POJOs — every emitted key is a validated fact). The two views are mutually exclusive by construction, so they can never disagree.
+- **`evaluate({ quads, shapes })`** is the engine's backbone: *one traversal* produces both `violations` (what failed SHACL shapes) and `records` (conformance-gated typed POJOs — every emitted key is a validated fact). The two views are mutually exclusive by construction, so they can never disagree. `evaluate({ text })` skips the manual `parse()` step entirely — source goes in, verdict and records come out.
 - **`generate({ quads })`** renders the same graph back as canonical MD-LD — byte-identical for equal quad sets, making text a fixed point of the graph.
 
 Validation and extraction are the same operation: the shapes that reject bad data are the schemas that project good data. This is what makes MD-LD a *knowledge substrate* rather than a file format — agents, editors, and pipelines all speak the same `{ quads, violations, records }` contract.
@@ -576,21 +576,21 @@ Locate quad origin entry for UI navigation.
 The core SHACL operation — one traversal produces violations *and* conformance-gated records.
 
 **Parameters:**
+- `text` (string, optional) — MD-LD source; parsed in place when no `quads`/`shapes`/`data` is given — `evaluate({ text })` is the one-call form
 - `quads` (array) — All quads; auto-classified into shapes + data via `createShapeDetector()`
 - `shapes` + `data` (arrays) — Pre-separated partitions (required for meta-shapes that validate shape documents themselves)
 - `shape` (string, optional) — Restrict evaluation to one shape IRI
 - `classify` (function, optional) — Custom quad classifier replacing the built-in detector
-- `allowJS` (boolean, default `false`) — Enable `sh:js` constraint scripts (trusted shapes only)
-- `jsLibraries` (object, optional) — Named functions for `sh:jsFunctionName`
 - `context` (object, optional) — Prefix mappings for IRI shortening in output keys/messages
 - `byNode` (boolean, default `true`) — `records` keyed by focus node; `false` returns flat POJO arrays
 - `maxDepth` (number, default `32`) — Recursion limit for nested `sh:node` projection
 
-**Returns:** `{ conforms, violations, records }`
+**Returns:** `{ conforms, violations, records, illTyped }`
 
 - `conforms` — `true` iff zero violations
 - `violations` — Array of `{ focusNode, value, severity, component, message, shape, path }`
 - `records` — `{ shapeIRI → { focusIRI → pojo } }` (or flat arrays with `byNode: false`); every emitted key passed its property shape's constraints
+- `illTyped` — Array of `{ subject, predicate, value, datatype, reason }`: literals whose `^^datatype` lexical form can't map to the declared XSD datatype (RDF 1.1 ill-typed literals). Shape-independent — reported separately so `conforms` stays purely shape-scoped. `checkLiterals(quads)` runs the same sweep standalone; `DATATYPES` exposes the registry.
 
 ### `validate(options)`
 
@@ -598,16 +598,16 @@ Thin view over `evaluate()` for callers that only need the verdict.
 
 **Parameters:** same as `evaluate()`.
 
-**Returns:** `{ conforms, results }` where `results` is the violations array.
+**Returns:** `{ conforms, results, illTyped }` where `results` is the violations array.
 
 ### `extract(input, shapeIRI, options)` / `extractGraph(input, shapeIRI, options)`
 
 Project quads through a shape into typed POJOs / a permitted quad sub-graph.
 
 **Parameters:**
-- `input` — `{ quads }`, `{ shapes, data }`, or a raw `Quad[]`
+- `input` — `{ text }`, `{ quads }`, `{ shapes, data }`, or a raw `Quad[]`
 - `shapeIRI` (string) — Shape to project through
-- `options` — `context`, `byNode`, `arrays`, `maxDepth`, `allowJS` (same semantics as `evaluate()`)
+- `options` — `context`, `byNode`, `arrays`, `maxDepth` (same semantics as `evaluate()`)
 
 **Returns:** `extract()` → POJO or array of POJOs (`sh:name` keys, datatype casting, nested `sh:node` recursion, RDF lists → arrays); `extractGraph()` → `Quad[]` containing only shape-permitted predicates.
 
@@ -620,7 +620,7 @@ Render one `evaluate()`/`extract()` record as a semantic HTML table — escaped 
 Stateful validator for repeated checks against the same shapes — compiles once, validates many datasets.
 
 ```javascript
-const v = new Validator(shapeQuads, { allowJS: true, context });
+const v = new Validator(shapeQuads, { context });
 v.validate(dataQuads);   // → { conforms, results }
 ```
 
@@ -895,7 +895,7 @@ A zero-dependency, synchronous **SHACL Core validator** (~1,800 LOC, no RDF libr
 import { evaluate, validate, extract, recordTable } from 'mdld-parse';
 
 // evaluate() — the core operation: one traversal, both views
-const report = evaluate({ quads, allowJS: true });
+const report = evaluate({ quads });
 // report.violations — what failed    report.records — what conforms (POJOs)
 // violations and records are mutually exclusive by construction
 // recordTable(pojo) renders one record as a semantic HTML table (no CSS)
@@ -906,9 +906,8 @@ const pojos = extract({ quads }, 'tag:ex,PersonShape');
 // or: new Validator(shapeQuads).validate(dataQuads)
 ```
 
-- **Full SHACL 1.1 Core surface** — every constraint component (except  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target  types, all property path types (IRI structures — no blank nodes needed), logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified counts, closed shapes, `sh:message` templates (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`, and `sh:js` (opt-in). SHACL 1.2 WD additions are documented future work.
-- **SHACL-JS** (`sh:js` → `sh:JSConstraint` → `sh:script`) — opt-in via `allowJS: true`, disabled by default so untrusted shapes can't execute code
-- **Out of scope by design** — SHACL-SPARQL, SHACL-AF, external JS libraries
+- **Full SHACL 1.1 Core surface** — every constraint component (except  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target  types, all property path types (IRI structures — no blank nodes needed), logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified counts, closed shapes, `sh:message` templates (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`. SHACL 1.2 WD additions are documented future work.
+- **Out of scope by design** — SHACL-SPARQL, SHACL-AF, SHACL-JS (`sh:js` and friends — no code execution, validation stays a pure text→verdict loop)
 - **Shape-driven extraction (v1.2.1)** — `extract()` projects quads through  a shape into typed JS objects (`sh:name` keys, datatype casting, nested `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only fields that conform, so every key is a validated fact; `extractGraph()` returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero dependencies
 - **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()` record as a semantic HTML table: escaped text, `<time>` dates, nested POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface
 - **Language-agnostic authoring** — `examples/lang/` ships `project.md` translated into eight languages plus an emoji variant, with fully native vocabularies bridged to English by `rdfs:seeAlso` glosses and compilable into one canonical multilingual graph — see [`examples/lang/README.md`](./examples/lang/README.md)

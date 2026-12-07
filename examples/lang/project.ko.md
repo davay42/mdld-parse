@@ -60,14 +60,9 @@
 {=프로젝트:프로젝트-셰이프}
 
 #### 예산 십진수는 필수입니다 {=#budget .sh:PropertyShape sh:message}
-[프로젝트:예산] {+프로젝트:예산 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 [decimal] {+xsd:decimal ?sh:datatype} 타입이어야 하고 [decimal check] {+프로젝트:DecimalCheck ?sh:js}을(를) 통과해야 합니다. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
-
-```js {+프로젝트:DecimalCheck .sh:JSConstraint sh:script}
-return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.value);
-```
+[프로젝트:예산] {+프로젝트:예산 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 [decimal] {+xsd:decimal ?sh:datatype} 타입이어야. ([English: ProjectShape#budget] {+proj:ProjectShape#budget ?rdfs:seeAlso})
 
 [“예산”] {=프로젝트:예산} 영어 명칭은 [“Budget”] {+proj:budget ?rdfs:seeAlso}
-[“DecimalCheck”] {=프로젝트:DecimalCheck} 영어 명칭은 [“DecimalCheck”] {+proj:DecimalCheck ?rdfs:seeAlso}.
 {=프로젝트:프로젝트-셰이프}
 
 #### 상태는 필수입니다 {=#status .sh:PropertyShape sh:message}
