@@ -44,7 +44,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Email is requi
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:users/>
 
-## Garden Plot Signup {=ex:UserShape .sh:NodeShape label}
+## Garden Plot Signup {=ex:Users .sh:NodeShape label}
 We run the signup sheet for a community garden. Every [User] {+ex:User ?sh:targetClass} who takes a plot must give a [name] {+ex:UsernameRule ?sh:property sh:name} and an [email] {+ex:EmailRule ?sh:property sh:name} — we write to them about watering schedules.
 
 **Username is required** {=ex:UsernameRule .sh:PropertyShape sh:message}
@@ -58,7 +58,7 @@ One signup gave a [name] — [Alice] {=ex:Alice .ex:User ex:username} — but ne
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:UserShape": {
+    "ex:Users": {
         "ex:Alice": {
             "name": "Alice"
         }
@@ -2234,7 +2234,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Each language 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:uniqueLang/>
 
-## Translation Memory {=ex:UniqueLangExampleShape .sh:NodeShape label}
+## Translation Memory {=ex:UniqueLangExamples .sh:NodeShape label}
 
 We maintain the translation memory for a small publisher. Every [document] {+member ?sh:targetObjectsOf} carries a **language** {+ex:TitleProperty ?sh:property sh:name} tag on its title — and each tag may appear only once per document, or our counts double-count.
 
@@ -2252,7 +2252,7 @@ Two English titles — [Hello World] {ex:title @en} and [Hola Mundo] {ex:title @
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:UniqueLangExampleShape": {
+    "ex:UniqueLangExamples": {
         "ex:ValidNode": {
             "language": [
                 "Hello World",
@@ -2317,7 +2317,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Status must be
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:hasvalue/>
 
-## Server Room Board {=ex:SystemStatusTestShape .sh:NodeShape label}
+## Server Room Board {=ex:SystemsStatus .sh:NodeShape label}
 
 We keep the status board in the server room of a small hosting outfit. Every [machine] {+member ?sh:targetObjectsOf} must report an **status** {+#statusRequired ?sh:property sh:name} of exactly one thing: [active] {sh:hasValue ^^xsd:string}. Standby is not active.
 
@@ -2335,7 +2335,7 @@ Warming spares — status [standby] {ex:status}, not active, fails.
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:SystemStatusTestShape": {
+    "ex:SystemsStatus": {
         "ex:MainServer": {
             "status": "active"
         }
@@ -2396,7 +2396,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation (InvalidEmployee fa
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:node/>
 
-## Property Management Ledger {=ex:EmployeeValidationShape .sh:NodeShape  label}
+## Property Management Ledger {=ex:Employees .sh:NodeShape  label}
 
 We manage rental units for a small landlord. Every [lease] {+member ?sh:targetObjectsOf} must carry a **address** {+#addressRule ?sh:property sh:name} that is itself a proper address record — not a stub, not a placeholder.
 
@@ -2416,7 +2416,7 @@ Leased at [Short Address] {=ex:ShortAddress .ex:Address ?ex:address}, street [St
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:EmployeeValidationShape": {
+    "ex:Employees": {
         "ex:ValidEmployee": {
             "address": {
                 "street": "Main Street"
@@ -2479,7 +2479,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Status must be
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:in/>
 
-## Membership Roster {=ex:StatusValidationShape .sh:NodeShape  label}
+## Membership Roster {=ex:EmployeesStatus .sh:NodeShape  label}
 
 We keep the membership roster for a small gym. Every [member] {+member ?sh:targetObjectsOf} must report a **status** {+#allowedStatus ?sh:property sh:name} drawn from exactly two values — nothing in between.
 
@@ -2497,7 +2497,7 @@ Marked [Pending] {+ex:Pending ?ex:status} — we have no pending membership, fai
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:StatusValidationShape": {
+    "ex:EmployeesStatus": {
         "ex:ValidEmployee": {
             "status": "tag:my@example.org,2026:in/Active"
         }
@@ -2556,7 +2556,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Employee must 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:qualified/>
 
-## Staff Directory {=ex:EmployeeValidationShape .sh:NodeShape  label}
+## Staff Directory {=ex:Employees .sh:NodeShape  label}
 
 We keep the staff directory for a small company. Every [employee] {+member ?sh:targetObjectsOf} must list exactly one work email, kept as [email] {+#workEmailRule ?sh:property sh:name} — and "work" means it ends in our company domain.
 
@@ -2576,7 +2576,7 @@ Only reachable at [bob@gmail.com] {ex:email} — personal mail isn't a work emai
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:EmployeeValidationShape": {
+    "ex:Employees": {
         "ex:ValidEmployee": {
             "email": "john@company.org"
         }
@@ -2818,7 +2818,7 @@ Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Email address 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:range/>
 
-## Clinic Intake Triage {=ex:UserValidationShape .sh:NodeShape label}
+## Clinic Intake Triage {=ex:Users .sh:NodeShape label}
 
 We triage intake forms at a small vet clinic, and every problem gets graded by urgency. All [users] {+ex:User ?sh:targetClass} — pets and owners alike — face three checks at different severity levels: critical **email** {+ex:CriticalRule ?sh:property sh:name}, warning **age** {+ex:WarningRule ?sh:property sh:name}, info **name** {+ex:InfoNameRule ?sh:property sh:name}.
 
@@ -2842,7 +2842,7 @@ Contact [email] {+ex:email ?sh:path} must be a [string] {+xsd:string ?sh:datatyp
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:UserValidationShape": {
+    "ex:Users": {
         "ex:ValidUser": {
             "email": "User@example.com",
             "age": 25,
@@ -2990,7 +2990,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Event date mus
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:js/>
 
-## Community Events Calendar {=ex:DateValidationShape .sh:NodeShape  label}
+## Community Events Calendar {=ex:Events .sh:NodeShape  label}
 
 We run the events calendar for a community center. Every [event] {+member ?sh:targetObjectsOf} we post needs a valid **date** {+ex:DatePropertyShape ?sh:property sh:name} — "sometime in June" is not a date.
 
@@ -3011,9 +3011,11 @@ Pottery night on [2024-12-25] {ex:eventDate ^^xsd:date} — a real date, passes.
 "Yoga, [not-a-date] {ex:eventDate}" — someone typed words into the date field, fails.
 ~~~~~~
 
+This example will extract both records without `allowJS: true` option enabled, that is why this demo will show 0 violations by default and we document this behavior to keep the catalog safe from code injections by default.
+
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:DateValidationShape": {
+    "ex:Events": {
         "ex:ValidEvent": {
             "date": "2024-12-25T00:00:00.000Z"
         },
@@ -3239,7 +3241,7 @@ Expects `4` {cat:expectedViolations ^^xsd:integer} violations (InvalidProduct1-4
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:product/>
 
-**Product Catalog** {=ex:ProductShape .sh:NodeShape  label}
+**Product Catalog** {=ex:Products .sh:NodeShape  label}
 We are the catalog for an online shop. Every [Product] {+ex:Product ?sh:targetClass} we list must carry a mandatory [name] {+ex:NameRule ?sh:property sh:name}, [price] {+ex:PriceRule ?sh:property sh:name} and [category] {+ex:CategoryRule ?sh:property sh:name} — plus a positive price, an allowed category, an optional [descripton] {+ex:DescriptionRule ?sh:property sh:name}, and a correct [SKU] {+ex:SKURule ?sh:property sh:name}.
 
 **Product name is required** {=ex:NameRule .sh:PropertyShape}
@@ -3279,7 +3281,7 @@ Priced at [99.99] {ex:price ^^xsd:decimal} in [Clothing] {ex:category} but never
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:ProductShape": {
+    "ex:Products": {
         "ex:Laptop": {
             "name": "MacBook Pro",
             "price": 1299.99,
@@ -3454,7 +3456,7 @@ Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Employee must 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:advanced/>
 
-## HR Records Shape {=ex:EmployeeValidationShape .sh:NodeShape label}
+## HR Records Shape {=ex:Employees.sh:NodeShape label}
 
 We keep the personnel file for a small company. Every [Employee] {+ex:Employee ?sh:targetClass} on file must satisfy our full rulebook at once: a valid [department] {+ex:DepartmentRule ?sh:property sh:name}, a permissible [status] {+ex:StatusRule ?sh:property sh:name}, enough finished [projects] {+ex:ProjectsRule ?sh:property sh:name}, and a positive [salary] {+ex:SalaryRule ?sh:property sh:name}.
 
@@ -3557,7 +3559,7 @@ Budget: [15000.00] {ex:budget ^^xsd:decimal}
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:EmployeeValidationShape": {
+    "ex:Employees": {
         "ex:Employee1": {
             "department": "Engineering",
             "status": "active",
@@ -3662,7 +3664,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Animal label i
 [ex] <tag:my@example.org,2026:subclass/>
 [rdfs] <http://www.w3.org/2000/01/rdf-schema#>
 
-## Animal Records Shape {=ex:AnimalShape .sh:NodeShape label}
+## Animal Records Shape {=ex:Animals .sh:NodeShape label}
 
 Every [animal] {+ex:Animal ?sh:targetClass} on file — including subclasses — must have a **label** {+#animalLabel ?sh:property sh:name} so the registry UI can render a card.
 
@@ -3686,7 +3688,7 @@ No label — the card would render blank.
 
 ~~~~~~json {cat:extractedPOJO}
 {
-    "ex:AnimalShape": {
+    "ex:Animals": {
         "ex:rex": {
             "label": "Rex"
         }
