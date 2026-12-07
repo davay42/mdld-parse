@@ -3220,12 +3220,13 @@ function unescapeHtml(s) {
 * - Annotation, value carrier, and heading highlighting
 */
 var TOKEN_COLORS = {
-	text: "#6b7280",
-	marker: "#f97316",
-	retraction: "#dc2626",
-	value: "#eab308",
-	annotation: "#4b5563"
+	text: "currentColor",
+	marker: "var(--mdld-hl-marker, #f97316)",
+	retraction: "var(--mdld-hl-retraction, #dc2626)",
+	value: "var(--mdld-hl-value, #eab308)",
+	annotation: "var(--mdld-hl-annotation, #4b5563)"
 };
+var tint = (color, pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 var MARKDOWN_DELIMITERS = [
 	{
 		delimiter: "**",
@@ -3295,7 +3296,7 @@ function hashIRI(iri) {
 function getIRIColor(iri) {
 	if (colorCache.has(iri)) return colorCache.get(iri);
 	const hash = hashIRI(iri);
-	const color = `hsl(${hash % 24 * 15}, ${15 + hash % 3 * 5}%, ${45 + hash % 3 * 5}%)`;
+	const color = `hsl(${hash % 24 * 15}, ${15 + hash % 3 * 5}%, calc(${45 + hash % 3 * 5}% + var(--mdld-hl-lift, 0%)))`;
 	colorCache.set(iri, color);
 	return color;
 }
@@ -3505,7 +3506,7 @@ function highlightTokens(code) {
 					}
 				}
 				const bracketColor = hasFollowingAnnotation(code, endBracket + 1) ? TOKEN_COLORS.marker : TOKEN_COLORS.value;
-				const background = `${bracketColor}15`;
+				const background = tint(bracketColor, 8);
 				tokens.push({
 					start: i,
 					end: i + 1,
@@ -3532,7 +3533,7 @@ function highlightTokens(code) {
 				const endPos = code.indexOf(format.delimiter, contentStart);
 				if (endPos !== -1) {
 					const hasAnnotation = hasFollowingAnnotation(code, endPos + format.delimiter.length);
-					const emphasis = format.style === "bold" ? { bold: true } : format.style === "italic" ? { italic: true } : { background: "rgba(128,128,128,0.18)" };
+					const emphasis = format.style === "bold" ? { bold: true } : format.style === "italic" ? { italic: true } : { background: tint("currentColor", 18) };
 					if (hasAnnotation) {
 						tokens.push({
 							start: i,
@@ -3573,7 +3574,7 @@ function highlightTokens(code) {
 					start: i,
 					end: endIdx,
 					bold: true,
-					background: `${TOKEN_COLORS.marker}14`
+					background: tint(TOKEN_COLORS.marker, 8)
 				});
 				if (hasAnnotation) tokens.push({
 					start: i,
@@ -3600,10 +3601,16 @@ function highlightTokens(code) {
 	return tokens;
 }
 var EditorBase = typeof HTMLElement !== "undefined" ? HTMLElement : class {};
-var EDITOR_CSS = `mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,#1f2937);caret-color:var(--mdld-caret,#1f2937);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
+var EDITOR_CSS = `mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
 mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
 mdld-editor:focus[data-empty]::before{content:none}
-mdld-editor[readonly]{cursor:default}`;
+mdld-editor[readonly]{cursor:default}
+/* Highlight theme vars — light values are the TOKEN_COLORS fallbacks; these
+   selectors retune them. Inherited into ::highlight() ranges, so they work for
+   mdld-editor and highlightElement() targets alike. Set data-mdld-theme on the
+   editor or any ancestor for per-surface themes (e.g. a permanently dark page). */
+.dark,[data-mdld-theme="dark"]{--mdld-hl-marker:#fb923c;--mdld-hl-retraction:#f87171;--mdld-hl-value:#facc15;--mdld-hl-annotation:#9ca3af;--mdld-hl-lift:18%}
+[data-mdld-theme="light"]{--mdld-hl-marker:#f97316;--mdld-hl-retraction:#dc2626;--mdld-hl-value:#eab308;--mdld-hl-annotation:#4b5563;--mdld-hl-lift:0%}`;
 var editorStyleElement = null;
 var installedHighlightRules = /* @__PURE__ */ new Set();
 function installEditorStyle() {
@@ -3683,65 +3690,78 @@ function makeRange(from, to) {
 	range.setEnd(to.node, to.offset);
 	return range;
 }
-var highlightPainterId = 0;
-var HighlightPainter = class {
-	constructor() {
-		this.id = ++highlightPainterId;
-		this.highlights = /* @__PURE__ */ new Map();
-		this.names = /* @__PURE__ */ new Map();
-	}
-	clear() {
-		if (typeof CSS !== "undefined" && CSS.highlights) for (const name of this.names.values()) CSS.highlights.delete(name);
-		for (const highlight of this.highlights.values()) highlight.clear();
-	}
-	paint(root, code) {
-		if (typeof CSS === "undefined" || typeof Highlight === "undefined" || !CSS.highlights) return;
-		const tokens = highlightTokens(code || "");
+var highlightRoots = /* @__PURE__ */ new Map();
+var signatureTokens = /* @__PURE__ */ new Map();
+var signatureNames = /* @__PURE__ */ new Map();
+var signatureHighlights = /* @__PURE__ */ new Map();
+var highlightNameSeq = 0;
+var rebuildScheduled = false;
+function tokenKey(token) {
+	return `${token.color ?? ""}|${token.background ?? ""}|${!!token.bold}|${!!token.italic}`;
+}
+function rebuildHighlights() {
+	rebuildScheduled = false;
+	if (typeof CSS === "undefined" || typeof Highlight === "undefined" || !CSS.highlights) return;
+	installEditorStyle();
+	for (const highlight of signatureHighlights.values()) highlight.clear();
+	const rangesByKey = /* @__PURE__ */ new Map();
+	for (const [root, code] of highlightRoots) {
+		if (!root.isConnected) {
+			highlightRoots.delete(root);
+			continue;
+		}
 		const spans = collectTextSpans(root);
-		const active = /* @__PURE__ */ new Set();
-		for (const highlight of this.highlights.values()) highlight.clear();
-		if (spans.length) for (const token of tokens) {
+		if (!spans.length) continue;
+		for (const token of highlightTokens(code || "")) {
 			if (token.end <= token.start) continue;
 			const from = locateSpan(spans, token.start);
 			const to = locateSpan(spans, token.end);
 			if (!from || !to) continue;
-			const key = `${token.color ?? ""}|${token.background ?? ""}|${!!token.bold}|${!!token.italic}`;
-			active.add(key);
-			let highlight = this.highlights.get(key);
-			if (!highlight) {
-				highlight = new Highlight();
-				this.highlights.set(key, highlight);
-				const name = `mdld-hl-${this.id}-${this.names.size}`;
-				this.names.set(key, name);
-				ensureHighlightRule(name, token);
-			}
-			highlight.add(makeRange(from, to));
-		}
-		for (const [key, highlight] of this.highlights) {
-			const name = this.names.get(key);
-			if (active.has(key)) CSS.highlights.set(name, highlight);
-			else CSS.highlights.delete(name);
+			const key = tokenKey(token);
+			if (!signatureTokens.has(key)) signatureTokens.set(key, token);
+			let bucket = rangesByKey.get(key);
+			if (!bucket) rangesByKey.set(key, bucket = []);
+			bucket.push(makeRange(from, to));
 		}
 	}
-};
-var elementPainters = /* @__PURE__ */ new WeakMap();
+	for (const [key, name] of signatureNames) if (!rangesByKey.has(key)) CSS.highlights.delete(name);
+	for (const [key, ranges] of rangesByKey) {
+		let name = signatureNames.get(key);
+		if (!name) {
+			name = `mdld-hl-g${highlightNameSeq++}`;
+			signatureNames.set(key, name);
+			ensureHighlightRule(name, signatureTokens.get(key));
+		}
+		let highlight = signatureHighlights.get(key);
+		if (!highlight) {
+			highlight = new Highlight();
+			signatureHighlights.set(key, highlight);
+		}
+		for (const range of ranges) highlight.add(range);
+		CSS.highlights.set(name, highlight);
+	}
+}
+function scheduleRebuild() {
+	if (rebuildScheduled) return;
+	rebuildScheduled = true;
+	queueMicrotask(rebuildHighlights);
+}
+function paintRoot(root, code) {
+	if (!root || typeof document === "undefined") return;
+	installEditorStyle();
+	highlightRoots.set(root, code ?? "");
+	scheduleRebuild();
+}
+function unpaintRoot(root) {
+	if (highlightRoots.delete(root)) scheduleRebuild();
+}
 function highlightElement(element, code = "") {
 	if (!element || typeof document === "undefined") return;
-	installEditorStyle();
 	element.textContent = code ?? "";
-	let painter = elementPainters.get(element);
-	if (!painter) {
-		painter = new HighlightPainter();
-		elementPainters.set(element, painter);
-	}
-	painter.paint(element, element.textContent);
+	paintRoot(element, element.textContent);
 }
 function clearHighlights(element) {
-	const painter = elementPainters.get(element);
-	if (painter) {
-		painter.clear();
-		elementPainters.delete(element);
-	}
+	unpaintRoot(element);
 }
 var MdldEditorImpl = class extends EditorBase {
 	static observedAttributes = [
@@ -3753,7 +3773,6 @@ var MdldEditorImpl = class extends EditorBase {
 	constructor() {
 		super();
 		installEditorStyle();
-		this._painter = new HighlightPainter();
 		this._highlightTimer = 0;
 		this.setAttribute("contenteditable", "plaintext-only");
 		this.setAttribute("spellcheck", "false");
@@ -3779,7 +3798,7 @@ var MdldEditorImpl = class extends EditorBase {
 	disconnectedCallback() {
 		clearTimeout(this._highlightTimer);
 		this._highlightTimer = 0;
-		this._painter.clear();
+		unpaintRoot(this);
 	}
 	attributeChangedCallback(name, _, v) {
 		if (name === "value") this.value = v ?? "";
@@ -3806,7 +3825,7 @@ var MdldEditorImpl = class extends EditorBase {
 		}, 30);
 	}
 	_applyHighlights() {
-		this._painter.paint(this, this.textContent || "");
+		paintRoot(this, this.textContent || "");
 	}
 	get value() {
 		return this.textContent ?? "";

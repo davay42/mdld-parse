@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas — shapes are worldviews</title>
-<script type="importmap">{"imports":{"mdld-parse":"https://cdn.jsdelivr.net/npm/mdld-parse@1.2.7/dist/mdld-parse.js"}}</script>
+<script type="importmap">{"imports":{"mdld-parse":"https://cdn.jsdelivr.net/npm/mdld-parse@1.2.9/dist/mdld-parse.js"}}</script>
 <style>*{box-sizing:border-box}body{margin:0;background:#0a0e16;color:#d8e1f0;font:13px/1.45 system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:8px 14px;background:#111826;border-bottom:1px solid #1f2a3d}
 .brand b{font-size:17px;color:#f2b134}.brand span{margin-left:8px;color:#7d8ba3}.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -16,6 +16,9 @@ h2{display:inline;margin:0 8px 0 0}h4{margin:12px 0 4px;color:#f2b134}h4 em,.mh 
 .ladder{list-style:none;padding:0;display:flex;gap:6px;flex-wrap:wrap}.ladder li{background:#1a2438;border-radius:6px;padding:2px 8px;color:#7d8ba3}.ladder li.done{color:#5fd38d}.ladder li.now{color:#111;background:#f2b134}.ladder i{font-style:normal;margin-right:5px;font-weight:700}
 .tbl{width:100%;border-collapse:collapse}.tbl td,.tbl th{padding:2px 6px;text-align:left;border-bottom:1px solid #1f2a3d}.tasks{list-style:none;padding:0;margin:0}.tasks li{padding:2px 0;border-bottom:1px solid #1a2438}.tasks li.cur{background:#24324b}.tasks li.blk{opacity:.5}.tasks i{font-style:normal;color:#7d8ba3;margin-right:6px}code{color:#9fd0ff}
 details{margin:4px 0}.rec{margin:4px 0 4px 10px}.rec table{font-size:12px}.bar{display:flex;gap:8px;align-items:center;margin-bottom:6px}.sp{flex:1}.hint{color:#7d8ba3}#log .ev{padding:2px 0;border-bottom:1px solid #1a2438}#log i{color:#7d8ba3;font-style:normal;display:inline-block;width:42px}.ev.promote{color:#f2b134}.ev.meet{color:#ffe082}.ev.blocked{color:#ff6b81}.ev.story.relief{color:#7fe3a8}.ev.story.turn{color:#f2c46b}.ev.story.setback{color:#ff9a9a}.ev.story details{margin-top:2px}.ev.story pre{font-size:11px;margin:2px 0;opacity:.8}.ev.council{color:#ffe082;font-weight:600}.ev.task{color:#9fb0c9}pre{max-height:300px;overflow:auto;background:#0a0e16;padding:8px}.about{line-height:1.6}
+.chips{flex-wrap:nowrap;overflow:hidden;margin-left:0}#stats{flex:1 1 100%;display:flex;gap:12px;justify-content:space-between;align-items:center;height:26px}
+.chip{display:inline-flex;gap:6px;align-items:baseline;white-space:nowrap;min-width:var(--w,auto);flex:none}.chip b{font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto}
+.chips.minor{flex:1 1 100%;height:20px;font-size:12px}.chips.minor .chip{background:none;padding:0 8px 0 0;color:#9fb0c8}.chips.minor .chip.amber{color:#f2b134}.chips.minor .chip.green{color:#5fd38d}.chips.minor .chip.red{color:#e0555a}
 @media(max-width:900px){main{grid-template-columns:1fr}}</style></head><body>
 <script type="text/markdown" id="workbench-src">
 [w] <tag:atlas.world,2026:>
@@ -808,8 +811,8 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
 import * as MD from 'mdld-parse'
 const { parse, evaluate, generate, DataFactory: DF } = MD
 
-// ═════════════════════════ ENGINE: world, minds, commons ═════════════════════════
-// ───────────────────────────── ENGINE ─────────────────────────────
+// ========================= ENGINE: world, minds, commons =========================
+// ----------------------------- ENGINE -----------------------------
 // Deterministic world + shape-driven explorers. No DOM, no Math.random, no Date.
 // Reality is a pure function of the seed. An explorer is a pure function of
 // (its worldview text, the facts it has perceived). Violations are its tasks.
@@ -825,7 +828,7 @@ const short = s => String(s).startsWith(NS) ? 'w:' + s.slice(NS.length) : String
 const SIGHT = 2                       // Chebyshev radius an explorer can see
 const MIN_CHECK = SH + 'MinCountConstraintComponent'
 
-// ───────── deterministic noise ─────────
+// --------- deterministic noise ---------
 const hash = (a, b, c) => {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2246822519)
   h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); h ^= h >>> 16
@@ -838,7 +841,7 @@ const vnoise = (x, y, s) => {
 }
 const fbm = (x, y, s) => 0.55 * vnoise(x / 8, y / 8, s) + 0.3 * vnoise(x / 4, y / 4, s + 11) + 0.15 * vnoise(x / 2, y / 2, s + 23)
 
-// ───────── lexicon: the words the world will teach ─────────
+// --------- lexicon: the words the world will teach ---------
 const TERRAINS = [
   { id: 'Sea', cost: Infinity, color: '#1b3a5c', label: 'Sea', comment: 'Open water. Boats could cross it; walkers cannot.' },
   { id: 'Sand', cost: 1, color: '#d9c58a', label: 'Sand', comment: 'Pale shoreline where the land gives up.' },
@@ -872,7 +875,7 @@ const ROOTS = {
   Feature: { label: 'Feature', comment: 'A place worth a trip: it can be located, visited and described.' },
 }
 
-// ───────── facts: a reality quad with a reach, tagged with the subject's classes ─────────
+// --------- facts: a reality quad with a reach, tagged with the subject's classes ---------
 // reach: Chebyshev distance (from the tile that carries the fact) at which it becomes perceivable.
 const nodeO = v => ({ n: v }), litO = (v, dt) => ({ l: String(v), dt })
 const mk = (s, p, o, reach, kinds) => ({ s, p, o, reach, kinds, k: s + '|' + p + '|' + (o.n ?? o.l + '^' + (o.dt || '')) })
@@ -895,7 +898,7 @@ const stubClassFacts = (id, parent, lex) => stubbed(classTermFacts(id, parent, l
 const tileIri = (x, y) => w(`t-${x}-${y}`)
 const tileFromIri = s => { const m = /t-(\d+)-(\d+)$/.exec(s); return m && String(s).startsWith(NS) ? [+m[1], +m[2]] : null }
 
-// ───────── genesis: a seed becomes a world, and a world is md-ld text (see worldText / worldFrom) ─────────
+// --------- genesis: a seed becomes a world, and a world is md-ld text (see worldText / worldFrom) ---------
 function genesis(seed = 7, W = 62, H = 42) {
   const N = W * H, terr = new Int8Array(N), elev = new Uint8Array(N), moist = new Uint8Array(N)
   const idx = (x, y) => y * W + x
@@ -954,7 +957,7 @@ function genesis(seed = 7, W = 62, H = 42) {
   return { seed, W, H, terr, elev, moist, heart, feats }
 }
 
-// ───────── the world as md-ld: a legend, three grids of rows, one node per place ─────────
+// --------- the world as md-ld: a legend, three grids of rows, one node per place ---------
 const CODE = { Sea: 'o', Sand: 'a', Plains: 'p', Forest: 'f', Hills: 'h', Mountain: 'm', Dunes: 'd' }
 function worldText(spec) {
   const { seed, W, H, terr, elev, moist, heart, feats } = spec, row = (y, f) => { let r = ''; for (let x = 0; x < W; x++) r += f(y * W + x); return r }
@@ -1024,7 +1027,7 @@ function makeWorld(spec, bands = []) {
   return { drift, refresh: () => cache.clear(), road: new Uint8Array(N), wear: new Float32Array(N), seed, W, H, N, terr, elev, moist, heart, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
 }
 
-// ───────── workbench: the ladder of dormant stage modules ─────────
+// --------- workbench: the ladder of dormant stage modules ---------
 const RULES = { foodPerPop: 30, orePerPop: 80, growthPct: 8, shrinkPct: 10, load: 6, range: 4, roadAt: 8, fadePct: 85, roadKeep: 3, swing: 3, assemblyAt: 14, assemblyFor: 6, driftPct: 3, halfLifeTerrain: 20, halfLifeFeature: 6, tolerance: 1, staleAfterDays: 6, seasonDays: 10, seasonPct: 50, settlementLayers: 2, roadLayers: 4, roadMin: 4, regionMin: 14, beds: 1, roughHunger: 3, feastEvery: 7 }
 function loadWorkbench(text) {
   const r = parse({ text }), by = new Map()
@@ -1072,7 +1075,7 @@ function loadWorkbench(text) {
 const HEADER = `[w] <${NS}>`
 const stageFor = (wb, k, roleIri) => { const mods = (wb.stages[k] || []).filter(m => !m.forRole || m.forRole === roleIri); const lead = mods.find(m => m.forRole) || mods[0]; return lead ? { text: mods.map(m => m.text).join('\n\n'), gate: lead.gate, gateRecords: lead.gateRecords, label: (lead.label || '').replace(/^Stage \d+ — /, '') } : null }
 
-// ───────── a worldview, compiled ─────────
+// --------- a worldview, compiled ---------
 function compileWorldview(text) {
   const r = parse({ text }), targetClasses = new Set(), targetNodes = new Set(), paths = new Set(), shapes = new Map()
   for (const q of r.quads) {
@@ -1092,7 +1095,7 @@ function compileWorldview(text) {
   return { quads: r.quads, targetClasses, targetNodes, paths, idle, shapes: [...shapes.keys()], tileTargeted }
 }
 
-// ───────── an explorer ─────────
+// --------- an explorer ---------
 const lit = f => f.o.n !== undefined ? DF.namedNode(f.o.n) : DF.literal(f.o.l, f.o.dt ? DF.namedNode(f.o.dt) : undefined)
 const quadOf = f => f.q || (f.q = DF.quad(DF.namedNode(f.s), DF.namedNode(f.p), lit(f)))
 
@@ -1244,7 +1247,7 @@ function evaluateAgent(sim, a) {
   for (const v of a.report.violations) if (v.component !== MIN_CHECK) { const k = v.focusNode + '|' + v.path + '|' + v.component; if (!seen.has(k)) { seen.add(k); a.findings.push(v) } }
 }
 
-// ───────── quests: a shape somebody else wrote, ordered with one click ─────────
+// --------- quests: a shape somebody else wrote, ordered with one click ---------
 // a quest is open once every quest that leads to it has been finished by someone
 const questOpen = (sim, q) => sim.wb.quests.filter(p => p.then.includes(q.id)).every(p => sim.agents.some(a => a.quests[p.id]?.done !== undefined))
 function order(sim, quest, agents, log = () => {}) {
@@ -1338,7 +1341,7 @@ function decide(sim, a, log) {
   return pick
 }
 
-// ───────── the commons: a shared mind that judges what no single explorer can ─────────
+// --------- the commons: a shared mind that judges what no single explorer can ---------
 // It reads the union of every memory, joins features into candidate Sites, and evaluates the
 // Charter over them. Its violations become requests; its verdicts become foundings.
 const MEASURES = { vitality: 'water', grade: 'ore', age: 'relic' }     // which part of a Site each word measures
@@ -1432,7 +1435,7 @@ function found(sim, here, lg) {
   lg(`${here.map(a => a.name).join(', ')} founded ${placeLabel(sim, f)} at ${spot[0]},${spot[1]} beside ${short(x.water.id)} (population ${f.population}). The world has new words to define: Settlement, Civic.`, 'council')
 }
 
-// ───────── the living world: one loop — goods flow from places to settlements, and traffic makes roads ─────────
+// --------- the living world: one loop — goods flow from places to settlements, and traffic makes roads ---------
 // Shapes say WHEN something is wanted (a body out of tolerance, a settlement lacking a good, a settlement cut off).
 // The only verbs are: fetch a good from somewhere that has it, deliver it, rest. Roads are nobody's plan:
 // every step wears the ground, worn ground becomes road, and roads make the same trips cheaper.
@@ -1543,7 +1546,7 @@ function netComps(sim) {
 }
 const settlementQuads = (sim, s, comp) => [mk(s.id, TYPE, nodeO(w('Settlement')), 0, []), mk(s.id, w('deficit'), litO(s.deficit || 0, XSD + 'integer'), 0, []),
   mk(s.id, w('links'), litO([...comp.values()].filter(c => c === comp.get(s.id)).length - 1, XSD + 'integer'), 0, [])].map(quadOf)
-// ───────── the ledger: the community's verifiable knowledge, kept as claims with witnesses ─────────
+// --------- the ledger: the community's verifiable knowledge, kept as claims with witnesses ---------
 // A claim is (subject, predicate, object) plus who vouches for it. Two witnesses make it verifiable. The Loss contract
 // in the workbench reads these measures; nothing here decides what is good — it only counts.
 const parentOf = (sim, slug) => TERRAINS.some(t => t.id === slug) ? 'Terrain' : KIND[slug] ? KIND[slug].group : GROUPS[slug] ? 'Feature' : sim.wb.bands.some(b => b.name === slug) ? 'Elevation' : slug === 'Elevation' ? 'Terrain' : null
@@ -1590,7 +1593,7 @@ function measures(sim, S, live) {
   }
 }
 
-// ───────── the audit: the world as one quad store, the union of memories as another ─────────
+// --------- the audit: the world as one quad store, the union of memories as another ---------
 // Actuality = coverage × fidelity × freshness, per class. Coverage: how much of the truth any mind holds. Fidelity: how much
 // of that is still right (numbers within tolerance). Freshness: how recently it was seen, decaying with a half-life per kind.
 function audit(sim) {
@@ -1763,7 +1766,7 @@ function nameRegions(sim, lg) {                                       // a regio
   }
 }
 
-// ───────── language: words are contracts between explorers; names are an overlay on stable concept IRIs ─────────
+// --------- language: words are contracts between explorers; names are an overlay on stable concept IRIs ---------
 // The world knows a concept by its IRI (w:Forest). An explorer knows its WORD only after a contract: two explorers
 // who have both seen the thing meet, and agree. Labels come from the Language node, so a rewrite relabels everything.
 const LABELS = Object.fromEntries([...TERRAINS, ...KINDS, ...Object.entries(GROUPS).map(([id, g]) => ({ id, ...g })), ...Object.entries(ROOTS).map(([id, g]) => ({ id, ...g }))].map(x => [x.id, x.label]))
@@ -1796,7 +1799,7 @@ function nameSettlement(sim, f, water, founders) {
   coin(sim, iri, w('Settlement'), label)
 }
 
-// ───────── the chronicle: every life is a chain of md-ld events, told from the same quads ─────────
+// --------- the chronicle: every life is a chain of md-ld events, told from the same quads ---------
 const say = (sim, k, v) => String(sim.wb.narration[k] ?? k).replace(/%(\w+)%/g, (_, n) => v[n] ?? '').replace(/%%/g, '%').replace(/[{}\[\]]/g, '')
 const detailOf = s => `[w] <${NS}>\n\n# Settlement at ${s.x},${s.y} {=w:${s.id.slice(NS.length)} .w:Settlement label}\n[${s.population}] {w:population ^^xsd:integer}\n` + GOODS.map(g => `[${s.store?.[g] ?? 0}] {w:${g} ^^xsd:integer}`).join('\n')
 function record(sim, a, kind, v, x = {}) {
@@ -1849,7 +1852,7 @@ function biography(sim, a) {
   return a.bio = { text, quads: q.length, conforms: rep.conforms, violations: rep.violations.length, events: a.story.map(ev => ({ ...ev, rec: recs[w(ev.id)] || {} })) }
 }
 
-// ───────── the simulation ─────────
+// --------- the simulation ---------
 function createSim({ workbench, seed = 7, W = 62, H = 42, world: text = '' }) {
   const wb = loadWorkbench(workbench), spec = text ? worldFrom(text) : genesis(seed, W, H), start = text || worldText(spec), world = makeWorld(spec, wb.bands); seed = spec.seed
   for (const k of Object.keys(GOOD)) delete GOOD[k]; Object.assign(GOOD, wb.goods)
@@ -1868,7 +1871,7 @@ function createSim({ workbench, seed = 7, W = 62, H = 42, world: text = '' }) {
 }
 const log = (sim) => (text, kind = 'info') => { sim.events.push({ tick: sim.tick, text, kind }); if (sim.events.length > 400) sim.events.shift() }
 
-// ───────── animals: habits, not minds. The workbench declares them; this is the whole of their behaviour ─────────
+// --------- animals: habits, not minds. The workbench declares them; this is the whole of their behaviour ---------
 const FOREST = TID.Forest, calm = (sim, i) => sim.world.terr[i] !== TID.Sea
 function makeAnimals(sim) {
   const { world } = sim, { W, H } = world, out = []
@@ -1967,49 +1970,126 @@ const fingerprint = sim => sim.agents.map(a => `${a.id}@${a.x},${a.y}#${a.stage}
 const lossOf = sim => sim.commons ? { loss: sim.commons.loss, parts: sim.commons.parts, verdict: sim.commons.verdict } : null
 
 
-// ═════════════════════════ UI: canvas, panels, editors ═════════════════════════
-// ───────────────────────────── UI ─────────────────────────────
-const recordTable = MD.recordTable || (o => '<table>' + Object.entries(o).map(([k, v]) => `<tr><td>${String(k).replace(/</g, '&lt;')}</td><td>${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/</g, '&lt;')}</td></tr>`).join('') + '</table>')
+// ========================= CAMERA: smooth zoom, follow, pointer events =========================
+// camera.js — one smooth camera for the atlas page and the embed page. World units: pixels at zoom 1 (tile × ts).
+// Wheel, trackpad pinch and the buttons set a *target* zoom that the picture eases toward; drag and touch pinch are direct.
+// Modes: follow (stay with the focused explorer; a dead zone absorbs single steps) · free (zoom keeps the point under the pointer) · fit (whole island).
+// Pointers: drag pans · tap picks an explorer or pins a tile · double-tap zooms to an explorer or toggles fit · long-press / right-click pokes (on.poke).
+function makeCamera({ el, parent, size, world, ts, focus, agentAt, on = {} }) {
+  const cam = { z: 1.6, tz: 1.6, cx: 0, cy: 0, x0: 0, y0: 0, mode: 'follow', anchor: null, ready: false }, vis = new WeakMap(), clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+  const dims = () => { const w = world(); return [w.W * ts, w.H * ts] }, fitZ = () => { const [vw, vh] = size(), [wp, hp] = dims(); return Math.min(vw / wp, vh / hp) }
+  const readable = () => Math.min(4, Math.max(1.6, 26 / (ts * el.getBoundingClientRect().width / size()[0])))        // a tile is at least ~26 screen px
+  const limit = z => clamp(z, fitZ(), Math.max(4, readable() * 1.6))
+  const local = e => { const r = el.getBoundingClientRect(), [vw, vh] = size(); return [(e.clientX - r.left) * vw / r.width, (e.clientY - r.top) * vh / r.height] }
+  const worldAt = s => [cam.x0 + s[0] / cam.z, cam.y0 + s[1] / cam.z]
+  const tileAt = w => { const { W, H } = world(), x = Math.floor(w[0] / ts), y = Math.floor(w[1] / ts); return x >= 0 && y >= 0 && x < W && y < H ? [x, y] : null }
+  cam.follow = z => { cam.mode = 'follow'; cam.anchor = null; cam.tz = limit(z ?? (cam.tz < 1.2 ? readable() : cam.tz)); cam.paint() }
+  cam.fit = () => { cam.mode = 'fit'; cam.anchor = null; cam.paint() }
+  cam.zoomBy = (f, s) => { if (cam.mode === 'fit') { cam.mode = 'free'; cam.paint() } cam.tz = limit(cam.tz * f); if (cam.mode === 'free' && s) cam.anchor = { w: worldAt(s), s } }
+  cam.at = o => { const v = vis.get(o); return v ? [v.x, v.y] : [o.x, o.y] }               // where a mover is drawn: it glides between tiles
+  cam.glide = (list, dt, rate) => { for (const o of list) { const v = vis.get(o), k = 1 - Math.exp(-dt * rate)
+    if (!v || Math.abs(v.x - o.x) > 3 || Math.abs(v.y - o.y) > 3) vis.set(o, { x: o.x, y: o.y }); else { v.x += (o.x - v.x) * k; v.y += (o.y - v.y) * k } } }
+
+  cam.update = dt => {
+    dt = Math.min(dt, 0.1); const [vw, vh] = size(), [wp, hp] = dims(), f = cam.mode === 'follow' ? focus?.() : null
+    if (cam.mode === 'fit') cam.tz = fitZ(); cam.tz = limit(cam.tz)
+    if (!cam.ready) { [cam.cx, cam.cy] = f || [wp / 2, hp / 2]; cam.z = cam.tz = limit(readable()); cam.ready = true }
+    cam.z += (cam.tz - cam.z) * (1 - Math.exp(-dt * 9)); if (Math.abs(cam.tz - cam.z) < 1e-3) { cam.z = cam.tz; if (cam.mode !== 'free') cam.anchor = null }
+    const ease = (x, y, dead) => { const dx = x - cam.cx, dy = y - cam.cy, d = Math.hypot(dx, dy); if (d > dead) { const m = (d - dead) / d * (1 - Math.exp(-dt * 3.2)); cam.cx += dx * m; cam.cy += dy * m } }
+    if (cam.mode === 'fit') ease(wp / 2, hp / 2, 0); else if (f) ease(f[0], f[1], 36 / cam.z)
+    else if (cam.anchor) { cam.cx = cam.anchor.w[0] - (cam.anchor.s[0] - vw / 2) / cam.z; cam.cy = cam.anchor.w[1] - (cam.anchor.s[1] - vh / 2) / cam.z }
+    const sw = vw / cam.z, sh = vh / cam.z
+    cam.x0 = sw >= wp ? (wp - sw) / 2 : clamp(cam.cx - sw / 2, 0, wp - sw); cam.y0 = sh >= hp ? (hp - sh) / 2 : clamp(cam.cy - sh / 2, 0, hp - sh)
+    cam.cx = cam.x0 + sw / 2; cam.cy = cam.y0 + sh / 2                                      // never wind up against an edge
+  }
+
+  el.style.touchAction = 'none'; el.style.userSelect = 'none'; el.style.cursor = 'grab'
+  const ptr = new Map(); let drag = null, pinch = null, lastTap = null
+  const two = () => { const [a, b] = [...ptr.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]] }
+  el.addEventListener('pointerdown', e => {
+    if (e.button > 0) return; el.setPointerCapture(e.pointerId); ptr.set(e.pointerId, local(e)); clearTimeout(drag?.press)
+    if (ptr.size === 2) { const [d, m] = two(); drag = null; pinch = { d, tz: cam.z, w: worldAt(m) }; cam.mode = 'free'; cam.paint() }
+    else drag = { at: [e.clientX, e.clientY], moved: false, long: false, press: setTimeout(() => { if (drag && !drag.moved) { drag.long = true; on.poke?.(tileAt(worldAt(local(e))), e) } }, 550) }
+  })
+  el.addEventListener('pointermove', e => {
+    const s = local(e), old = ptr.get(e.pointerId)
+    if (!old) { if (e.pointerType === 'mouse') { const w = worldAt(s); on.hover?.(tileAt(w)); el.style.cursor = agentAt?.(w) >= 0 ? 'pointer' : 'grab' } return }
+    ptr.set(e.pointerId, s)
+    if (pinch && ptr.size === 2) { const [d, m] = two(); cam.tz = cam.z = limit(pinch.tz * d / pinch.d); cam.anchor = { w: pinch.w, s: m }; return }
+    if (!drag) return
+    if (!drag.moved && Math.hypot(e.clientX - drag.at[0], e.clientY - drag.at[1]) > 6) { drag.moved = true; clearTimeout(drag.press); cam.mode = 'free'; cam.anchor = null; cam.paint(); el.style.cursor = 'grabbing' }
+    if (drag.moved) { cam.cx -= (s[0] - old[0]) / cam.z; cam.cy -= (s[1] - old[1]) / cam.z }
+  })
+  const lift = e => {
+    if (!ptr.delete(e.pointerId)) return; if (ptr.size < 2) pinch = null; const d = drag; if (!d) return
+    clearTimeout(d.press); drag = null; el.style.cursor = 'grab'; if (ptr.size || d.moved || d.long || e.type === 'pointercancel') return
+    const w = worldAt(local(e)), i = agentAt?.(w) ?? -1, now = performance.now()
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {              // double tap
+      lastTap = null; if (i >= 0) { on.select?.(i); cam.follow(Math.max(cam.tz, 2.6)) } else if (cam.mode === 'fit') cam.follow(); else cam.fit(); return }
+    lastTap = { t: now, x: e.clientX, y: e.clientY }; if (i >= 0) { on.select?.(i); cam.follow() } else on.tile?.(tileAt(w))
+  }
+  el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift)
+  el.addEventListener('pointerleave', e => e.pointerType === 'mouse' && on.hover?.(null))
+  el.addEventListener('contextmenu', e => { e.preventDefault(); on.poke?.(tileAt(worldAt(local(e))), e) })
+  el.addEventListener('wheel', e => { e.preventDefault()                                   // a trackpad pinch is ctrl+wheel with small deltas; a mouse notch is ~100
+    const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), pinching = e.ctrlKey, d = clamp(px, pinching ? -30 : -80, pinching ? 30 : 80)
+    cam.zoomBy(Math.exp(-d * (pinching ? 0.01 : 0.0012)), local(e)) }, { passive: false })
+  addEventListener('keydown', e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return           // + − zoom · 0 fit · f follow · 1-9 pick
+    if (e.key === '+' || e.key === '=') cam.zoomBy(1.25); else if (e.key === '-') cam.zoomBy(0.8); else if (e.key === '0') cam.fit(); else if (e.key === 'f') cam.follow()
+    else if (/^[1-9]$/.test(e.key)) { on.select?.(+e.key - 1); cam.follow() } })
+
+  const box = Object.assign(document.createElement('div'), { className: 'camctl' }), btn = {}, css = 'width:34px;height:34px;padding:0;font-size:16px;color:#dfe6f2;border:1px solid #2a3850;border-radius:8px;cursor:pointer;background:'
+  box.style.cssText = 'position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;z-index:5'
+  for (const [k, t, tip, fn] of [['in', '＋', 'zoom in', () => cam.mode === 'fit' ? cam.follow() : cam.zoomBy(1.4)], ['out', '－', 'zoom out', () => cam.zoomBy(1 / 1.4)], ['follow', '◎', 'follow the selected explorer', () => cam.follow()], ['fit', '⛶', 'the whole island', () => cam.fit()]]) box.append(btn[k] = Object.assign(document.createElement('button'), { textContent: t, title: tip, onclick: fn }))
+  cam.paint = () => { for (const k in btn) btn[k].style.cssText = css + (cam.mode === k ? '#f2b134;color:#111' : '#111826cc') }
+  cam.paint(); (parent || el.parentElement).append(box)
+  return cam
+}
+
+
+// ========================= UI: canvas, panels, editors =========================
+// ----------------------------- UI -----------------------------
+const { recordTable } = MD
 
 if (typeof document !== 'undefined') {
-  const TS = 20, MIN = 'http://www.w3.org/ns/shacl#MinCountConstraintComponent'
-  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-  const BASE_WB = document.getElementById('workbench-src').textContent.replace(/^\n/, '')
-  const S = { sim: null, seed: 3, playing: false, speed: 6, sel: 0, view: 'atlas', tab: 'mind', hover: null, acc: 0, lastPanel: 0, panelDirty: true, graphN: -1, graphT: 0, wbText: BASE_WB, lastWV: '', lastWBStatus: '' }
+const EM = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', TS = 20, MIN = 'http://www.w3.org/ns/shacl#MinCountConstraintComponent'
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const BASE_WB = document.getElementById('workbench-src').textContent.replace(/^\n/, '')
+const S = { sim: null, seed: 3, playing: false, speed: 6, sel: 0, view: 'atlas', tab: 'mind', hover: null, acc: 0, lastPanel: 0, panelDirty: true, graphN: -1, graphT: 0, wbText: BASE_WB, lastWV: '', lastWBStatus: '' }
 
-  const SNIPPETS = {
-    survey: { title: 'Survey — every Terrain tile reports its elevation', text: `
+const SNIPPETS = {
+  survey: { title: 'Survey — every Terrain tile reports its elevation', text: `
 ## Survey {=w:SurveyShape .sh:NodeShape label}
 Every [Terrain] {+w:Terrain ?sh:targetClass} must report its **elevation** {+#svE ?sh:property sh:name}.
 [Elevation is unknown — {$focusNode}] {=#svE .sh:PropertyShape sh:message}
 [1] {sh:minCount ^^xsd:integer}
 [elevation] {+w:elevation ?sh:path}
 ` },
-    census: { title: 'Census — every Feature has a population (only settlements can answer)', text: `
+  census: { title: 'Census — every Feature has a population (only settlements can answer)', text: `
 ## Census {=w:CensusShape .sh:NodeShape label}
 Every [Feature] {+w:Feature ?sh:targetClass} must have a **population** {+#cnP ?sh:property sh:name}.
 [Population is unknown — {$focusNode}] {=#cnP .sh:PropertyShape sh:message}
 [1] {sh:minCount ^^xsd:integer}
 [population] {+w:population ?sh:path}
 ` },
-    rich: { title: 'Standards — richness must be at least 4 (the world will disagree)', text: `
+  rich: { title: 'Standards — richness must be at least 4 (the world will disagree)', text: `
 ## Standards {=w:StandardsShape .sh:NodeShape label}
 Every [Feature] {+w:Feature ?sh:targetClass} is only worth keeping if its **richness** {+#stR ?sh:property sh:name} is four or five.
 [Too poor to keep — {$focusNode}] {=#stR .sh:PropertyShape sh:message}
 [4] {sh:minInclusive ^^xsd:integer}
 [richness] {+w:richness ?sh:path}
 ` },
-    wells: { title: 'Wells — every Ruin must be linked to a Spring', text: `
+  wells: { title: 'Wells — every Ruin must be linked to a Spring', text: `
 ## Wells {=w:WellShape .sh:NodeShape label}
 Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **trail** {+#weT ?sh:property sh:name} to a [Spring] {+w:Spring ?sh:class}.
 [A ruin must link to a spring — {$focusNode}] {=#weT .sh:PropertyShape sh:message}
 [1] {sh:minCount ^^xsd:integer}
 [linkedTo] {+w:linkedTo ?sh:path}
 ` },
-  }
+}
 
-  document.body.innerHTML = `
+document.body.innerHTML = `
   <header>
     <div class="brand"><b>Atlas</b><span>shapes are worldviews</span></div>
     <div class="ctl">
@@ -2018,7 +2098,8 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       <label>seed <input id="seed" type="number" value="3" style="width:62px"></label><button id="newworld">New world</button><label title="after each verdict, move on to the next seed"><input type="checkbox" id="auto"> auto-next</label><label title="show the names of places on the map"><input type="checkbox" id="names" checked> names</label>
       <label class="seg"><span>view</span><button id="vAtlas" class="on">Atlas</button><button id="vMind">Mind</button></label>
     </div>
-    <div class="chips" id="chips"></div><div class="chips" id="score" title="verdicts of the seeds run so far"></div>
+    <div id="stats"><div class="chips" id="chips"></div><div class="chips" id="score" title="verdicts of the seeds run so far"></div></div>
+    <div class="chips minor" id="chips2"></div>
   </header>
   <main>
     <section class="left">
@@ -2066,185 +2147,177 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     </section>
   </main>`
 
-  function aboutHTML() {
-    return `<div class="about"><h3>How the world thinks</h3>
-    <ol><li><b>Reality</b> is a seeded, deterministic world nobody can see whole.</li>
-    <li>An explorer's <b>worldview</b> is a set of SHACL shapes (MD-LD text). It is its only sense: a fact enters memory only if a shape <i>targets</i> the subject and <i>names</i> the predicate. No shape about places → places are scenery.</li>
-    <li>Every tick the shapes are <code>evaluate()</code>d over memory. <b>Records</b> are what it perceives; <b>violations</b> are its tasks: <code>sh:minCount</code> means "go where the answer lives".</li>
-    <li>A value the world <i>contradicts</i> is a <b>finding</b>, not a task. A value the world cannot give is a <b>blocked</b> task — the shape is wrong.</li>
-    <li><b>Ontology first.</b> Stage 0 asks only for definitions. When an explorer's gate shape has enough <i>complete</i> records, the next stage module is appended to its worldview.</li>
-    <li>Explorers within two tiles <b>exchange</b> memories — filtered through the receiver's lens.</li></ol>
-    <p>Everything is deterministic: same workbench + same seed → same history. Try the “+ add a shape” menu in Worldview after the atlas goes quiet.</p></div>`
-  }
+function aboutHTML() {
+  return `<div class="about"><h3>How the world thinks</h3>
+    <p>Reality is a seeded, deterministic world nobody sees whole. An explorer's <b>worldview</b> is SHACL shapes (MD-LD text) and its only sense: a fact enters memory only if a shape <i>targets</i> the subject and names the path. Each tick the shapes are <code>evaluate()</code>d over memory: <b>records</b> are what it perceives, <b>violations</b> are its tasks. A value the world contradicts is a <b>finding</b>; one it cannot give is a <b>blocked</b> task, so the shape is wrong. Explorers within two tiles <b>exchange</b> memories through the receiver's lens, and agree words as contracts.</p>
+    <p>Same workbench + same seed → same history. Gestures: drag pans, wheel or pinch zooms, tap an explorer to follow it, tap a tile to pin it, double-tap fits the island, long-press pokes a tile. Keys: + − zoom, 0 fit, f follow, 1-4 explorers. See the README for the rest.</p></div>`
+}
 
-  // ───────── lifecycle ─────────
-  const wbEd = $('#wbEd'), wvEd = $('#wvEd'), cmEd = $('#cmEd')
-  function restart(wbText, seed, world = '') {
-    try {
-      S.sim = createSim({ workbench: wbText, seed, world }); if (world) seed = S.sim.world.seed; $('#wdTxt').value = S.sim.start; S.seed = seed; S.wbText = wbText; S.sel = 0; S.lastWV = ''; S.graphN = -1; if (S.sim.commons) cmEd.value = S.sim.commons.worldview
-      S.sim.events.push({ tick: 0, text: `New world (seed ${seed}) · ${S.sim.agents.length} explorers · workbench shell ${S.sim.wb.shellViolations.length ? S.sim.wb.shellViolations.length + ' violation(s)' : 'clean'}`, kind: 'info' })
-      $('#wbStatus').innerHTML = S.sim.wb.shellViolations.length ? `<b class="bad">✗ ${S.sim.wb.shellViolations.length} shell violation(s)</b>` : `<b class="ok">✓ shell clean</b> · ${S.sim.wb.stages.length} stages · ${S.sim.wb.agents.length} explorers`
-      S.panelDirty = true; return true
-    } catch (e) { $('#wbStatus').innerHTML = `<b class="bad">✗ ${esc(e.message)}</b>`; return false }
-  }
-  const selAgent = () => S.sim.agents[S.sel] || S.sim.agents[0]
+// --------- lifecycle ---------
+const wbEd = $('#wbEd'), wvEd = $('#wvEd'), cmEd = $('#cmEd')
+function restart(wbText, seed, world = '') {
+  try {
+    S.sim = createSim({ workbench: wbText, seed, world }); if (world) seed = S.sim.world.seed; $('#wdTxt').value = S.sim.start; S.seed = seed; S.wbText = wbText; S.sel = 0; S.pin = null; S.lastWV = ''; S.graphN = -1; if (S.sim.commons) cmEd.value = S.sim.commons.worldview
+    S.sim.events.push({ tick: 0, text: `New world (seed ${seed}) · ${S.sim.agents.length} explorers · workbench shell ${S.sim.wb.shellViolations.length ? S.sim.wb.shellViolations.length + ' violation(s)' : 'clean'}`, kind: 'info' })
+    $('#wbStatus').innerHTML = S.sim.wb.shellViolations.length ? `<b class="bad">✗ ${S.sim.wb.shellViolations.length} shell violation(s)</b>` : `<b class="ok">✓ shell clean</b> · ${S.sim.wb.stages.length} stages · ${S.sim.wb.agents.length} explorers`
+    S.panelDirty = true; return true
+  } catch (e) { $('#wbStatus').innerHTML = `<b class="bad">✗ ${esc(e.message)}</b>`; return false }
+}
+const selAgent = () => S.sim.agents[S.sel] || S.sim.agents[0]
 
-  // ───────── canvas ─────────
-  const cv = $('#cv'), ctx = cv.getContext('2d')
-  // the map is a window onto the island: it follows the explorers at a readable zoom; wheel zooms, drag pans, double-click toggles follow and fit-all
-  const VW = 1000, VH = 660, dprOf = () => Math.min(2, window.devicePixelRatio || 1), cam = { z: 0, cx: 0, cy: 0, x0: 0, y0: 0, follow: true }
-  function fitCanvas() { const dpr = dprOf(); cv.width = VW * dpr; cv.height = VH * dpr; cv.style.aspectRatio = `${VW} / ${VH}` }
-  function aim(sim) {
-    const { W, H } = sim.world, WP = W * TS, HP = H * TS, zf = Math.min(VW / WP, VH / HP); cam.z = Math.min(3, Math.max(zf, cam.z || 1.3))
-    if (cam.follow) { const n = sim.agents.length, tx = sim.agents.reduce((t, g) => t + g.x, 0) / n * TS + TS / 2, ty = sim.agents.reduce((t, g) => t + g.y, 0) / n * TS + TS / 2
-      cam.cx = cam.cx ? cam.cx + (tx - cam.cx) * 0.1 : tx; cam.cy = cam.cy ? cam.cy + (ty - cam.cy) * 0.1 : ty }
-    const vw = VW / cam.z, vh = VH / cam.z; cam.x0 = vw >= WP ? (WP - vw) / 2 : Math.min(WP - vw, Math.max(0, cam.cx - vw / 2)); cam.y0 = vh >= HP ? (HP - vh) / 2 : Math.min(HP - vh, Math.max(0, cam.cy - vh / 2))
-    return zf
+// --------- canvas ---------
+const cv = $('#cv'), ctx = cv.getContext('2d')
+// the map is a window onto the island; src/camera.js owns zoom, follow and pointer events (drag pans, tap selects, long-press pokes)
+const VW = 1000, VH = 660, dprOf = () => Math.min(2, window.devicePixelRatio || 1)
+function fitCanvas() { const dpr = dprOf(); cv.width = VW * dpr; cv.height = VH * dpr; cv.style.aspectRatio = `${VW} / ${VH}` }
+const agentAt = ([wx, wy]) => { let best = -1, bd = (TS * 1.6) ** 2; S.sim.agents.forEach((g, i) => { const [x, y] = cam.at(g), d = (x * TS + TS / 2 - wx) ** 2 + (y * TS + TS / 2 - wy) ** 2; if (d < bd) { bd = d; best = i } }); return best }
+const cam = makeCamera({ el: cv, size: () => [VW, VH], world: () => S.sim.world, ts: TS, agentAt,
+  focus: () => { const [x, y] = cam.at(selAgent()); return [(x + .5) * TS, (y + .5) * TS] },
+  on: { select: i => { S.sel = i; S.panelDirty = true; renderAgents() }, hover: t => { S.hover = t; tip() },
+    tile: t => { S.pin = t && S.pin && S.pin[0] === t[0] && S.pin[1] === t[1] ? null : t; tip() },
+    poke: t => { if (t) { S.ping = { t, at: performance.now() }; S.pin = t; tip() } } } })
+const shade = i => ((Math.imul(i, 2654435761) >>> 0) % 100) / 100 * 0.10
+function draw(now) {
+  const sim = S.sim, { W, H, N, terr } = sim.world, a = selAgent(), agentView = S.view === 'mind'
+  if (cv.width !== VW * dprOf()) fitCanvas()
+  const dpr = dprOf(), dt = Math.min(0.1, (now - (S.lastDraw ?? now)) / 1000); S.lastDraw = now; cam.glide(sim.agents.concat(sim.animals), dt, Math.max(10, S.speed * 2)); cam.update(dt); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, VW, VH); ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, -cam.x0 * dpr * cam.z, -cam.y0 * dpr * cam.z)
+  // the ground and the roads change slowly: paint them to an offscreen layer every few ticks, blit it every frame
+  const L = S.layer ||= document.createElement('canvas'), key = sim.tick >> 2
+  if (S.layerKey?.sim !== sim || S.layerKey.key !== key || S.layerKey.agent !== a.id || S.layerKey.view !== agentView || L.width !== W * TS * dpr) {
+    L.width = W * TS * dpr; L.height = H * TS * dpr; const g = L.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.fillStyle = '#070a10'; g.fillRect(0, 0, W * TS, H * TS)
+    const kn = new Uint8Array(N); for (const q of sim.agents) for (let i = 0; i < N; i++) if (q.know[i] >= 0) kn[i] = 1
+    for (let i = 0; i < N; i++) {
+      const x = i % W, y = (i / W) | 0, mine = a.know[i] >= 0
+      if (!kn[i]) { g.fillStyle = '#0b1019'; g.fillRect(x * TS, y * TS, TS, TS); continue }
+      g.globalAlpha = agentView && !mine ? 0.32 : 1
+      g.fillStyle = TERRAINS[terr[i]].color; g.fillRect(x * TS, y * TS, TS, TS)
+      g.fillStyle = `rgba(0,0,0,${shade(i)})`; g.fillRect(x * TS, y * TS, TS, TS)
+      g.globalAlpha = 1
+    }
+    for (let i = 0; i < N; i++) if (sim.world.road[i] && kn[i]) { g.fillStyle = `rgba(226,205,150,${Math.min(0.9, 0.3 + sim.world.wear[i] / 30)})`; g.fillRect((i % W) * TS + TS * 0.2, ((i / W) | 0) * TS + TS * 0.2, TS * 0.6, TS * 0.6) }
+    S.known = kn; S.layerKey = { sim, key, agent: a.id, view: agentView }
   }
-  const shade = i => ((Math.imul(i, 2654435761) >>> 0) % 100) / 100 * 0.10
-  function draw(now) {
-    const sim = S.sim, { W, H, N, terr } = sim.world, a = selAgent(), agentView = S.view === 'mind'
-    if (cv.width !== VW * dprOf()) fitCanvas()
-    const dpr = dprOf(); aim(sim); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, VW, VH); ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, -cam.x0 * dpr * cam.z, -cam.y0 * dpr * cam.z)
-    // the ground and the roads change slowly: paint them to an offscreen layer every few ticks, blit it every frame
-    const L = S.layer ||= document.createElement('canvas'), key = sim.tick >> 2
-    if (S.layerKey?.sim !== sim || S.layerKey.key !== key || S.layerKey.agent !== a.id || S.layerKey.view !== agentView || L.width !== W * TS * dpr) {
-      L.width = W * TS * dpr; L.height = H * TS * dpr; const g = L.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      g.fillStyle = '#070a10'; g.fillRect(0, 0, W * TS, H * TS)
-      const kn = new Uint8Array(N); for (const q of sim.agents) for (let i = 0; i < N; i++) if (q.know[i] >= 0) kn[i] = 1
-      for (let i = 0; i < N; i++) {
-        const x = i % W, y = (i / W) | 0, mine = a.know[i] >= 0
-        if (!kn[i]) { g.fillStyle = '#0b1019'; g.fillRect(x * TS, y * TS, TS, TS); continue }
-        g.globalAlpha = agentView && !mine ? 0.32 : 1
-        g.fillStyle = TERRAINS[terr[i]].color; g.fillRect(x * TS, y * TS, TS, TS)
-        g.fillStyle = `rgba(0,0,0,${shade(i)})`; g.fillRect(x * TS, y * TS, TS, TS)
-        g.globalAlpha = 1
-      }
-      for (let i = 0; i < N; i++) if (sim.world.road[i] && kn[i]) { g.fillStyle = `rgba(226,205,150,${Math.min(0.9, 0.3 + sim.world.wear[i] / 30)})`; g.fillRect((i % W) * TS + TS * 0.2, ((i / W) | 0) * TS + TS * 0.2, TS * 0.6, TS * 0.6) }
-      S.known = kn; S.layerKey = { sim, key, agent: a.id, view: agentView }
-    }
-    const known = S.known; ctx.drawImage(L, 0, 0, W * TS, H * TS)
-    // open obligations per feature, across all minds
-    const open = new Map(), seenF = new Map()
-    for (const g of sim.agents) {
-      for (const f of g.atOf.keys()) { if (!seenF.has(f)) seenF.set(f, new Set()); seenF.get(f).add(g.id) }
-      if (g.report && (!agentView || g === a)) for (const v of g.report.violations) if (v.component === MIN) open.set(v.focusNode, (open.get(v.focusNode) || 0) + 1)
-    }
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    const pulse = 0.55 + 0.45 * Math.sin(now / 260)
-    for (const [fid, by] of seenF) {
-      const f = sim.world.byId.get(fid); if (!f) continue
-      const k = KINDS.find(k => k.id === f.kind), cx = f.x * TS + TS / 2, cy = f.y * TS + TS / 2, mine = by.has(a.id)
-      ctx.globalAlpha = agentView && !mine ? 0.35 : 1
-      ctx.fillStyle = 'rgba(8,12,20,.72)'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.46, 0, 7); ctx.fill()
-      const o = open.get(fid)
-      ctx.lineWidth = 2; ctx.strokeStyle = o ? `rgba(242,177,52,${0.45 + 0.55 * pulse})` : '#5fd38d'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.46, 0, 7); ctx.stroke()
-      ctx.font = `${Math.round(TS * 0.62)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(k.glyph, cx, cy + 1)
-      if (f.stock !== undefined) { ctx.fillStyle = '#0008'; ctx.fillRect(cx - TS * 0.4, cy + TS * 0.38, TS * 0.8, 3); ctx.fillStyle = f.stock ? '#5fb4ff' : '#e0555a'; ctx.fillRect(cx - TS * 0.4, cy + TS * 0.38, TS * 0.8 * f.stock / f.cap, 3) }
-      ctx.globalAlpha = 1
-    }
-    // settlements are markets (3 tiles); a proposal pulses until the quorum arrives
-    for (const t of sim.commons?.settlements || []) if (seenF.has(t.id)) { ctx.strokeStyle = 'rgba(255,224,130,.35)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(t.at[0] * TS + TS / 2, t.at[1] * TS + TS / 2, 3.5 * TS, 0, 7); ctx.stroke(); ctx.setLineDash([]) }
-    const pr = sim.commons?.proposal
-    if (pr) { ctx.strokeStyle = `rgba(255,224,130,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pr.at[0] * TS + TS / 2, pr.at[1] * TS + TS / 2, TS * (1.2 + 0.3 * pulse), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe082'; ctx.font = '600 11px system-ui,sans-serif'; ctx.fillText('founding?', pr.at[0] * TS + TS / 2, pr.at[1] * TS - 6) }
-    ctx.font = `600 ${Math.round(TS * 0.5)}px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.42)'
-    for (const r of sim.regions || []) ctx.fillText(partsLabel(sim, r.parts).toUpperCase(), (r.cx + 0.5) * TS, (r.cy + 0.5) * TS)
-    if ($('#names').checked) { ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.lineJoin = 'round'     // everything on the map that has a name wears it
-      for (const r of sim.roads || []) if (known[r.my * W + r.mx]) { ctx.font = `italic 500 ${Math.round(TS * 0.44)}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.fillStyle = '#e2cd96'
-        const t = partsLabel(sim, r.parts); ctx.strokeText(t, (r.mx + 0.5) * TS, (r.my + 0.2) * TS); ctx.fillText(t, (r.mx + 0.5) * TS, (r.my + 0.2) * TS) }
-      for (const f of sim.world.feats) { if (!f.place || !known[f.y * W + f.x]) continue; const big = f.kind === 'Settlement', t = placeLabel(sim, f)
-        if (!big && cam.z < 1.7 && !(S.hover && S.hover[0] === f.x && S.hover[1] === f.y)) continue          // the small places wear their names when you zoom in or point at them
-        ctx.font = `${big ? 700 : 500} ${Math.round(TS * (big ? 0.58 : 0.46))}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.fillStyle = big ? '#ffd479' : '#dfe6f2'
-        ctx.strokeText(t, (f.x + 0.5) * TS, (f.y + 1.4) * TS); ctx.fillText(t, (f.x + 0.5) * TS, (f.y + 1.4) * TS) } }
-    const hz = S.zone && [...(sim.regions || []), ...(sim.roads || [])].find(r => r.iri === S.zone)     // a zone picked in the Atlas lights up its tiles
-    if (hz) { const map = sim.regions?.includes(hz) ? sim.regionOf : sim.roadOf; ctx.fillStyle = `rgba(255,214,102,${0.28 + 0.2 * pulse})`; for (let i = 0; i < N; i++) if (map?.[i] === hz.id) ctx.fillRect((i % W) * TS, ((i / W) | 0) * TS, TS, TS) }
-    // night falls over the whole land; settlements and the camp keep a light on
-    const ph = sim.tick % DAY, dark = isNight(sim.tick) ? Math.min(1, (ph - NIGHT_AT + 1) / 4) : ph < 3 ? 1 - ph / 3 : 0
-    if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${0.55 * dark})`; ctx.fillRect(0, 0, W * TS, H * TS)
-      for (const f of [...sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead), ...(sim.camp != null ? [{ x: sim.camp % W, y: (sim.camp / W) | 0 }] : [])]) { if (!known[f.y * W + f.x]) continue
-        const g = ctx.createRadialGradient(f.x * TS + TS / 2, f.y * TS + TS / 2, 2, f.x * TS + TS / 2, f.y * TS + TS / 2, TS * 3.2); g.addColorStop(0, `rgba(255,200,90,${0.55 * dark})`); g.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = g; ctx.fillRect((f.x - 4) * TS, (f.y - 4) * TS, TS * 9, TS * 9) } }
-    // camp
-    if (sim.camp != null) { const cx0 = (sim.camp % W) * TS + TS / 2, cy0 = ((sim.camp / W) | 0) * TS + TS / 2
-    ctx.font = `${Math.round(TS * 0.8)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText('🏕️', cx0, cy0 + 1)
-    ctx.font = `700 ${Math.round(TS * 0.4)}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.lineWidth = 3; ctx.fillStyle = '#ffd479'; ctx.strokeText('Camp', cx0, cy0 + TS * 0.95); ctx.fillText('Camp', cx0, cy0 + TS * 0.95) }
-    // exchanges
-    for (const e of sim.exchanges.slice(-12)) {
-      const age = sim.tick - e.tick; if (age > 8) continue
-      const A = sim.agents.find(g => g.id === e.a), B = sim.agents.find(g => g.id === e.b)
-      ctx.strokeStyle = `rgba(255,224,130,${1 - age / 8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(A.x * TS + TS / 2, A.y * TS + TS / 2); ctx.lineTo(B.x * TS + TS / 2, B.y * TS + TS / 2); ctx.stroke()
-    }
-    // paths + sight + agents
-    for (const g of sim.agents) {
-      const isSel = g === a
-      if (g.path.length) {
-        ctx.strokeStyle = g.color; ctx.globalAlpha = isSel ? 0.9 : 0.28; ctx.lineWidth = isSel ? 2 : 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(g.x * TS + TS / 2, g.y * TS + TS / 2)
-        for (const i of g.path) ctx.lineTo((i % W) * TS + TS / 2, ((i / W) | 0) * TS + TS / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1
-        const t = g.path[g.path.length - 1]; ctx.strokeStyle = g.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((t % W) * TS + TS / 2, ((t / W) | 0) * TS + TS / 2, TS * 0.32, 0, 7); ctx.stroke()
-      }
-    }
-    ctx.strokeStyle = a.color; ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.strokeRect((a.x - 2) * TS, (a.y - 2) * TS, 5 * TS, 5 * TS); ctx.globalAlpha = 1
-    for (const g of sim.agents) {
-      const cx = g.x * TS + TS / 2, cy = g.y * TS + TS / 2, isSel = g === a
-      if (isSel) { ctx.fillStyle = g.color + '44'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.95, 0, 7); ctx.fill() }
-      ctx.fillStyle = g.color; ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.36, 0, 7); ctx.fill(); ctx.stroke()
-      ctx.fillStyle = '#0a0e16'; ctx.font = `700 ${Math.round(TS * 0.46)}px system-ui,sans-serif`; ctx.fillText(g.name[0], cx, cy + 1)
-      if (g.doing) { ctx.font = `${Math.round(TS * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(g.doing, cx + TS * 0.45, cy - TS * 0.5) }
-      if (g.carry) { ctx.font = `${Math.round(TS * 0.4)}px "Noto Color Emoji","Apple Color Emoji",sans-serif`; ctx.fillText(ICON[g.carry.good], cx - TS * 0.45, cy + TS * 0.55) }
-      if (g.body.exposed) { ctx.strokeStyle = '#e0555a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.5, 0, 7); ctx.stroke() }
-    }
-    const EM = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'     // animals are emoji: a dog trails a thin line to whoever it follows, a cat watches from the trees
-    for (const an of sim.animals) { const cx = an.x * TS + TS / 2, cy = an.y * TS + TS / 2
-      if (an.lead && sim.agents.includes(an.lead)) { ctx.strokeStyle = 'rgba(255,214,102,.35)'; ctx.setLineDash([1, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(an.lead.x * TS + TS / 2, an.lead.y * TS + TS / 2); ctx.stroke(); ctx.setLineDash([]) }
-      ctx.font = `${Math.round(TS * 0.7)}px ${EM}`; ctx.fillStyle = '#fff'; ctx.fillText(an.glyph || '🐾', cx, cy + 1)
-      if (an.flash) { ctx.font = `${Math.round(TS * 0.5)}px ${EM}`; ctx.fillText(an.flash.e, cx + TS * 0.4, cy - TS * 0.6) } }
-    if (S.hover) { const [hx, hy] = S.hover; ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.strokeRect(hx * TS + .5, hy * TS + .5, TS - 1, TS - 1); ctx.globalAlpha = 1 }
+  const known = S.known; ctx.drawImage(L, 0, 0, W * TS, H * TS)
+  // open obligations per feature, across all minds
+  const open = new Map(), seenF = new Map()
+  for (const g of sim.agents) {
+    for (const f of g.atOf.keys()) { if (!seenF.has(f)) seenF.set(f, new Set()); seenF.get(f).add(g.id) }
+    if (g.report && (!agentView || g === a)) for (const v of g.report.violations) if (v.component === MIN) open.set(v.focusNode, (open.get(v.focusNode) || 0) + 1)
   }
-  function tileAt(ev) { const r = cv.getBoundingClientRect(), { W, H } = S.sim.world, x = Math.floor(((ev.clientX - r.left) / r.width * VW / cam.z + cam.x0) / TS), y = Math.floor(((ev.clientY - r.top) / r.height * VH / cam.z + cam.y0) / TS); return x >= 0 && y >= 0 && x < W && y < H ? [x, y] : null }
-  cv.addEventListener('wheel', e => { e.preventDefault(); cam.z *= e.deltaY < 0 ? 1.15 : 1 / 1.15 }, { passive: false })
-  cv.addEventListener('mousedown', e => { cam.drag = [e.clientX, e.clientY] }); addEventListener('mouseup', () => { cam.drag = null })
-  cv.addEventListener('dblclick', () => { const { W, H } = S.sim.world; cam.follow = !cam.follow; if (!cam.follow) { cam.z = 0; cam.cx = W * TS / 2; cam.cy = H * TS / 2 } else cam.z = 1.3 })
-  cv.addEventListener('mousemove', e => { if (cam.drag) { const r = cv.getBoundingClientRect(), k = VW / r.width / cam.z; cam.follow = false; cam.cx -= (e.clientX - cam.drag[0]) * k; cam.cy -= (e.clientY - cam.drag[1]) * k; cam.drag = [e.clientX, e.clientY] } S.hover = tileAt(e); tip() })
-  cv.addEventListener('mouseleave', () => { S.hover = null; tip() })
-  cv.addEventListener('click', e => { const t = tileAt(e); if (!t) return; let best = -1, bd = 3; S.sim.agents.forEach((g, i) => { const d = Math.max(Math.abs(g.x - t[0]), Math.abs(g.y - t[1])); if (d < bd) { bd = d; best = i } }); if (best >= 0) { S.sel = best; S.panelDirty = true; renderAgents() } })
-  function tip() {
-    const el = $('#tip'); if (!S.hover) { el.textContent = ''; return }
-    const [x, y] = S.hover, { W } = S.sim.world, i = y * W + x, who = S.sim.agents.filter(g => g.know[i] >= 0).map(g => g.name)
-    if (!who.length) { el.innerHTML = `<b>${x},${y}</b> · unexplored`; return }
-    const f = S.sim.world.featAt(i), k = f && KINDS.find(k => k.id === f.kind)
-    el.innerHTML = `<b>${x},${y}</b> · ${TERRAINS[S.sim.world.terr[i]].label}${f ? ` · ${k.glyph} ${k.label}` : ''} · seen by ${who.join(', ')}`
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  const pulse = 0.55 + 0.45 * Math.sin(now / 260)
+  for (const [fid, by] of seenF) {
+    const f = sim.world.byId.get(fid); if (!f) continue
+    const k = KINDS.find(k => k.id === f.kind), cx = f.x * TS + TS / 2, cy = f.y * TS + TS / 2, mine = by.has(a.id)
+    ctx.globalAlpha = agentView && !mine ? 0.35 : 1
+    ctx.fillStyle = 'rgba(8,12,20,.72)'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.46, 0, 7); ctx.fill()
+    const o = open.get(fid)
+    ctx.lineWidth = 2; ctx.strokeStyle = o ? `rgba(242,177,52,${0.45 + 0.55 * pulse})` : '#5fd38d'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.46, 0, 7); ctx.stroke()
+    ctx.font = `${Math.round(TS * 0.62)}px ${EM}`; ctx.fillStyle = '#fff'; ctx.fillText(k.glyph, cx, cy + 1)
+    if (f.stock !== undefined) { ctx.fillStyle = '#0008'; ctx.fillRect(cx - TS * 0.4, cy + TS * 0.38, TS * 0.8, 3); ctx.fillStyle = f.stock ? '#5fb4ff' : '#e0555a'; ctx.fillRect(cx - TS * 0.4, cy + TS * 0.38, TS * 0.8 * f.stock / f.cap, 3) }
+    ctx.globalAlpha = 1
   }
+  // settlements are markets (3 tiles); a proposal pulses until the quorum arrives
+  for (const t of sim.commons?.settlements || []) if (seenF.has(t.id)) { ctx.strokeStyle = 'rgba(255,224,130,.35)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(t.at[0] * TS + TS / 2, t.at[1] * TS + TS / 2, 3.5 * TS, 0, 7); ctx.stroke(); ctx.setLineDash([]) }
+  const pr = sim.commons?.proposal
+  if (pr) { ctx.strokeStyle = `rgba(255,224,130,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pr.at[0] * TS + TS / 2, pr.at[1] * TS + TS / 2, TS * (1.2 + 0.3 * pulse), 0, 7); ctx.stroke(); ctx.fillStyle = '#ffe082'; ctx.font = '600 11px system-ui,sans-serif'; ctx.fillText('founding?', pr.at[0] * TS + TS / 2, pr.at[1] * TS - 6) }
+  ctx.font = `600 ${Math.round(TS * 0.5)}px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.42)'
+  for (const r of sim.regions || []) ctx.fillText(partsLabel(sim, r.parts).toUpperCase(), (r.cx + 0.5) * TS, (r.cy + 0.5) * TS)
+  if ($('#names').checked) { ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.lineJoin = 'round'     // everything on the map that has a name wears it
+    for (const r of sim.roads || []) if (known[r.my * W + r.mx]) { ctx.font = `italic 500 ${Math.round(TS * 0.44)}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.fillStyle = '#e2cd96'
+      const t = partsLabel(sim, r.parts); ctx.strokeText(t, (r.mx + 0.5) * TS, (r.my + 0.2) * TS); ctx.fillText(t, (r.mx + 0.5) * TS, (r.my + 0.2) * TS) }
+    for (const f of sim.world.feats) { if (!f.place || !known[f.y * W + f.x]) continue; const big = f.kind === 'Settlement', t = placeLabel(sim, f)
+      if (!big && cam.z < 1.7 && !(S.hover && S.hover[0] === f.x && S.hover[1] === f.y)) continue          // the small places wear their names when you zoom in or point at them
+      ctx.font = `${big ? 700 : 500} ${Math.round(TS * (big ? 0.58 : 0.46))}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.fillStyle = big ? '#ffd479' : '#dfe6f2'
+      ctx.strokeText(t, (f.x + 0.5) * TS, (f.y + 1.4) * TS); ctx.fillText(t, (f.x + 0.5) * TS, (f.y + 1.4) * TS) } }
+  const hz = S.zone && [...(sim.regions || []), ...(sim.roads || [])].find(r => r.iri === S.zone)     // a zone picked in the Atlas lights up its tiles
+  if (hz) { const map = sim.regions?.includes(hz) ? sim.regionOf : sim.roadOf; ctx.fillStyle = `rgba(255,214,102,${0.28 + 0.2 * pulse})`; for (let i = 0; i < N; i++) if (map?.[i] === hz.id) ctx.fillRect((i % W) * TS, ((i / W) | 0) * TS, TS, TS) }
+  // night falls over the whole land; settlements and the camp keep a light on
+  const ph = sim.tick % DAY, dark = isNight(sim.tick) ? Math.min(1, (ph - NIGHT_AT + 1) / 4) : ph < 3 ? 1 - ph / 3 : 0
+  if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${0.55 * dark})`; ctx.fillRect(0, 0, W * TS, H * TS)
+    for (const f of [...sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead), ...(sim.camp != null ? [{ x: sim.camp % W, y: (sim.camp / W) | 0 }] : [])]) { if (!known[f.y * W + f.x]) continue
+      const g = ctx.createRadialGradient(f.x * TS + TS / 2, f.y * TS + TS / 2, 2, f.x * TS + TS / 2, f.y * TS + TS / 2, TS * 3.2); g.addColorStop(0, `rgba(255,200,90,${0.55 * dark})`); g.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = g; ctx.fillRect((f.x - 4) * TS, (f.y - 4) * TS, TS * 9, TS * 9) } }
+  // camp
+  if (sim.camp != null) { const cx0 = (sim.camp % W) * TS + TS / 2, cy0 = ((sim.camp / W) | 0) * TS + TS / 2
+  ctx.font = `${Math.round(TS * 0.8)}px ${EM}`; ctx.fillStyle = '#fff'; ctx.fillText('🏕️', cx0, cy0 + 1)
+  ctx.font = `700 ${Math.round(TS * 0.4)}px system-ui,sans-serif`; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.lineWidth = 3; ctx.fillStyle = '#ffd479'; ctx.strokeText('Camp', cx0, cy0 + TS * 0.95); ctx.fillText('Camp', cx0, cy0 + TS * 0.95) }
+  // exchanges
+  for (const e of sim.exchanges.slice(-12)) {
+    const age = sim.tick - e.tick; if (age > 8) continue
+    const A = sim.agents.find(g => g.id === e.a), B = sim.agents.find(g => g.id === e.b)
+    ctx.strokeStyle = `rgba(255,224,130,${1 - age / 8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(A.x * TS + TS / 2, A.y * TS + TS / 2); ctx.lineTo(B.x * TS + TS / 2, B.y * TS + TS / 2); ctx.stroke()
+  }
+  // paths + sight + agents
+  for (const g of sim.agents) {
+    const isSel = g === a
+    if (g.path.length) {
+      ctx.strokeStyle = g.color; ctx.globalAlpha = isSel ? 0.9 : 0.28; ctx.lineWidth = isSel ? 2 : 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(g.x * TS + TS / 2, g.y * TS + TS / 2)
+      for (const i of g.path) ctx.lineTo((i % W) * TS + TS / 2, ((i / W) | 0) * TS + TS / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1
+      const t = g.path[g.path.length - 1]; ctx.strokeStyle = g.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((t % W) * TS + TS / 2, ((t / W) | 0) * TS + TS / 2, TS * 0.32, 0, 7); ctx.stroke()
+    }
+  }
+  ctx.strokeStyle = a.color; ctx.globalAlpha = 0.5; ctx.lineWidth = 1; ctx.strokeRect((a.x - 2) * TS, (a.y - 2) * TS, 5 * TS, 5 * TS); ctx.globalAlpha = 1
+  for (const g of sim.agents) {
+    const [gx, gy] = cam.at(g), cx = gx * TS + TS / 2, cy = gy * TS + TS / 2, isSel = g === a
+    if (isSel) { ctx.fillStyle = g.color + '44'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.95, 0, 7); ctx.fill() }
+    ctx.fillStyle = g.color; ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.36, 0, 7); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = '#0a0e16'; ctx.font = `700 ${Math.round(TS * 0.46)}px system-ui,sans-serif`; ctx.fillText(g.name[0], cx, cy + 1)
+    if (g.doing) { ctx.font = `${Math.round(TS * 0.5)}px ${EM}`; ctx.fillStyle = '#fff'; ctx.fillText(g.doing, cx + TS * 0.45, cy - TS * 0.5) }
+    if (g.carry) { ctx.font = `${Math.round(TS * 0.4)}px ${EM}`; ctx.fillText(ICON[g.carry.good], cx - TS * 0.45, cy + TS * 0.55) }
+    if (g.body.exposed) { ctx.strokeStyle = '#e0555a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.5, 0, 7); ctx.stroke() }
+  }
+  // animals are emoji: a dog trails a thin line to whoever it follows, a cat watches from the trees
+  for (const an of sim.animals) { const [ax, ay] = cam.at(an), cx = ax * TS + TS / 2, cy = ay * TS + TS / 2
+    if (an.lead && sim.agents.includes(an.lead)) { ctx.strokeStyle = 'rgba(255,214,102,.35)'; ctx.setLineDash([1, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(an.lead.x * TS + TS / 2, an.lead.y * TS + TS / 2); ctx.stroke(); ctx.setLineDash([]) }
+    ctx.font = `${Math.round(TS * 0.7)}px ${EM}`; ctx.fillStyle = '#fff'; ctx.fillText(an.glyph || '🐾', cx, cy + 1)
+    if (an.flash) { ctx.font = `${Math.round(TS * 0.5)}px ${EM}`; ctx.fillText(an.flash.e, cx + TS * 0.4, cy - TS * 0.6) } }
+  if (S.pin) { ctx.strokeStyle = '#f2b134'; ctx.lineWidth = 2; ctx.strokeRect(S.pin[0] * TS + 1, S.pin[1] * TS + 1, TS - 2, TS - 2) }
+  if (S.ping) { const k = (performance.now() - S.ping.at) / 900; if (k > 1) S.ping = null; else { ctx.strokeStyle = `rgba(242,177,52,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(S.ping.t[0] * TS + TS / 2, S.ping.t[1] * TS + TS / 2, TS * (.5 + k * 2.2), 0, 7); ctx.stroke() } }
+  if (S.hover) { const [hx, hy] = S.hover; ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.strokeRect(hx * TS + .5, hy * TS + .5, TS - 1, TS - 1); ctx.globalAlpha = 1 }
+}
+function tip() {                                                    // what the pointer is over, or the tile you tapped
+  const el = $('#tip'), h = S.hover || S.pin; if (!h) { el.textContent = ''; return }
+  const [x, y] = h, sim = S.sim, { W } = sim.world, i = y * W + x, who = sim.agents.filter(g => g.know[i] >= 0).map(g => g.name), pin = !S.hover ? '📌 ' : ''
+  if (!who.length) { el.innerHTML = `${pin}<b>${x},${y}</b> · unexplored`; return }
+  const f = sim.world.featAt(i), k = f && KINDS.find(k => k.id === f.kind), rg = sim.regions?.find(r => r.id === sim.regionOf?.[i]), here = sim.agents.filter(g => g.x === x && g.y === y).map(g => g.name)
+  el.innerHTML = `${pin}<b>${x},${y}</b> · ${TERRAINS[sim.world.terr[i]].label}${rg ? ` of ${esc(partsLabel(sim, rg.parts))}` : ''}${f ? ` · ${k.glyph} ${f.place ? esc(placeLabel(sim, f)) : k.label}` : ''}${here.length ? ` · here: ${here.join(', ')}` : ''} · seen by ${who.join(', ')}`
+}
 
-  // ───────── panels ─────────
-  function renderChips() {
-    const s = stats(S.sim), shell = S.sim.wb.shellViolations.length
-    $('#chips').innerHTML = [
-      ...S.sim.effects.map(e => [e.label.toLowerCase(), `until ${e.until}`, e.factor < 1 ? 'red' : 'green']), ['day', `${Math.floor(s.tick / DAY)} ${isNight(s.tick) ? '🌙' : '☀️'}`], ['tick', s.tick], ['settlements', s.settlements, s.settlements ? 'green' : ''], ['mapped', (s.mapped * 100).toFixed(0) + '%'], ['words agreed', S.sim.contracts.size], ['places', `${s.features}/${s.totalFeatures}`],
-      ['hellos today', (d => Object.values(S.sim.lastEx || {}).filter(t => t >= d).length + '/6')(Math.floor(s.tick / DAY) * DAY)], ['rough last night', S.sim.lastRough.length, S.sim.lastRough.length ? 'amber' : 'green'],
-      ['shared words', (h => h.shared + '/' + h.needed)(harmony(S.sim)), harmony(S.sim).h < 1 ? 'amber' : 'green'], ['loss', S.sim.commons?.settlements.length ? S.sim.commons.loss + '%' : '—', S.sim.commons?.verdict ? (S.sim.commons.verdict.ok ? 'green' : 'red') : ''], ['open tasks', s.open, s.open ? 'amber' : 'green'], ['shell', shell ? shell + ' ✗' : '✓', shell ? 'red' : '']].map(([k, v, c]) => `<span class="chip ${c || ''}"><i>${k}</i>${v}</span>`).join('')
-  }
-  function renderAgents() {
-    $('#agents').innerHTML = S.sim.agents.map((a, i) => {
-      const gate = a.stageGate, c = gate && a.report ? completeCount(a.report, gate.gate) : 0, open = a.report ? a.report.violations.filter(v => v.component === MIN).length : 0
-      return `<button class="ag ${i === S.sel ? 'on' : ''}" data-i="${i}" style="--c:${a.color}"><span class="dot"></span><b>${esc(a.name)}</b><em>${esc(a.roleName)}</em>
+// --------- panels ---------
+// the top bar never changes size: every figure has a fixed-width cell and tabular digits, so a ticking number cannot shake the layout
+const cell = (k, v, w, c) => `<span class="chip ${c || ''}" style="--w:${w}ch"><i>${k}</i><b>${v}</b></span>`, pad = n => String(n).padStart(2, '0')
+function renderChips() {
+  const sim = S.sim, s = stats(sim), shell = sim.wb.shellViolations.length, h = harmony(sim), cm = sim.commons, ph = s.tick % DAY, mins = Math.floor(ph * 1440 / DAY), d0 = Math.floor(s.tick / DAY) * DAY
+  const main = [cell('day', Math.floor(s.tick / DAY), 7), cell('time', `${pad(mins / 60 | 0)}:${pad(mins % 60)} ${isNight(s.tick) ? '🌙' : '☀️'}`, 13), cell('tick', s.tick, 10), cell('settlements', s.settlements, 15, s.settlements ? 'green' : ''), cell('mapped', (s.mapped * 100).toFixed(0) + '%', 12),
+    cell('places', `${s.features}/${s.totalFeatures}`, 13), cell('words', sim.contracts.size, 10), cell('loss', cm?.settlements.length ? cm.loss + '%' : '—', 9, cm?.verdict ? (cm.verdict.ok ? 'green' : 'red') : '')].join('')
+  const minor = [...sim.effects.map(e => cell(e.label.toLowerCase(), `to ${e.until}`, 16, e.factor < 1 ? 'red' : 'green')), cell('hellos', Object.values(sim.lastEx || {}).filter(t => t >= d0).length + '/6', 10), cell('rough last night', sim.lastRough.length, 20, sim.lastRough.length ? 'amber' : 'green'),
+    cell('shared words', h.shared + '/' + h.needed, 17, h.h < 1 ? 'amber' : 'green'), cell('open tasks', s.open, 14, s.open ? 'amber' : 'green'), cell('shell', shell ? shell + ' ✗' : '✓', 9, shell ? 'red' : '')].join('')
+  for (const [id, html] of [['#chips', main], ['#chips2', minor]]) { const el = $(id); if (el._h !== html) { el._h = html; el.innerHTML = html } }
+}
+function renderAgents() {
+  $('#agents').innerHTML = S.sim.agents.map((a, i) => {
+    const gate = a.stageGate, c = gate && a.report ? completeCount(a.report, gate.gate) : 0, open = a.report ? a.report.violations.filter(v => v.component === MIN).length : 0
+    return `<button class="ag ${i === S.sel ? 'on' : ''}" data-i="${i}" style="--c:${a.color}"><span class="dot"></span><b>${esc(a.name)}</b><em>${esc(a.roleName)}</em>
         <span class="pips">${S.sim.wb.stages.map((_, k) => `<i class="${k <= a.stage ? 'f' : ''}"></i>`).join('')}</span>
         <small>${a.task ? (a.task.act ? a.doing + ' ' + esc(a.task.message) : a.task.explore ? '🧭 exploring' : a.task.found ? '🏘️ gathering to found' : a.task.request ? '📏 ' + esc(a.task.message.replace('Council request: ', 'council: ')) : '→ ' + esc(short(a.task.focus).replace('w:', '')) + ' · ' + esc(short(a.task.path).replace(/^(w:|rdfs:)/, ''))) : '· idle'} <u>${open} open</u></small></button>`
-    }).join('')
-    $$('#agents .ag').forEach(b => b.onclick = () => { S.sel = +b.dataset.i; S.panelDirty = true; renderAgents() })
-  }
-  function renderLegend() {
-    $('#legend').innerHTML = `<span><i class="ring amber"></i> place with an open task</span><span><i class="ring green"></i> place no mind is missing anything about</span><span><i class="dashed"></i> intended route</span><span><i class="gold"></i> memory exchange</span>`
-  }
-  function mindHTML() {
-    const sim = S.sim, a = selAgent(), rep = a.report; if (!rep) return '<p class="hint">…</p>'
-    const gate = a.stageGate, gc = gate ? completeCount(rep, gate.gate) : 0, last = a.stage + 1 >= sim.wb.stages.length
-    const ladder = sim.wb.stages.map((_, k) => { const st = stageFor(sim.wb, k, a.role); return `<li class="${k < a.stage ? 'done' : k === a.stage ? 'now' : ''}"><i>${k}</i>${esc(st ? st.label : '')}</li>` }).join('')
-    const tasks = [], seen = new Set()
-    for (const v of rep.violations) { if (v.component !== MIN) continue; const key = v.focusNode + '|' + v.path; if (seen.has(key)) continue; seen.add(key); tasks.push({ v, rank: sim.wb.pathRank.get(v.path) ?? 0.5, blocked: a.blocked.has(key), cur: a.task && a.task.key === key }) }
-    tasks.sort((p, q) => p.rank - q.rank || (p.v.focusNode < q.v.focusNode ? -1 : 1))
-    const shapes = shapeStats(a)
-    const recs = shapes.filter(s => s.partial).map(s => { const nodes = Object.entries(rep.records[s.iri] || {}).filter(([, p]) => Object.keys(p).length).slice(0, 3)
-      return `<details><summary><b>${esc(s.name.replace('w:', ''))}</b> <em>${s.complete} complete · ${s.open} open</em></summary>${nodes.map(([n, p]) => `<div class="rec"><code>${esc(short(n))}</code>${recordTable(p)}</div>`).join('') || '<p class="hint">nothing perceived yet</p>'}</details>` }).join('')
-    return `
+  }).join('')
+  $$('#agents .ag').forEach(b => b.onclick = () => { S.sel = +b.dataset.i; S.panelDirty = true; renderAgents(); cam.follow() })
+}
+function renderLegend() {
+  $('#legend').innerHTML = `<span><i class="ring amber"></i> place with an open task</span><span><i class="ring green"></i> place no mind is missing anything about</span><span><i class="dashed"></i> intended route</span><span><i class="gold"></i> memory exchange</span>`
+}
+function mindHTML() {
+  const sim = S.sim, a = selAgent(), rep = a.report; if (!rep) return '<p class="hint">…</p>'
+  const gate = a.stageGate, gc = gate ? completeCount(rep, gate.gate) : 0, last = a.stage + 1 >= sim.wb.stages.length
+  const ladder = sim.wb.stages.map((_, k) => { const st = stageFor(sim.wb, k, a.role); return `<li class="${k < a.stage ? 'done' : k === a.stage ? 'now' : ''}"><i>${k}</i>${esc(st ? st.label : '')}</li>` }).join('')
+  const tasks = [], seen = new Set()
+  for (const v of rep.violations) { if (v.component !== MIN) continue; const key = v.focusNode + '|' + v.path; if (seen.has(key)) continue; seen.add(key); tasks.push({ v, rank: sim.wb.pathRank.get(v.path) ?? 0.5, blocked: a.blocked.has(key), cur: a.task && a.task.key === key }) }
+  tasks.sort((p, q) => p.rank - q.rank || (p.v.focusNode < q.v.focusNode ? -1 : 1))
+  const shapes = shapeStats(a)
+  const recs = shapes.filter(s => s.partial).map(s => { const nodes = Object.entries(rep.records[s.iri] || {}).filter(([, p]) => Object.keys(p).length).slice(0, 3)
+    return `<details><summary><b>${esc(s.name.replace('w:', ''))}</b> <em>${s.complete} complete · ${s.open} open</em></summary>${nodes.map(([n, p]) => `<div class="rec"><code>${esc(short(n))}</code>${recordTable(p)}</div>`).join('') || '<p class="hint">nothing perceived yet</p>'}</details>` }).join('')
+  return `
     <div class="mh" style="--c:${a.color}"><span class="dot"></span><h2>${esc(a.name)}</h2><em>${esc(a.roleName)} · at ${a.x},${a.y}</em></div>
     <ol class="ladder">${ladder}</ol>
     <p class="gate">${gate ? `Gate to stage ${a.stage + 1}: <b>${esc(short(gate.gate).replace('w:', ''))}</b> ${gc}/${gate.gateRecords} complete records ${last ? '· <i>final stage — the shapes are yours now</i>' : ''}` : ''}</p>
@@ -2256,11 +2329,11 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     ${a.findings?.length ? `<h4>Findings <em>the world disagrees with the shape</em></h4><ul class="tasks">${a.findings.slice(0, 8).map(v => `<li class="fnd"><i>≠</i>${esc(v.message.replace(/ — .*$/, ''))} <code>${esc(short(v.focusNode).replace('w:', ''))}</code> value <b>${esc(v.value)}</b> · ${esc(v.component.split('#').pop().replace('ConstraintComponent', ''))}</li>`).join('')}${a.findings.length > 8 ? `<li class="hint">… ${a.findings.length - 8} more</li>` : ''}</ul>` : ''}
     ${a.blocked.size ? `<h4>Blocked <em>edit the shape, not the explorer</em></h4><p class="hint">${[...a.blocked].slice(0, 6).map(k => esc(k.split('|').map(short).join(' · '))).join('<br>')}${a.blocked.size > 6 ? `<br>… ${a.blocked.size - 6} more` : ''}</p>` : ''}
     <h4>Perception <em>evaluated records (only what conforms)</em></h4>${recs || '<p class="hint">nothing yet</p>'}`
-  }
-  function commonsHTML() {
-    const cm = S.sim.commons; if (!cm) return '<p class="hint">This workbench has no Charter.</p>'
-    const pr = cm.proposal, rows = cm.sites.slice().sort((p, q) => ({ viable: 0, pending: 1, unfit: 2 }[p.status] - { viable: 0, pending: 1, unfit: 2 }[q.status]) || (p.id < q.id ? -1 : 1))
-    return `${pr ? `<p class="now">📣 <b>Proposal</b> at <code>${esc(short(pr.site.water.id))}</code> — ${S.sim.agents.filter(a => Math.max(Math.abs(a.x - pr.at[0]), Math.abs(a.y - pr.at[1])) <= 2).length}/${cm.quorum} explorers present</p>` : '<p class="hint">No proposal. The commons waits for a site every viewpoint accepts.</p>'}
+}
+function commonsHTML() {
+  const cm = S.sim.commons; if (!cm) return '<p class="hint">This workbench has no Charter.</p>'
+  const pr = cm.proposal, rows = cm.sites.slice().sort((p, q) => ({ viable: 0, pending: 1, unfit: 2 }[p.status] - { viable: 0, pending: 1, unfit: 2 }[q.status]) || (p.id < q.id ? -1 : 1))
+  return `${pr ? `<p class="now">📣 <b>Proposal</b> at <code>${esc(short(pr.site.water.id))}</code> — ${S.sim.agents.filter(a => Math.max(Math.abs(a.x - pr.at[0]), Math.abs(a.y - pr.at[1])) <= 2).length}/${cm.quorum} explorers present</p>` : '<p class="hint">No proposal. The commons waits for a site every viewpoint accepts.</p>'}
     <h4>Settlements <em>${cm.settlements.length}/${cm.max} · spacing ${cm.spacing}</em></h4>
     <ul class="tasks">${cm.settlements.map(t => `<li><i>t${t.tick}</i>🏘️ ${t.at.join(',')} beside <code>${esc(short(t.water))}</code> — founded by ${esc(t.founders.join(', '))}</li>`).join('') || '<li class="hint">none yet</li>'}</ul>
     ${cm.settlements.length ? `<h4>Network <em>day ${S.sim.day} · loss ${cm.loss}% (limit ${cm.maxLoss}%)</em></h4>
@@ -2275,108 +2348,108 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
     ${S.sim.released.length ? `<h4>Dormant blocks released <em>${S.sim.released.length}</em></h4><ul class="tasks">${S.sim.released.slice(-6).reverse().map(r => `<li><i>day ${r.day}</i>${esc(r.label)} — ${r.quads} quads parsed from literal text</li>`).join('')}</ul>` : ''}
     <h4>Candidate sites <em>${rows.length} joined from everyone's memory</em></h4>
     <table class="tbl"><tr><th>site</th><th>verdict</th><th>why</th></tr>${rows.slice(0, 18).map(x => `<tr><td><code>${esc(short(x.water.id).replace('w:f-', ''))}</code></td><td class="${x.status === 'viable' ? 'ok' : x.status === 'unfit' ? 'bad' : 'amber'}">${x.status}</td><td>${esc(x.reasons.join('; ') || 'every viewpoint satisfied')}</td></tr>`).join('')}</table>`
+}
+function renderStory() {                                              // a life, read back from its own md-ld
+  const a = selAgent(), b = biography(S.sim, a)
+  $('#stStat').innerHTML = `<b style="color:${a.color}">${esc(a.name)}</b> · ${b.events.length} events · ${b.quads} quads · ${b.conforms ? '<b class="ok">✓ chronicle valid</b>' : `<b class="bad">✗ ${b.violations} violations</b>`}`
+  $('#stBody').innerHTML = b.events.slice().reverse().map(e => `<div class="ev story ${e.mood}"><i>day ${e.rec.day ?? e.day}</i>${e.mood === 'relief' ? '▲' : e.mood === 'setback' ? '▼' : e.mood === 'turn' ? '↻' : '·'} ${esc(e.text)}${e.swing ? ` <small>(${e.swing > 0 ? '+' : ''}${e.swing})</small>` : ''}${e.detail ? `<details><summary>dormant detail</summary><pre>${esc(e.detail)}</pre></details>` : ''}</div>`).join('')
+  $('#stPre').textContent = b.text
+}
+function renderLog() {
+  $('#log').innerHTML = S.sim.events.slice(-120).reverse().map(e => `<div class="ev ${e.kind}"><i>${e.tick}</i>${esc(e.text)}</div>`).join('')
+}
+function renderWorldview(force) {
+  const a = selAgent(), ed = wvEd
+  if ((force || a.worldview !== S.lastWV) && (force || document.activeElement !== ed)) { ed.value = a.worldview; S.lastWV = a.worldview }
+  $('#wvStatus').innerHTML = a.shError ? `<b class="bad">✗ ${esc(a.shError)}</b>` : `<b class="ok">✓ ${a.sh.quads.length} quads</b> · ${a.sh.shapes.length} shapes · lens: ${a.sh.paths.size} predicates`
+}
+function renderAtlas() {
+  const sim = S.sim, quads = unionQuads(sim), s = stats(sim)
+  const part = new Map(); for (const q of quads) if (q.predicate.value === NS + 'partOf') (part.get(q.object.value) || part.set(q.object.value, []).get(q.object.value)).push(q.subject.value.slice(NS.length))
+  const zones = [...(sim.regions || []), ...(sim.roads || [])]
+  $('#zones').innerHTML = `<h4>Zones <em>every tile an explorer filed under a name the settlers agreed on; click one to light it up on the map</em></h4><table class="tbl">` + zones.map(z => { const t = part.get(z.iri) || []
+    return `<tr data-z="${z.iri}" style="cursor:pointer;${S.zone === z.iri ? 'background:#2a3850' : ''}"><td>${sim.regions.includes(z) ? '🗺️' : '🛤️'} ${esc(partsLabel(sim, z.parts))}</td><td>${t.length} tiles filed</td><td><code>${t.slice(0, 2).map(x => x + ' partOf ' + z.iri.slice(NS.length)).join('<br>') || '—'}</code></td></tr>` }).join('') + '</table>'
+  $('#atStat').textContent = `${quads.length} quads · ${s.classes} words · ${s.features} places`
+  if (quads.length !== S.graphN && performance.now() - S.graphT > 1200) {
+    const qg = $('#qg'), keep = quads.filter(q => { const p = q.predicate.value, s = q.subject.value; if (s === NS + 'atlas') return false; if (p === NS + 'at') return false; if (p === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type') { const o = q.object.value; return o !== NS + 'Feature' && !['Natural', 'Mineral', 'Relic', 'Civic'].some(g => o === NS + g) } return true })
+    if (qg) { qg.context = { w: NS, rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', rdfs: 'http://www.w3.org/2000/01/rdf-schema#', xsd: 'http://www.w3.org/2001/XMLSchema#' }; qg.quads = keep }
+    S.graphN = quads.length; S.graphT = performance.now()
   }
-  function renderStory() {                                              // a life, read back from its own md-ld
-    const a = selAgent(), b = biography(S.sim, a)
-    $('#stStat').innerHTML = `<b style="color:${a.color}">${esc(a.name)}</b> · ${b.events.length} events · ${b.quads} quads · ${b.conforms ? '<b class="ok">✓ chronicle valid</b>' : `<b class="bad">✗ ${b.violations} violations</b>`}`
-    $('#stBody').innerHTML = b.events.slice().reverse().map(e => `<div class="ev story ${e.mood}"><i>day ${e.rec.day ?? e.day}</i>${e.mood === 'relief' ? '▲' : e.mood === 'setback' ? '▼' : e.mood === 'turn' ? '↻' : '·'} ${esc(e.text)}${e.swing ? ` <small>(${e.swing > 0 ? '+' : ''}${e.swing})</small>` : ''}${e.detail ? `<details><summary>dormant detail</summary><pre>${esc(e.detail)}</pre></details>` : ''}</div>`).join('')
-    $('#stPre').textContent = b.text
-  }
-  function renderLog() {
-    $('#log').innerHTML = S.sim.events.slice(-120).reverse().map(e => `<div class="ev ${e.kind}"><i>${e.tick}</i>${esc(e.text)}</div>`).join('')
-  }
-  function renderWorldview(force) {
-    const a = selAgent(), ed = wvEd
-    if ((force || a.worldview !== S.lastWV) && (force || document.activeElement !== ed)) { ed.value = a.worldview; S.lastWV = a.worldview }
-    $('#wvStatus').innerHTML = a.shError ? `<b class="bad">✗ ${esc(a.shError)}</b>` : `<b class="ok">✓ ${a.sh.quads.length} quads</b> · ${a.sh.shapes.length} shapes · lens: ${a.sh.paths.size} predicates`
-  }
-  function renderAtlas() {
-    const sim = S.sim, quads = unionQuads(sim), s = stats(sim)
-    const part = new Map(); for (const q of quads) if (q.predicate.value === NS + 'partOf') (part.get(q.object.value) || part.set(q.object.value, []).get(q.object.value)).push(q.subject.value.slice(NS.length))
-    const zones = [...(sim.regions || []), ...(sim.roads || [])]
-    $('#zones').innerHTML = `<h4>Zones <em>every tile an explorer filed under a name the settlers agreed on; click one to light it up on the map</em></h4><table class="tbl">` + zones.map(z => { const t = part.get(z.iri) || []
-      return `<tr data-z="${z.iri}" style="cursor:pointer;${S.zone === z.iri ? 'background:#2a3850' : ''}"><td>${sim.regions.includes(z) ? '🗺️' : '🛤️'} ${esc(partsLabel(sim, z.parts))}</td><td>${t.length} tiles filed</td><td><code>${t.slice(0, 2).map(x => x + ' partOf ' + z.iri.slice(NS.length)).join('<br>') || '—'}</code></td></tr>` }).join('') + '</table>'
-    $('#atStat').textContent = `${quads.length} quads · ${s.classes} words · ${s.features} places`
-    if (quads.length !== S.graphN && performance.now() - S.graphT > 1200) {
-      const qg = $('#qg'), keep = quads.filter(q => { const p = q.predicate.value, s = q.subject.value; if (s === NS + 'atlas') return false; if (p === NS + 'at') return false; if (p === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type') { const o = q.object.value; return o !== NS + 'Feature' && !['Natural', 'Mineral', 'Relic', 'Civic'].some(g => o === NS + g) } return true })
-      if (qg) { qg.context = { w: NS, rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', rdfs: 'http://www.w3.org/2000/01/rdf-schema#', xsd: 'http://www.w3.org/2001/XMLSchema#' }; qg.quads = keep }
-      S.graphN = quads.length; S.graphT = performance.now()
-    }
-  }
-  // the Orders tab: quests are shapes someone already wrote; one click puts one in an explorer's worldview
-  function ordersHTML() {
-    const sim = S.sim, mark = (a, q) => { const st = a.quests[q.id]; return st ? (st.done !== undefined ? '✓' : '◐') : '○' }
-    return `<p class="hint">A quest is a ready-made shape. Order it and the explorer turns toward whatever it cannot yet answer; finish it and it is written into the biography and may open the next.</p>` + sim.wb.quests.map(q => {
-      const open = questOpen(sim, q), pre = sim.wb.quests.filter(p => p.then.includes(q.id)).map(p => p.label).join(', ')
-      return `<div class="rec" style="opacity:${open ? 1 : 0.5}"><h4>${q.glyph} ${esc(q.label)}<em>${q.need} nodes · opens ${q.then.map(t => esc(sim.wb.quests.find(x => x.id === t)?.label || t)).join(', ') || 'nothing'}</em></h4><div>${esc(q.brief || '')}</div>` +
-        (open ? sim.agents.map(a => `<button data-q="${q.id}" data-a="${a.id}" ${a.quests[q.id] || a.stage < 1 ? 'disabled' : ''}>${mark(a, q)} ${esc(a.name)}</button>`).join(' ') + ` <button data-q="${q.id}" data-a="*">All</button>` : `<span class="hint">🔒 after ${esc(pre)}</span>`) + '</div>'
-    }).join('')
-  }
-  function renderPanel() {
-    S.panelDirty = false; renderChips(); renderAgents()
-    if (S.tab === 'mind') $('#t-mind').innerHTML = mindHTML()
-    else if (S.tab === 'worldview') renderWorldview(false)
-    else if (S.tab === 'commons') { $('#cmInfo').innerHTML = commonsHTML(); const cm = S.sim.commons; if (cm) $('#cmStatus').innerHTML = cm.error ? `<b class="bad">✗ ${esc(cm.error)}</b>` : `<b class="ok">✓ Charter</b> · ${cm.sh.quads.length} quads` }
-    else if (S.tab === 'orders') $('#t-orders').innerHTML = ordersHTML()
-    else if (S.tab === 'atlas') renderAtlas()
-    else if (S.tab === 'log') renderLog()
-    else if (S.tab === 'story') renderStory()
-  }
+}
+// the Orders tab: quests are shapes someone already wrote; one click puts one in an explorer's worldview
+function ordersHTML() {
+  const sim = S.sim, mark = (a, q) => { const st = a.quests[q.id]; return st ? (st.done !== undefined ? '✓' : '◐') : '○' }
+  return `<p class="hint">A quest is a ready-made shape. Order it and the explorer turns toward whatever it cannot yet answer; finish it and it is written into the biography and may open the next.</p>` + sim.wb.quests.map(q => {
+    const open = questOpen(sim, q), pre = sim.wb.quests.filter(p => p.then.includes(q.id)).map(p => p.label).join(', ')
+    return `<div class="rec" style="opacity:${open ? 1 : 0.5}"><h4>${q.glyph} ${esc(q.label)}<em>${q.need} nodes · opens ${q.then.map(t => esc(sim.wb.quests.find(x => x.id === t)?.label || t)).join(', ') || 'nothing'}</em></h4><div>${esc(q.brief || '')}</div>` +
+      (open ? sim.agents.map(a => `<button data-q="${q.id}" data-a="${a.id}" ${a.quests[q.id] || a.stage < 1 ? 'disabled' : ''}>${mark(a, q)} ${esc(a.name)}</button>`).join(' ') + ` <button data-q="${q.id}" data-a="*">All</button>` : `<span class="hint">🔒 after ${esc(pre)}</span>`) + '</div>'
+  }).join('')
+}
+function renderPanel() {
+  S.panelDirty = false; renderChips(); renderAgents()
+  if (S.tab === 'mind') $('#t-mind').innerHTML = mindHTML()
+  else if (S.tab === 'worldview') renderWorldview(false)
+  else if (S.tab === 'commons') { $('#cmInfo').innerHTML = commonsHTML(); const cm = S.sim.commons; if (cm) $('#cmStatus').innerHTML = cm.error ? `<b class="bad">✗ ${esc(cm.error)}</b>` : `<b class="ok">✓ Charter</b> · ${cm.sh.quads.length} quads` }
+  else if (S.tab === 'orders') $('#t-orders').innerHTML = ordersHTML()
+  else if (S.tab === 'atlas') renderAtlas()
+  else if (S.tab === 'log') renderLog()
+  else if (S.tab === 'story') renderStory()
+}
 
-  // ───────── controls ─────────
-  const setTab = t => { S.tab = t; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.tab').forEach(d => d.hidden = d.id !== 't-' + t); if (t === 'worldview') renderWorldview(true); if (t === 'commons' && S.sim.commons && cmEd.value !== S.sim.commons.worldview && document.activeElement !== cmEd) cmEd.value = S.sim.commons.worldview; if (t === 'atlas') S.graphT = 0; S.panelDirty = true }
-  $$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t))
-  const setPlay = on => { S.playing = on; $('#play').textContent = on ? '⏸ Pause' : '▶ Run' }
-  $('#play').onclick = () => setPlay(!S.playing)
-  $('#step').onclick = () => { setPlay(false); step(S.sim); S.panelDirty = true }
-  $('#stTxt').onclick = () => { const p = $('#stPre'); p.hidden = !p.hidden; $('#stBody').hidden = !p.hidden; $('#stTxt').textContent = p.hidden ? 'Show md-ld' : 'Show timeline' }
-  $('#speed').onchange = e => S.speed = +e.target.value
-  $('#newworld').onclick = () => { setPlay(false); restart(S.wbText, +$('#seed').value || 1); setTab(S.tab) }
-  $('#vAtlas').onclick = () => { S.view = 'atlas'; $('#vAtlas').classList.add('on'); $('#vMind').classList.remove('on') }
-  $('#vMind').onclick = () => { S.view = 'mind'; $('#vMind').classList.add('on'); $('#vAtlas').classList.remove('on') }
-  window.addEventListener('keydown', e => { if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|MDLD-EDITOR)$/.test(document.activeElement?.tagName || '')) { e.preventDefault(); setPlay(!S.playing) } })
-  let wvT; wvEd.addEventListener('input', () => { clearTimeout(wvT); wvT = setTimeout(() => { const a = selAgent(); setWorldview(S.sim, a, wvEd.value); S.lastWV = a.worldview !== wvEd.value && a.shError ? S.lastWV : wvEd.value; if (!a.shError) a.edited = true; S.sim.events.push({ tick: S.sim.tick, text: a.shError ? `${a.name}'s worldview did not parse — keeping the previous shapes` : `${a.name}'s worldview edited (${a.sh.shapes.length} shapes, ${a.sh.paths.size} predicates in lens)`, kind: a.shError ? 'blocked' : 'edit' }); renderWorldview(false); S.panelDirty = true }, 350) })
-  let cmT; cmEd.addEventListener('input', () => { clearTimeout(cmT); cmT = setTimeout(() => { const ok = setCharter(S.sim, cmEd.value); S.sim.events.push({ tick: S.sim.tick, text: ok ? 'Charter edited — the council will re-judge every site' : 'Charter did not parse — keeping the previous one', kind: ok ? 'council' : 'blocked' }); S.panelDirty = true }, 350) })
-  $('#snip').onchange = e => { const sn = SNIPPETS[e.target.value]; if (!sn) return; const a = selAgent(); const text = a.worldview.trimEnd() + '\n' + sn.text; if (setWorldview(S.sim, a, text)) { S.sim.events.push({ tick: S.sim.tick, text: `${a.name}: added “${sn.title}”`, kind: 'edit' }); renderWorldview(true) } e.target.value = ''; S.panelDirty = true }
-  $('#wvDl').onclick = () => download(`${selAgent().id}-worldview.md`, selAgent().worldview)
-  $('#atDl').onclick = () => download('atlas.md', generate({ quads: unionQuads(S.sim), context: { w: NS } }).text)
-  $('#atTxt').onclick = () => { const p = $('#atPre'); p.hidden = !p.hidden; if (!p.hidden) { const t = generate({ quads: unionQuads(S.sim), context: { w: NS } }).text; p.textContent = t.length > 14000 ? t.slice(0, 14000) + '\n… (' + t.length + ' chars — download for all)' : t } }
-  $('#zones').onclick = e => { const r = e.target.closest('tr[data-z]'); if (!r) return; S.zone = S.zone === r.dataset.z ? null : r.dataset.z; renderAtlas() }
-  $('#t-orders').onclick = e => { const b = e.target.closest('button[data-q]'); if (!b) return; const sim = S.sim, who = b.dataset.a === '*' ? sim.agents : sim.agents.filter(a => a.id === b.dataset.a)
-    const n = order(sim, b.dataset.q, who, (text, kind) => sim.events.push({ tick: sim.tick, text, kind })); S.panelDirty = true; renderPanel(); if (!n) b.title = 'not possible yet' }
-  const wdMsg = (t, bad) => $('#wdStatus').innerHTML = `<b class="${bad ? 'bad' : 'ok'}">${esc(t)}</b>`, KEY = 'atlas.world'
-  $('#wdRun').onclick = () => { setPlay(false); if (restart(S.wbText, S.seed, $('#wdTxt').value)) { wdMsg('✓ run started from this world'); setTab('mind') } else wdMsg('✗ ' + $('#wbStatus').textContent, true) }
-  $('#wdSnap').onclick = () => { $('#wdTxt').value = worldText(S.sim.world); wdMsg('snapshot of the world as it is now') }
-  $('#wdSave').onclick = () => { try { localStorage.setItem(KEY, $('#wdTxt').value); wdMsg('saved in this browser') } catch { wdMsg('storage is not available here — copy the text instead', true) } }
-  $('#wdLoad').onclick = () => { try { const t = localStorage.getItem(KEY); if (t) { $('#wdTxt').value = t; wdMsg('loaded') } else wdMsg('nothing saved yet', true) } catch { wdMsg('storage is not available here', true) } }
-  $('#wbApply').onclick = () => { setPlay(false); if (restart(wbEd.value, +$('#seed').value || S.seed)) setTab('mind') }
-  $('#wbReset').onclick = () => { wbEd.value = BASE_WB }
-  $('#wbFile').onchange = async e => { const f = e.target.files[0]; if (f) wbEd.value = await f.text() }
-  $('#t-workbench label.file').onclick = () => $('#wbFile').click()
-  function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500) }
+// --------- controls ---------
+const setTab = t => { S.tab = t; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $$('.tab').forEach(d => d.hidden = d.id !== 't-' + t); if (t === 'worldview') renderWorldview(true); if (t === 'commons' && S.sim.commons && cmEd.value !== S.sim.commons.worldview && document.activeElement !== cmEd) cmEd.value = S.sim.commons.worldview; if (t === 'atlas') S.graphT = 0; S.panelDirty = true }
+$$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t))
+const setPlay = on => { S.playing = on; $('#play').textContent = on ? '⏸ Pause' : '▶ Run' }
+$('#play').onclick = () => setPlay(!S.playing)
+$('#step').onclick = () => { setPlay(false); step(S.sim); S.panelDirty = true }
+$('#stTxt').onclick = () => { const p = $('#stPre'); p.hidden = !p.hidden; $('#stBody').hidden = !p.hidden; $('#stTxt').textContent = p.hidden ? 'Show md-ld' : 'Show timeline' }
+$('#speed').onchange = e => S.speed = +e.target.value
+$('#newworld').onclick = () => { setPlay(false); restart(S.wbText, +$('#seed').value || 1); setTab(S.tab) }
+$('#vAtlas').onclick = () => { S.view = 'atlas'; $('#vAtlas').classList.add('on'); $('#vMind').classList.remove('on') }
+$('#vMind').onclick = () => { S.view = 'mind'; $('#vMind').classList.add('on'); $('#vAtlas').classList.remove('on') }
+window.addEventListener('keydown', e => { if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|MDLD-EDITOR)$/.test(document.activeElement?.tagName || '')) { e.preventDefault(); setPlay(!S.playing) } })
+let wvT; wvEd.addEventListener('input', () => { clearTimeout(wvT); wvT = setTimeout(() => { const a = selAgent(); setWorldview(S.sim, a, wvEd.value); S.lastWV = a.worldview !== wvEd.value && a.shError ? S.lastWV : wvEd.value; if (!a.shError) a.edited = true; S.sim.events.push({ tick: S.sim.tick, text: a.shError ? `${a.name}'s worldview did not parse — keeping the previous shapes` : `${a.name}'s worldview edited (${a.sh.shapes.length} shapes, ${a.sh.paths.size} predicates in lens)`, kind: a.shError ? 'blocked' : 'edit' }); renderWorldview(false); S.panelDirty = true }, 350) })
+let cmT; cmEd.addEventListener('input', () => { clearTimeout(cmT); cmT = setTimeout(() => { const ok = setCharter(S.sim, cmEd.value); S.sim.events.push({ tick: S.sim.tick, text: ok ? 'Charter edited — the council will re-judge every site' : 'Charter did not parse — keeping the previous one', kind: ok ? 'council' : 'blocked' }); S.panelDirty = true }, 350) })
+$('#snip').onchange = e => { const sn = SNIPPETS[e.target.value]; if (!sn) return; const a = selAgent(); const text = a.worldview.trimEnd() + '\n' + sn.text; if (setWorldview(S.sim, a, text)) { S.sim.events.push({ tick: S.sim.tick, text: `${a.name}: added “${sn.title}”`, kind: 'edit' }); renderWorldview(true) } e.target.value = ''; S.panelDirty = true }
+$('#wvDl').onclick = () => download(`${selAgent().id}-worldview.md`, selAgent().worldview)
+$('#atDl').onclick = () => download('atlas.md', generate({ quads: unionQuads(S.sim), context: { w: NS } }).text)
+$('#atTxt').onclick = () => { const p = $('#atPre'); p.hidden = !p.hidden; if (!p.hidden) { const t = generate({ quads: unionQuads(S.sim), context: { w: NS } }).text; p.textContent = t.length > 14000 ? t.slice(0, 14000) + '\n… (' + t.length + ' chars — download for all)' : t } }
+$('#zones').onclick = e => { const r = e.target.closest('tr[data-z]'); if (!r) return; S.zone = S.zone === r.dataset.z ? null : r.dataset.z; renderAtlas() }
+$('#t-orders').onclick = e => { const b = e.target.closest('button[data-q]'); if (!b) return; const sim = S.sim, who = b.dataset.a === '*' ? sim.agents : sim.agents.filter(a => a.id === b.dataset.a)
+  const n = order(sim, b.dataset.q, who, (text, kind) => sim.events.push({ tick: sim.tick, text, kind })); S.panelDirty = true; renderPanel(); if (!n) b.title = 'not possible yet' }
+const wdMsg = (t, bad) => $('#wdStatus').innerHTML = `<b class="${bad ? 'bad' : 'ok'}">${esc(t)}</b>`, KEY = 'atlas.world'
+$('#wdRun').onclick = () => { setPlay(false); if (restart(S.wbText, S.seed, $('#wdTxt').value)) { wdMsg('✓ run started from this world'); setTab('mind') } else wdMsg('✗ ' + $('#wbStatus').textContent, true) }
+$('#wdSnap').onclick = () => { $('#wdTxt').value = worldText(S.sim.world); wdMsg('snapshot of the world as it is now') }
+$('#wdSave').onclick = () => { try { localStorage.setItem(KEY, $('#wdTxt').value); wdMsg('saved in this browser') } catch { wdMsg('storage is not available here — copy the text instead', true) } }
+$('#wdLoad').onclick = () => { try { const t = localStorage.getItem(KEY); if (t) { $('#wdTxt').value = t; wdMsg('loaded') } else wdMsg('nothing saved yet', true) } catch { wdMsg('storage is not available here', true) } }
+$('#wbApply').onclick = () => { setPlay(false); if (restart(wbEd.value, +$('#seed').value || S.seed)) setTab('mind') }
+$('#wbReset').onclick = () => { wbEd.value = BASE_WB }
+$('#wbFile').onchange = async e => { const f = e.target.files[0]; if (f) wbEd.value = await f.text() }
+$('#t-workbench label.file').onclick = () => $('#wbFile').click()
+function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500) }
 
-  // ───────── boot ─────────
-  restart(BASE_WB, 3); wbEd.value = BASE_WB; fitCanvas(); renderLegend(); renderPanel()
-  S.board = []
-  function banner() {
-    const cm = S.sim.commons, el = $('#banner'), v = cm?.verdict; el.hidden = !v
-    if (!v) return
-    if (!S.board.some(b => b.sim === S.sim)) { S.board.push({ sim: S.sim, seed: S.seed, ok: v.ok, loss: v.loss, day: v.day, at: performance.now() }); renderScore() }
-    el.className = v.ok ? 'ok' : 'bad'; el.innerHTML = `${v.ok ? '✅ Network sustained' : '❌ Network failed'} · day ${v.day} · loss ${v.loss}% <small>(limit ${cm.maxLoss}%)</small>`
-    const b = S.board.find(b => b.sim === S.sim)
-    if ($('#auto').checked && S.playing && performance.now() - b.at > 6000) { restart(S.wbText, S.seed + 1); $('#seed').value = S.seed; setTab(S.tab) }
-  }
-  function renderScore() { $('#score').innerHTML = S.board.slice(-8).map(b => `<span class="chip ${b.ok ? 'green' : 'red'}"><i>seed ${b.seed}</i>${b.ok ? '✓' : '✗'} ${b.loss}%</span>`).join('') }
-  let prev = performance.now()
-  const frame = now => {
-    const dt = Math.min(0.2, (now - prev) / 1000); prev = now
-    if (S.playing) { S.acc += dt * S.speed; let n = 0; const t0 = performance.now(); while (S.acc >= 1 && n < 6 && performance.now() - t0 < 9) { step(S.sim); S.acc -= 1; n++; S.panelDirty = true } if (S.acc > 3) S.acc = 3 }   // the frame budget wins: the simulation slows rather than the picture stuttering
-    draw(now); banner()
-    if (S.panelDirty && now - S.lastPanel > 220) { S.lastPanel = now; renderPanel() }
-    requestAnimationFrame(frame)
-  }
+// --------- boot ---------
+restart(BASE_WB, 3); wbEd.value = BASE_WB; fitCanvas(); renderLegend(); renderPanel()
+S.board = []
+function banner() {
+  const cm = S.sim.commons, el = $('#banner'), v = cm?.verdict; el.hidden = !v
+  if (!v) return
+  if (!S.board.some(b => b.sim === S.sim)) { S.board.push({ sim: S.sim, seed: S.seed, ok: v.ok, loss: v.loss, day: v.day, at: performance.now() }); renderScore() }
+  el.className = v.ok ? 'ok' : 'bad'; el.innerHTML = `${v.ok ? '✅ Network sustained' : '❌ Network failed'} · day ${v.day} · loss ${v.loss}% <small>(limit ${cm.maxLoss}%)</small>`
+  const b = S.board.find(b => b.sim === S.sim)
+  if ($('#auto').checked && S.playing && performance.now() - b.at > 6000) { restart(S.wbText, S.seed + 1); $('#seed').value = S.seed; setTab(S.tab) }
+}
+function renderScore() { $('#score').innerHTML = S.board.slice(-8).map(b => `<span class="chip ${b.ok ? 'green' : 'red'}"><i>seed ${b.seed}</i>${b.ok ? '✓' : '✗'} ${b.loss}%</span>`).join('') }
+let prev = performance.now()
+const frame = now => {
+  const dt = Math.min(0.2, (now - prev) / 1000); prev = now
+  if (S.playing) { S.acc += dt * S.speed; let n = 0; const t0 = performance.now(); while (S.acc >= 1 && n < 6 && performance.now() - t0 < 9) { step(S.sim); S.acc -= 1; n++; S.panelDirty = true } if (S.acc > 3) S.acc = 3 }   // the frame budget wins: the simulation slows rather than the picture stuttering
+  draw(now); banner()
+  if (S.panelDirty && now - S.lastPanel > 220) { S.lastPanel = now; renderPanel() }
   requestAnimationFrame(frame)
-  window.__atlas = { S, step, restart }
+}
+requestAnimationFrame(frame)
+window.__atlas = { S, step, restart, cam }
 }
 
 </script></body></html>
