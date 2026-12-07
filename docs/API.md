@@ -420,10 +420,13 @@ try {
 
 The shape engine is documented in [SHACL: Validation and Extraction](./shapes.md).
 `evaluate(options)` is the core operation — one traversal returns
-`{ conforms, violations, records }` where violations and conformance-gated
-POJOs are mutually exclusive views of the same evaluation. `validate()` and
-`extract()` are thin projections over it. Key options: `byNode` (default
-`true`), `maxDepth`, `context`.
+`{ conforms, violations, records, illTyped }` where violations and
+conformance-gated POJOs are mutually exclusive views of the same
+evaluation, and `illTyped` lists literals whose `^^datatype` lexical form
+is invalid for the declared XSD type (shape-independent data defects).
+`validate()` and `extract()` are thin projections over it. Key options:
+`byNode` (default `true`), `maxDepth`, `context`. `checkLiterals(quads)`
+runs the datatype sweep standalone; `DATATYPES` is the registry.
 
 ## Performance Characteristics
 

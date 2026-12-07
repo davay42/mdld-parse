@@ -467,6 +467,8 @@ mdld-parse validates RDF data against SHACL shapes on mdld-parse's own principle
 
 **SHACL 1.2 Core WD additions not yet implemented:** list constraints (`memberShape`, `minListLength`, `maxListLength`, `uniqueMembers`), `singleLine`/`flags`, `subsetOf`, `someValue`, RDF-star reification components, `rootClass`, `uniqueValuesFor`, and the SPARQL-dependent targets (`targetWhere`, `sh:shape`, `sh:ShapeClass`).
 
+**Beyond SHACL — datatype soundness:** `evaluate()`/`validate()` also run `checkLiterals()`, a graph-wide sweep flagging ill-typed literals (RDF 1.1 Concepts §5.1) — `^^xsd:decimal` values like `"$25,000"` whose lexical form can't map to the declared type. Results land in `report.illTyped` (`{subject, predicate, value, datatype, reason}`), deliberately outside `violations`/`conforms` since they're data defects, not shape violations. Only registry datatypes are checked; unknown types pass through. `DATATYPES` exposes the shared lexical/cast table that `castLiteral` and comparison coercion also consume.
+
 **Out of scope:** SHACL-SPARQL (`sh:sparql`, `sh:targetWhere`, `sh:ask`/`select`/`construct`/`update`), SHACL-AF (rules, functions, entailment regimes), SHACL-UI, SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`, `jsLibrary*` — no code execution), full RDFS entailment (only `rdfs:subClassOf` for `sh:class`/targeting and `rdfs:subPropertyOf` for property-pair constraints), `qualifiedValueShapesDisjoint`.
 
 ### Integration with mdld-parse

@@ -11,6 +11,8 @@
  */
 
 import { DataFactory } from './utils.js'
+import { checkLiterals, DATATYPES } from './datatypes.js'
+import { parse as parseMDLD } from './parse.js'
 
 // ─── Namespaces ────────────────────────────────────────────────────────────────
 
@@ -770,20 +772,9 @@ function transitive(ds, start, pred, includeStart) {
 
 function toNumber(t) {
   if (!isLiteral(t)) return NaN
-  const v = t.value
-  if (t.datatype) {
-    const dt = t.datatype.value
-    if (dt === XSD + 'integer' || dt === XSD + 'int' || dt === XSD + 'long' ||
-      dt === XSD + 'short' || dt === XSD + 'byte' || dt === XSD + 'nonNegativeInteger' ||
-      dt === XSD + 'positiveInteger' || dt === XSD + 'unsignedInt' || dt === XSD + 'unsignedLong') {
-      return parseInt(v, 10)
-    }
-    if (dt === XSD + 'decimal' || dt === XSD + 'float' || dt === XSD + 'double') {
-      return parseFloat(v)
-    }
-  }
-  const n = Number(v)
-  return isNaN(n) ? NaN : n
+  const def = t.datatype ? DATATYPES[t.datatype.value] : null
+  const n = def?.cast ? def.cast(t.value) : Number(t.value)
+  return typeof n === 'number' ? n : NaN
 }
 
 function toDate(t) {
@@ -1205,13 +1196,19 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 //   extractGraph → the quads an entity is allowed to have
 //   extract     → plain JavaScript objects with typed values
 
-/** Split mixed quads into shape/data datasets, mirroring validate(). */
+/** Split mixed quads into shape/data datasets, mirroring validate().
+ *  `text` sugar: { text } parses MD-LD source when no explicit quad source
+ *  (quads/shapes/data) is given — evaluate({ text }) is the one-call form. */
 function resolveDatasets(input) {
-  const options = Array.isArray(input) ? { quads: input } : input
-  if (options.quads) {
+  const options = Array.isArray(input) ? { quads: input } : (input || {})
+  const quads = options.quads ??
+    (typeof options.text === 'string' && !options.shapes && !options.data
+      ? parseMDLD({ text: options.text }).quads
+      : undefined)
+  if (quads) {
     const detector = options.classify ? null : createShapeDetector()
     const sq = [], dq = []
-    for (const q of options.quads) {
+    for (const q of quads) {
       const isShape = options.classify ? options.classify(q) : detector.classify(q)
         ; (isShape ? sq : dq).push(q)
     }
@@ -1250,30 +1247,10 @@ function localName(iri) {
   return i >= 0 ? iri.slice(i + 1) : iri
 }
 
-const NUMERIC_LOCALNAMES = new Set([
-  'integer', 'int', 'long', 'short', 'byte',
-  'nonNegativeInteger', 'nonPositiveInteger', 'positiveInteger', 'negativeInteger',
-  'unsignedInt', 'unsignedLong', 'unsignedShort', 'unsignedByte',
-  'decimal', 'float', 'double'
-])
-const DATE_LOCALNAMES = new Set([
-  'date', 'dateTime', 'dateTimeStamp', 'time',
-  'gYear', 'gYearMonth', 'gMonth', 'gMonthDay', 'gDay'
-])
-
 /** Cast an RDF literal to a native JS value based on its datatype. */
 function castLiteral(term) {
-  const local = term.datatype ? localName(term.datatype.value) : ''
-  if (local === 'boolean') return term.value === 'true' || term.value === '1'
-  if (NUMERIC_LOCALNAMES.has(local)) {
-    const n = Number(term.value)
-    return isNaN(n) ? term.value : n
-  }
-  if (DATE_LOCALNAMES.has(local)) {
-    const d = new Date(term.value)
-    return isNaN(d.getTime()) ? term.value : d
-  }
-  return term.value
+  const def = term.datatype ? DATATYPES[term.datatype.value] : null
+  return def?.cast ? def.cast(term.value) : term.value
 }
 
 /** Shorten an IRI to prefix:local for POJO output when a context prefix matches; full IRI otherwise. */
@@ -1605,7 +1582,7 @@ function extractGraph(input, shapeIRI, options = {}) {
  * lists become arrays. Single-target shapes return one object; multiple
  * targets return an array.
  *
- * @param {Quad[]|{quads?:Quad[], shapes?:Quad[], data?:Quad[]}} input
+ * @param {Quad[]|{quads?:Quad[], shapes?:Quad[], data?:Quad[], text?:string}} input
  * @param {string} [shapeIRI]  NodeShape IRI (defaults to first non-deactivated shape)
  * @param {Object} [options]   { arrays?: boolean (always emit arrays), maxDepth?: number,
  *                               byNode?: boolean (return {focusValue: pojo} instead of pojo(s)) }
@@ -1643,14 +1620,16 @@ const EVAL_NODE_LEVEL_SKIP = ['MinCountConstraintComponent', 'MaxCountConstraint
  * @param {Array}  [options.quads]   - All quads (auto-classified)
  * @param {Array}  [options.shapes]  - Shape quads only
  * @param {Array}  [options.data]    - Data quads only
+ * @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
  * @param {string} [options.shape]   - Restrict to one shape IRI
  * @param {Object} [options.context] - Prefix context for messages/keys
  * @param {boolean}[options.byNode]  - Key records by focus IRI (default true)
  * @param {number} [options.maxDepth] - Projection recursion cap (default 32)
- * @returns {{ conforms: boolean, violations: Array, records: Object }}
+ * @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array }}
  */
 function evaluate(options = {}) {
   const { shapesDS, dataDS } = resolveDatasets(options)
+  const illTyped = [...checkLiterals(dataDS), ...checkLiterals(shapesDS)]
   const prefixes = buildPrefixes(options.context)
   const byNode = options.byNode !== false
   const maxDepth = options.maxDepth ?? 32
@@ -1705,7 +1684,7 @@ function evaluate(options = {}) {
     if (!seen.has(k)) { seen.add(k); uniqueViolations.push(v) }
   }
 
-  return { conforms: uniqueViolations.length === 0, violations: uniqueViolations, records }
+  return { conforms: uniqueViolations.length === 0, violations: uniqueViolations, records, illTyped }
 }
 
 // ─── Public API ────────────────────────────────────────────────────────────────
@@ -1717,12 +1696,13 @@ function evaluate(options = {}) {
  * @param {Array}  [options.quads]   - All quads (auto-classified into shapes + data)
  * @param {Array}  [options.shapes]  - Shape quads only
  * @param {Array}  [options.data]    - Data quads only
+ * @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
  * @param {Function} [options.classify] - Custom quad classifier
- * @returns {{ conforms: boolean, results: Array }}
+ * @returns {{ conforms: boolean, results: Array, illTyped: Array }}
  */
 function validate(options) {
   const report = evaluate(options)
-  return { conforms: report.conforms, results: report.violations }
+  return { conforms: report.conforms, results: report.violations, illTyped: report.illTyped }
 }
 
 /**

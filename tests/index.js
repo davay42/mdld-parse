@@ -12,6 +12,8 @@ import { canonicalRoundtripTests } from './canonical-roundtrip.tests.js';
 import { pojoTests } from './pojo.tests.js';
 import { renderTests } from './render.tests.js';
 import { normalizationTests } from './normalization.tests.js';
+import { datatypeTests } from './datatypes.tests.js';
+import { evaluateTextTests } from './evaluate-text.tests.js';
 
 const testGroups = [
     { name: 'Parse Tests', tests: parseTests },
@@ -27,6 +29,8 @@ const testGroups = [
     { name: 'POJO Table Tests', tests: pojoTests },
     { name: 'Render Tests', tests: renderTests },
     { name: 'Normalization Tests', tests: normalizationTests },
+    { name: 'Datatype Tests', tests: datatypeTests },
+    { name: 'Evaluate Text Tests', tests: evaluateTextTests },
 ];
 
 const allTests = testGroups.flatMap(g => g.tests);
