@@ -10,6 +10,12 @@ This folder collects the most useful and meaningful ontologies and namespaces ma
 
 MD-LD includes 5 foundational W3C ontologies by default. These are the intrinsic structures defining RDF as a functional system. Every semantic statement in MD-LD is built upon these primitives.
 
+### [The Walk — from triples to knowledge systems](./walk.md)
+
+A single-file narrative ascent through the five foundations — RDF, RDFS, XSD, SHACL, PROV-O — ordered by the role each IRI plays in the story rather than alphabetically. Step 1 is the complete IRI inventory; later steps activate dormant examples step by step.
+
+---
+
 ### [RDF — Resource Description Framework](./rdf.md)
 
 The fundamental grammar of linked data. RDF defines how statements are made: every fact is a triple of *subject–predicate–object*. This ontology includes core classes like `rdf:Property`, `rdf:Statement` (for reification), and specialized containers (`rdf:Bag`, `rdf:Seq`, `rdf:Alt`, `rdf:List`). It also defines essential datatypes like `rdf:langString` (language-tagged text), `rdf:HTML`, `rdf:XML`, and `rdf:JSON`.
