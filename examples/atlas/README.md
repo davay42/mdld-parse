@@ -69,7 +69,7 @@ Both shipped files are generated and nothing is minified: what you read in `src/
 
 ```sh
 node build.mjs          # writes atlas.html (the full game, workbench.md embedded), index.js (headless) and embed.html
-                        # warns if the page passes the 200 kB budget (currently about 197 kB)
+                        # warns if the page passes the 200 kB budget (currently about 203 kB, mdld-parse 1.2.9 — slightly over while the camera settles)
 ```
 
 `index.js` is the same engine as one module (`npm i mdld-parse` first). It reads `workbench.md` from beside itself with `fs`, and only when run as a script, so a browser can import it too:
@@ -105,9 +105,22 @@ Rewrite a `Language` line in another language. Add a stage to the ladder. Add a 
 
 ## Island size and camera
 
-The default island is 62×42 tiles (about twice the earlier 44×30). The canvas shows a camera that follows the
-explorers' centroid: wheel zooms, drag pans, double-click toggles follow / fit-all. Small feature names appear only
-when zoomed in or hovered, so labels stay readable at every scale. To keep a larger map affordable the engine uses a
-typed-array heap Dijkstra, replaces volatile facts in place, skips shape paths that are only admitted and never
-constrained, and staggers each explorer's SHACL evaluation (interval grows with memory size). Larger islands need
-more time to settle, so the charter allows up to 6 settlements and a 36-day horizon. Measured: about 20–29 ms per step.
+The default island is 62×42 tiles (about twice the earlier 44×30). `src/camera.js` is one camera shared by `atlas.html`
+and `embed.html` (the embed page loads it as `./camera.js`).
+
+- **Zoom** is eased: wheel, trackpad pinch (ctrl+wheel) and the ＋/－ buttons set a target zoom, and deltas are clamped, so
+  one flick cannot lurch. In free mode zoom keeps the point under the pointer still; in follow mode it zooms on the explorer.
+- **Follow** tracks the *selected* explorer (the embed page follows the group until you tap one), with a dead zone and
+  exponential easing; explorers glide between tiles instead of jumping.
+- **Pointers** (mouse, pen, touch share one model): drag pans · tap an explorer selects and follows it · tap a tile pins
+  its info · double-tap zooms to an explorer or toggles whole-island · long-press or right-click *pokes* a tile
+  (`on.poke`, the hook for future orders). Two-finger pinch zooms and pans. Keys: + − zoom, 0 fit, f follow, 1-4 explorers.
+- On narrow screens the follow zoom is raised so a tile is at least ~26 screen px.
+
+The top bar has fixed-width cells with tabular digits (day, clock, tick, settlements, mapped, places, words, loss on one
+row; the less important figures on a second), so a ticking number cannot shake the layout.
+
+To keep a larger map affordable the engine uses a typed-array heap Dijkstra, replaces volatile facts in place, skips
+shape paths that are only admitted and never constrained, and staggers each explorer's SHACL evaluation. Larger islands
+need more time to settle, so the charter allows up to 6 settlements and a 36-day horizon. Measured with mdld-parse
+1.2.9: about 13–16 ms per step.

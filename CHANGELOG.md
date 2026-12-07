@@ -1,5 +1,24 @@
 # MD-LD evolution
 
+## v1.3.0 pre-release (unreleased)
+
+### Added
+- **Themeable highlight palette** — every token color is now a CSS custom property with the light palette as fallback: `--mdld-hl-marker` / `--mdld-hl-retraction` / `--mdld-hl-value` / `--mdld-hl-annotation` / `--mdld-hl-lift`. Prose and terms render in `currentColor` (i.e. `--mdld-text`), alpha backgrounds use `color-mix()` instead of hex-alpha suffixes, and IRI entity tints lift lightness via `calc()` so they stay readable on dark surfaces. Dark variants activate under `.dark` or `[data-mdld-theme="dark"]` on the editor or any ancestor; `[data-mdld-theme="light"]` forces light inside a dark tree. Works for `<mdld-editor>` and `highlightElement()` targets alike
+- **Playground state persistence** — editor text survives reloads via `localStorage` (`mdld-playground-code`); first visit still loads the recipe example, cleared editor stays cleared
+- **Readable result panels** — SHACL violations render as per-item cards (severity badge, constraint component, `sh:path`, focus node → offending value, `sh:message` fallback) and POJO extraction renders one card per record (node IRI header + `recordTable` fields) instead of log-style `<pre>` dumps; both panels are always visible while editing with internally scrolling lists, and the POJO copy button now writes real JSON instead of `[object Object]`
+
+### Changed
+- **Shared `::highlight()` registry** — one `Highlight` per token signature per page (`mdld-hl-g*`) with ranges pooled from all painted roots, replacing per-painter rule duplication; rebuilds are coalesced on a microtask and detached roots self-clean
+- **Landing page rework** — hero, install instructions, and playground layout polish; `.container` is now a flex column and `.playground`/`.details` spacing tightened
+- **`examples/atlas/` major evolution** — rewritten and restructured on the `mdld-parse@1.2.9` CDN bundle: worldviews/commons/atlas/orders/world tabs, shape-snippet selector, downloadable canonical atlas text
+- **`examples/demo/research.md`** — demo content updates alongside the new panels
+
+### Fixed
+- **`ontologies/xsd.shapes.md`** — timezone-related shape correction
+
+### Verification
+- 207 core tests, `pnpm build` clean; ~236 kB unminified bundle (readable-by-design ES2022 target)
+
 ## v1.2.9 plaintext-only editor & token-based highlighting
 
 ### Changed

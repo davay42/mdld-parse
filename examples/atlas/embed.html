@@ -7,6 +7,7 @@
   html, body { margin: 0; height: 100%; background: #070a10; color: #dfe6f2; font: 13px system-ui, sans-serif; overflow: hidden }
   body { display: grid; place-items: center }
   canvas { display: block }
+  .camctl { position: fixed !important }
   #cap { position: fixed; left: 10px; top: 8px; opacity: .6; pointer-events: none; text-shadow: 0 1px 3px #000 }
   #tale { position: fixed; left: 10px; bottom: 8px; max-width: 60vw; pointer-events: none; text-shadow: 0 1px 3px #000 }
   #tale div { transition: opacity 1s }
@@ -32,13 +33,14 @@
   <h6>world (md-ld)</h6><div class="row"><button id="wdIn">load…</button><button id="wdOut">save</button><button id="wdFresh">fresh</button></div>
   <input id="file" type="file" hidden>
 </div></div>
-<script type="importmap">{ "imports": { "mdld-parse": "https://cdn.jsdelivr.net/npm/mdld-parse@1.2.7/dist/mdld-parse.js" } }</script>
+<script type="importmap">{ "imports": { "mdld-parse": "https://cdn.jsdelivr.net/npm/mdld-parse@1.2.9/dist/mdld-parse.js" } }</script>
 <script type="module">
+import { makeCamera } from './camera.js'
 import { createSim, step, worldText, TERRAINS, KINDS, DAY, NIGHT_AT, isNight, partsLabel, placeLabel } from './index.js'
 
 const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
 const cv = $('#c'), ctx = cv.getContext('2d'), glyph = Object.fromEntries(KINDS.map(k => [k.id, k.glyph]))
-const S = { sim: null, wb: '', wbDefault: '', world: '', fixed: false, play: true, acc: 0, last: performance.now(), tales: [], seen: new Map(), layer: null, key: '' }
+const S = { sel: -1, sim: null, wb: '', wbDefault: '', world: '', fixed: false, play: true, acc: 0, last: performance.now(), tales: [], seen: new Map(), layer: null, key: '' }
 if (q.get('menu') === '0') $('#menu').hidden = true
 $('#seed').value = q.get('seed') || 3; $('#speed').value = q.get('speed') || 8; $('#names').checked = q.get('names') !== '0'; $('#auto').checked = q.get('auto') !== '0'
 
@@ -60,22 +62,15 @@ $('#step').onclick = () => { S.play = false; $('#play').textContent = '▶'; tic
 // ───── a run ─────
 function start(seed) {
   try { S.sim = createSim({ workbench: S.wb, seed, world: S.world }) } catch (e) { $('#cap').textContent = '✗ ' + e.message; return }
-  S.tales = []; S.seen = new Map(); S.key = ''; fit()
+  S.tales = []; S.sel = -1; S.seen = new Map(); S.key = ''; fit()
 }
 function fit() { const d = devicePixelRatio || 1; S.ts = 20; cv.width = innerWidth * d; cv.height = innerHeight * d; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; S.layer = null }
 addEventListener('resize', () => S.sim && fit())
-// the picture is a window onto the island: it follows the explorers; wheel zooms, drag pans, double-click toggles follow and fit-all
-const cam = { z: 0, cx: 0, cy: 0, x0: 0, y0: 0, follow: true }
-cv.onwheel = e => { e.preventDefault(); cam.z *= e.deltaY < 0 ? 1.15 : 1 / 1.15 }
-cv.onmousedown = e => cam.drag = [e.clientX, e.clientY]; onmouseup = () => cam.drag = null
-cv.onmousemove = e => { if (!cam.drag) return; const k = 1 / cam.z; cam.follow = false; cam.cx -= (e.clientX - cam.drag[0]) * k; cam.cy -= (e.clientY - cam.drag[1]) * k; cam.drag = [e.clientX, e.clientY] }
-cv.ondblclick = () => { cam.follow = !cam.follow; cam.z = 0 }
-function aim() {
-  const { sim, ts } = S, { W, H } = sim.world, vw0 = innerWidth, vh0 = innerHeight, zf = Math.min(vw0 / (W * ts), vh0 / (H * ts))
-  cam.z = Math.min(3, Math.max(zf, cam.z || Math.max(zf, 1.6)))
-  if (cam.follow) { const n = sim.agents.length, tx = (sim.agents.reduce((t, g) => t + g.x, 0) / n + .5) * ts, ty = (sim.agents.reduce((t, g) => t + g.y, 0) / n + .5) * ts; cam.cx = cam.cx ? cam.cx + (tx - cam.cx) * .1 : tx; cam.cy = cam.cy ? cam.cy + (ty - cam.cy) * .1 : ty }
-  const vw = vw0 / cam.z, vh = vh0 / cam.z; cam.x0 = vw >= W * ts ? (W * ts - vw) / 2 : Math.min(W * ts - vw, Math.max(0, cam.cx - vw / 2)); cam.y0 = vh >= H * ts ? (H * ts - vh) / 2 : Math.min(H * ts - vh, Math.max(0, cam.cy - vh / 2))
-}
+// the picture is a window onto the island (camera.js): drag pans, wheel or pinch zooms, tap an explorer to follow it, tap the ground to follow them all, double-tap fits
+const agentAt = ([wx, wy]) => { let best = -1, bd = (S.ts * 1.6) ** 2; S.sim.agents.forEach((g, i) => { const [x, y] = cam.at(g), d = ((x + .5) * S.ts - wx) ** 2 + ((y + .5) * S.ts - wy) ** 2; if (d < bd) { bd = d; best = i } }); return best }
+const cam = makeCamera({ el: cv, parent: document.body, size: () => [innerWidth, innerHeight], world: () => S.sim.world, ts: 20, agentAt,
+  focus: () => { const pts = (S.sim.agents[S.sel] ? [S.sim.agents[S.sel]] : S.sim.agents).map(cam.at); return [pts.reduce((t, p) => t + p[0], 0) / pts.length * 20 + 10, pts.reduce((t, p) => t + p[1], 0) / pts.length * 20 + 10] },
+  on: { select: i => S.sel = i, tile: () => { S.sel = -1; cam.follow() } } })
 
 // ───── what is worth telling ─────
 const TELL = new Set(['camped', 'founded', 'collapsed', 'bonded', 'snatched', 'rough', 'feast', 'questDone', 'roadNamed', 'regionNamed', 'episode'])
@@ -103,8 +98,8 @@ function ground() {
   S.key = key
 }
 const label = (t, x, y, size, fill) => { ctx.font = `600 ${size}px system-ui,sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,20,.9)'; ctx.fillStyle = fill; ctx.strokeText(t, x, y); ctx.fillText(t, x, y) }
-function draw() {
-  const { sim, ts } = S, { W, H } = sim.world, d = devicePixelRatio || 1; ground(); aim(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, innerWidth, innerHeight); ctx.setTransform(d * cam.z, 0, 0, d * cam.z, -cam.x0 * d * cam.z, -cam.y0 * d * cam.z); ctx.drawImage(S.layer, 0, 0, W * ts, H * ts); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+function draw(frameT) {
+  const { sim, ts } = S, { W, H } = sim.world, d = devicePixelRatio || 1; ground(); const dt = Math.min(.1, (frameT - (S.lastDraw ?? frameT)) / 1000); S.lastDraw = frameT; cam.glide(sim.agents.concat(sim.animals), dt, Math.max(10, +$('#speed').value * 2)); cam.update(dt); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#070a10'; ctx.fillRect(0, 0, innerWidth, innerHeight); ctx.setTransform(d * cam.z, 0, 0, d * cam.z, -cam.x0 * d * cam.z, -cam.y0 * d * cam.z); ctx.drawImage(S.layer, 0, 0, W * ts, H * ts); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   const at = (x, y) => [x * ts + ts / 2, y * ts + ts / 2], on = $('#names').checked
   if (on) { ctx.globalAlpha = .4; for (const r of sim.regions || []) label(partsLabel(sim, r.parts).toUpperCase(), ...at(r.cx, r.cy), ts * .42, '#fff'); ctx.globalAlpha = 1 }
   ctx.font = `${ts * .7}px ${EMOJI}`; ctx.fillStyle = '#fff'
@@ -112,8 +107,8 @@ function draw() {
   if (sim.camp != null) { const [x, y] = [sim.camp % W, (sim.camp / W) | 0]; ctx.font = `${ts * .8}px ${EMOJI}`; ctx.fillText('🏕️', ...at(x, y)) }
   for (const e of sim.exchanges.slice(-10)) { const age = sim.tick - e.tick; if (age > 8) continue; const A = sim.agents.find(g => g.id === e.a), B = sim.agents.find(g => g.id === e.b)
     ctx.strokeStyle = `rgba(255,224,130,${1 - age / 8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...at(A.x, A.y)); ctx.lineTo(...at(B.x, B.y)); ctx.stroke() }
-  for (const n of sim.animals) { ctx.font = `${ts * .7}px ${EMOJI}`; ctx.fillText(n.glyph || '🐾', ...at(n.x, n.y)); if (n.flash) { ctx.font = `${ts * .5}px ${EMOJI}`; ctx.fillText(n.flash.e, n.x * ts + ts * .9, n.y * ts) } }
-  for (const a of sim.agents) { const [x, y] = at(a.x, a.y); ctx.fillStyle = a.color; ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, ts * .36, 0, 7); ctx.fill(); ctx.stroke()
+  for (const n of sim.animals) { ctx.font = `${ts * .7}px ${EMOJI}`; const [nx, ny] = cam.at(n); ctx.fillText(n.glyph || '🐾', ...at(nx, ny)); if (n.flash) { ctx.font = `${ts * .5}px ${EMOJI}`; ctx.fillText(n.flash.e, nx * ts + ts * .9, ny * ts) } }
+  for (const a of sim.agents) { const [x, y] = at(...cam.at(a)); if (sim.agents[S.sel] === a) { ctx.fillStyle = a.color + '44'; ctx.beginPath(); ctx.arc(x, y, ts * .95, 0, 7); ctx.fill() } ctx.fillStyle = a.color; ctx.strokeStyle = '#0a0e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, ts * .36, 0, 7); ctx.fill(); ctx.stroke()
     ctx.fillStyle = '#0a0e16'; ctx.font = `700 ${ts * .46}px system-ui,sans-serif`; ctx.fillText(a.name[0], x, y + 1)
     if (a.doing) { ctx.font = `${ts * .5}px ${EMOJI}`; ctx.fillText(a.doing, x + ts * .45, y - ts * .5) }
     if (a.carry) { ctx.font = `${ts * .4}px ${EMOJI}`; ctx.fillText({ water: '💧', food: '🍎', ore: '⛏️', lore: '📜' }[a.carry.good], x - ts * .45, y + ts * .55) } }
@@ -121,13 +116,13 @@ function draw() {
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${.55 * dark})`; ctx.fillRect(0, 0, W * ts, H * ts)
     const homes = [...sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead).map(f => [f.x, f.y]), ...(sim.camp != null ? [[sim.camp % W, (sim.camp / W) | 0]] : [])]
     for (const [hx, hy] of homes) { const [x, y] = at(hx, hy), g = ctx.createRadialGradient(x, y, 2, x, y, ts * 3.2); g.addColorStop(0, `rgba(255,200,90,${.5 * dark})`); g.addColorStop(1, 'rgba(255,200,90,0)'); ctx.fillStyle = g; ctx.fillRect(x - ts * 3.2, y - ts * 3.2, ts * 6.4, ts * 6.4) } }
-  const cm = sim.commons; $('#cap').textContent = `day ${sim.day} ${isNight(sim.tick) ? '🌙' : '☀️'} · ${cm?.settlements.length || 0} settlements${cm?.verdict ? (cm.verdict.ok ? ' · ✓ thrives' : ' · ✗ struggles') : ''} · seed ${sim.world.seed}`
+  const cm = sim.commons; $('#cap').textContent = `day ${sim.day} ${String(Math.floor(sim.tick % DAY * 24 / DAY)).padStart(2, '0')}:${String(Math.floor(sim.tick % DAY * 1440 / DAY) % 60).padStart(2, '0')} ${isNight(sim.tick) ? '🌙' : '☀️'} · ${cm?.settlements.length || 0} settlements${cm?.verdict ? (cm.verdict.ok ? ' · ✓ thrives' : ' · ✗ struggles') : ''} · seed ${sim.world.seed}${sim.agents[S.sel] ? ' · following ' + sim.agents[S.sel].name : ''}`
   const now = performance.now(); $('#tale').innerHTML = S.tales.map(t => `<div style="opacity:${Math.max(0, 1 - (now - t.at) / 14000)}">${t.text}</div>`).join('')
 }
 
 // ───── the loop: the frame budget wins, the simulation slows rather than the picture stuttering ─────
 function frame(now) {
-  if (S.sim) { if (S.play) { S.acc += (now - S.last) / 1000 * +$('#speed').value; const t0 = performance.now(); while (S.acc >= 1 && performance.now() - t0 < 9) { tick(); S.acc -= 1 } if (S.acc > 3) S.acc = 3 } draw() }
+  if (S.sim) { if (S.play) { S.acc += (now - S.last) / 1000 * +$('#speed').value; const t0 = performance.now(); while (S.acc >= 1 && performance.now() - t0 < 9) { tick(); S.acc -= 1 } if (S.acc > 3) S.acc = 3 } draw(now) }
   S.last = now; requestAnimationFrame(frame)
 }
 try { S.wbDefault = S.wb = await (await fetch('workbench.md')).text() } catch { $('#cap').textContent = 'workbench.md not found next to this page — load one from the menu' }
