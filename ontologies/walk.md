@@ -9,729 +9,413 @@ Knowledge graphs become possible because of use of IRIs (Internationalized Resou
 - `urn:isbn:0451450523`
 - `mailto:alice@example.org`
 
-Any IRI is kind of like a pointer for data - it can point at anything, from a person to a book to a concept. Then we can use it to point at a subject in a triple by using the `=` annotation: `Resource` {=Resource .Class label} is anything we can point at with an IRI. It can have a `Type` {+rdf:type .rdf:Property label} property that makes it an instance of a `Class` {+Class .Class label}, a `Label` {+rdfs:label .rdf:Property label} property that gives it a human-readable name, and a `Comment` {+rdfs:comment .rdf:Property label} property that provides additional information. These are two most generic properties of any given node in the knowledge graph: pointer, what kind is it, how is it called, what is said about it. 
+Any IRI is kind of like a pointer for data - it can point at anything, from a person to a book to a concept. Then we can use it to point at a subject in a triple by using the `=` annotation: `Resource` {=Resource .Class label} is anything we can point at with an IRI. It can have a `type` {+rdf:type .rdf:Property label} property that makes it an instance of a `Class` {+Class .Class label}, a `label` {+rdfs:label .rdf:Property label} property that gives it a human-readable name, and a `comment` {+rdfs:comment .rdf:Property label} property that provides additional information. These are two most generic properties of any given node in the knowledge graph: pointer, what kind is it, how is it called, what is said about it.
 
 ## Resource Definition Framework
 
-RDF defines the very basic building blocks of the semantic web. The core concept is the **triple** - a *Statement* {=rdf:Statement .rdfs:Class label} having 3 parts: a *Subject* {=rdf:subject .rdf:Property label} - what we are talking about, a *Predicate* {=rdf:predicate .rdf:Property label} - what we are saying about it, and an *Object* {=rdf:object .rdf:Property label} - the value of our statement. This forms the fundamental unit of knowledge representation. It is as simple as "I like bananas" - "I" is the subject, "like" is the predicate, and "bananas" is the object.
+RDF defines the very basic building blocks of the semantic web. The core concept is the **triple** - a *Statement* {=rdf:Statement .Class label} having 3 parts: a *subject* {=rdf:subject .rdf:Property label} - what we are talking about, a *predicate* {=rdf:predicate .rdf:Property label} - what we are saying about it, and an *object* {=rdf:object .rdf:Property label} - the value of our statement. This forms the fundamental unit of knowledge representation. It is as simple as "I like bananas" - "I" is the subject, "like" is the predicate, and "bananas" is the object.
 
-So subjects are always IRIs, predicates are always IRIs, and objects can be other IRIs or `Literal` {=rdfs:Literal .rdfs:Class label} values like `100` number or *conforms* text. Predicate IRIs are a bit special - they are called `Property` {=rdf:Property .rdfs:Class label} - ways things can relate to each other. The most basic relations are just having a generic `Value` {=rdf:value .rdf:Property label} or having a type which means being an instance of some class.
+So subjects are always IRIs, predicates are always IRIs, and objects can be other IRIs or `Literal` {=rdfs:Literal .Class label} values like `100` number or *conforms* text. Predicate IRIs are a bit special - they are called `Property` {=rdf:Property .Class label} - ways things can relate to each other. The most basic relations are just having a generic `value` {=rdf:value .rdf:Property label} or having a type which means being an instance of some class.
 
-- `First List Item` {=rdf:first .rdf:Property label}
-- `Rest List Item` {=rdf:rest .rdf:Property label}
-- `nil` {=rdf:nil .rdf:List label}
-- `List` {=rdf:List .rdfs:Class label}
-- `Bag` {=rdf:Bag .rdfs:Class label}
-- `Seq` {=rdf:Seq .rdfs:Class label}
-- `Alt` {=rdf:Alt .rdfs:Class label}
-- `CompoundLiteral` {=rdf:CompoundLiteral .rdfs:Class}
-- `Language-tagged String` {=rdf:langString .rdfs:Datatype label}
-- `Plain Literal` {=rdf:PlainLiteral .rdfs:Datatype label}
-- `HTML` {=rdf:HTML .rdfs:Datatype label}
-- `XMLLiteral` {=rdf:XMLLiteral .rdfs:Datatype label}
-- `JSON` {=rdf:JSON .rdfs:Datatype label}
-- `Language` {=rdf:language .rdf:Property label}
-- `Compound Literal Direction` {=rdf:direction .rdf:Property label}
+`First List Item` {=rdf:first .rdf:Property label}
+`Rest List Item` {=rdf:rest .rdf:Property label}
+`nil` {=rdf:nil .rdf:List label}
+`List` {=rdf:List .Class label}
+`Bag` {=rdf:Bag .Class label}
+`Seq` {=rdf:Seq .Class label}
+`Alt` {=rdf:Alt .Class label}
+`CompoundLiteral` {=rdf:CompoundLiteral .Class label}
+`Language-tagged String` {=rdf:langString .rdfs:Datatype label}
+`Plain Literal` {=rdf:PlainLiteral .rdfs:Datatype label}
+`HTML` {=rdf:HTML .rdfs:Datatype label}
+`XMLLiteral` {=rdf:XMLLiteral .rdfs:Datatype label}
+`JSON` {=rdf:JSON .rdfs:Datatype label}
+`Compound Literal Language` {=rdf:language .rdf:Property label}
+`Compound Literal Direction` {=rdf:direction .rdf:Property label}
 
 ### RDFS
  
-- `Datatype` {=rdfs:Datatype .rdfs:Class label}
+`Datatype` {=rdfs:Datatype .Class label}
 
 
-- `seeAlso` {=rdfs:seeAlso .rdf:Property label}
-- `isDefinedBy` {=rdfs:isDefinedBy .rdf:Property label}
-- `subClassOf` {=rdfs:subClassOf .rdf:Property label}
-- `subPropertyOf` {=rdfs:subPropertyOf .rdf:Property label}
-- `domain` {=rdfs:domain .rdf:Property label}
-- `range` {=rdfs:range .rdf:Property label}
-- `member` {=rdfs:member .rdf:Property label}
-- `Container` {=rdfs:Container .rdfs:Class label}
-- `ContainerMembershipProperty` {=rdfs:ContainerMembershipProperty .rdfs:Class label}
+`seeAlso` {=rdfs:seeAlso .rdf:Property label}
+`isDefinedBy` {=rdfs:isDefinedBy .rdf:Property label}
+`subClassOf` {=rdfs:subClassOf .rdf:Property label}
+`subPropertyOf` {=rdfs:subPropertyOf .rdf:Property label}
+`domain` {=rdfs:domain .rdf:Property label}
+`range` {=rdfs:range .rdf:Property label}
+`member` {=rdfs:member .rdf:Property label}
+`Container` {=rdfs:Container .Class label}
+`ContainerMembershipProperty` {=rdfs:ContainerMembershipProperty .Class label}
 
 ### XSD
-- `anyType` {=xsd:anyType .rdfs:Datatype label}
-- `anySimpleType` {=xsd:anySimpleType .rdfs:Datatype label}
-- `anyAtomicType` {=xsd:anyAtomicType .rdfs:Datatype label}
-- `string` {=xsd:string .rdfs:Datatype label}
-- `normalizedString` {=xsd:normalizedString .rdfs:Datatype label}
-- `token` {=xsd:token .rdfs:Datatype label}
-- `language` {=xsd:language .rdfs:Datatype label}
-- `anyURI` {=xsd:anyURI .rdfs:Datatype label}
-- `QName` {=xsd:QName .rdfs:Datatype label}
-- `Name` {=xsd:Name .rdfs:Datatype label}
-- `NCName` {=xsd:NCName .rdfs:Datatype label}
-- `NMTOKEN` {=xsd:NMTOKEN .rdfs:Datatype label}
-- `NMTOKENS` {=xsd:NMTOKENS .rdfs:Datatype label}
-- `boolean` {=xsd:boolean .rdfs:Datatype label}
-- `decimal` {=xsd:decimal .rdfs:Datatype label}
-- `integer` {=xsd:integer .rdfs:Datatype label}
-- `int` {=xsd:int .rdfs:Datatype label}
-- `long` {=xsd:long .rdfs:Datatype label}
-- `short` {=xsd:short .rdfs:Datatype label}
-- `byte` {=xsd:byte .rdfs:Datatype label}
-- `nonNegativeInteger` {=xsd:nonNegativeInteger .rdfs:Datatype label}
-- `positiveInteger` {=xsd:positiveInteger .rdfs:Datatype label}
-- `nonPositiveInteger` {=xsd:nonPositiveInteger .rdfs:Datatype label}
-- `negativeInteger` {=xsd:negativeInteger .rdfs:Datatype label}
-- `unsignedByte` {=xsd:unsignedByte .rdfs:Datatype label}
-- `unsignedShort` {=xsd:unsignedShort .rdfs:Datatype label}
-- `unsignedInt` {=xsd:unsignedInt .rdfs:Datatype label}
-- `unsignedLong` {=xsd:unsignedLong .rdfs:Datatype label}
-- `float` {=xsd:float .rdfs:Datatype label}
-- `double` {=xsd:double .rdfs:Datatype label}
-- `dateTime` {=xsd:dateTime .rdfs:Datatype label}
-- `dateTimeStamp` {=xsd:dateTimeStamp .rdfs:Datatype label}
-- `date` {=xsd:date .rdfs:Datatype label}
-- `time` {=xsd:time .rdfs:Datatype label}
-- `duration` {=xsd:duration .rdfs:Datatype label}
-- `dayTimeDuration` {=xsd:dayTimeDuration .rdfs:Datatype label}
-- `yearMonthDuration` {=xsd:yearMonthDuration .rdfs:Datatype label}
-- `gYear` {=xsd:gYear .rdfs:Datatype label}
-- `gYearMonth` {=xsd:gYearMonth .rdfs:Datatype label}
-- `gMonth` {=xsd:gMonth .rdfs:Datatype label}
-- `gMonthDay` {=xsd:gMonthDay .rdfs:Datatype label}
-- `gDay` {=xsd:gDay .rdfs:Datatype label}
-- `hexBinary` {=xsd:hexBinary .rdfs:Datatype label}
-- `base64Binary` {=xsd:base64Binary .rdfs:Datatype label}
-- `ID` {=xsd:ID .rdfs:Datatype label}
-- `IDREF` {=xsd:IDREF .rdfs:Datatype label}
-- `IDREFS` {=xsd:IDREFS .rdfs:Datatype label}
-- `ENTITY` {=xsd:ENTITY .rdfs:Datatype label}
-- `ENTITIES` {=xsd:ENTITIES .rdfs:Datatype label}
-- `NOTATION` {=xsd:NOTATION .rdfs:Datatype label}
+`xsd:anyType` {=xsd:anyType .rdfs:Datatype label}
+`xsd:anySimpleType` {=xsd:anySimpleType .rdfs:Datatype label}
+`xsd:anyAtomicType` {=xsd:anyAtomicType .rdfs:Datatype label}
+`string` {=xsd:string .rdfs:Datatype label}
+`xsd:normalizedString` {=xsd:normalizedString .rdfs:Datatype label}
+`xsd:token` {=xsd:token .rdfs:Datatype label}
+`xsd:language` {=xsd:language .rdfs:Datatype label}
+`xsd:anyURI` {=xsd:anyURI .rdfs:Datatype label}
+`xsd:QName` {=xsd:QName .rdfs:Datatype label}
+`xsd:Name` {=xsd:Name .rdfs:Datatype label}
+`xsd:NCName` {=xsd:NCName .rdfs:Datatype label}
+`xsd:NMTOKEN` {=xsd:NMTOKEN .rdfs:Datatype label}
+`xsd:NMTOKENS` {=xsd:NMTOKENS .rdfs:Datatype label}
+`boolean` {=xsd:boolean .rdfs:Datatype label}
+`decimal` {=xsd:decimal .rdfs:Datatype label}
+`integer` {=xsd:integer .rdfs:Datatype label}
+`xsd:int` {=xsd:int .rdfs:Datatype label}
+`xsd:long` {=xsd:long .rdfs:Datatype label}
+`xsd:short` {=xsd:short .rdfs:Datatype label}
+`xsd:byte` {=xsd:byte .rdfs:Datatype label}
+`xsd:nonNegativeInteger` {=xsd:nonNegativeInteger .rdfs:Datatype label}
+`xsd:positiveInteger` {=xsd:positiveInteger .rdfs:Datatype label}
+`xsd:nonPositiveInteger` {=xsd:nonPositiveInteger .rdfs:Datatype label}
+`xsd:negativeInteger` {=xsd:negativeInteger .rdfs:Datatype label}
+`xsd:unsignedByte` {=xsd:unsignedByte .rdfs:Datatype label}
+`xsd:unsignedShort` {=xsd:unsignedShort .rdfs:Datatype label}
+`xsd:unsignedInt` {=xsd:unsignedInt .rdfs:Datatype label}
+`xsd:unsignedLong` {=xsd:unsignedLong .rdfs:Datatype label}
+`xsd:float` {=xsd:float .rdfs:Datatype label}
+`xsd:double` {=xsd:double .rdfs:Datatype label}
+`xsd:dateTime` {=xsd:dateTime .rdfs:Datatype label}
+`xsd:dateTimeStamp` {=xsd:dateTimeStamp .rdfs:Datatype label}
+`xsd:date` {=xsd:date .rdfs:Datatype label}
+`xsd:time` {=xsd:time .rdfs:Datatype label}
+`xsd:duration` {=xsd:duration .rdfs:Datatype label}
+`xsd:dayTimeDuration` {=xsd:dayTimeDuration .rdfs:Datatype label}
+`xsd:yearMonthDuration` {=xsd:yearMonthDuration .rdfs:Datatype label}
+`xsd:gYear` {=xsd:gYear .rdfs:Datatype label}
+`xsd:gYearMonth` {=xsd:gYearMonth .rdfs:Datatype label}
+`xsd:gMonth` {=xsd:gMonth .rdfs:Datatype label}
+`xsd:gMonthDay` {=xsd:gMonthDay .rdfs:Datatype label}
+`xsd:gDay` {=xsd:gDay .rdfs:Datatype label}
+`xsd:hexBinary` {=xsd:hexBinary .rdfs:Datatype label}
+`xsd:base64Binary` {=xsd:base64Binary .rdfs:Datatype label}
+`xsd:ID` {=xsd:ID .rdfs:Datatype label}
+`xsd:IDREF` {=xsd:IDREF .rdfs:Datatype label}
+`xsd:IDREFS` {=xsd:IDREFS .rdfs:Datatype label}
+`xsd:ENTITY` {=xsd:ENTITY .rdfs:Datatype label}
+`xsd:ENTITIES` {=xsd:ENTITIES .rdfs:Datatype label}
+`xsd:NOTATION` {=xsd:NOTATION .rdfs:Datatype label}
 
 ### SHACL
-- `sh:Shape` {=sh:Shape .rdfs:Class}
-  [Shape] {label}
-- `sh:NodeShape` {=sh:NodeShape .rdfs:Class}
-  [Node shape] {label}
-- `sh:PropertyShape` {=sh:PropertyShape .rdfs:Class}
-  [Property shape] {label}
-- `sh:Parameterizable` {=sh:Parameterizable .rdfs:Class}
-  [Parameterizable] {label}
-- `sh:targetClass` {=sh:targetClass .rdf:Property}
-  [target class] {label}
-- `sh:targetNode` {=sh:targetNode .rdf:Property}
-  [target node] {label}
-- `sh:targetSubjectsOf` {=sh:targetSubjectsOf .rdf:Property}
-  [target subjects of] {label}
-- `sh:targetObjectsOf` {=sh:targetObjectsOf .rdf:Property}
-  [target objects of] {label}
-- `sh:target` {=sh:target .rdf:Property}
-  [target] {label}
-- `sh:path` {=sh:path .rdf:Property}
-  [path] {label}
-- `sh:alternativePath` {=sh:alternativePath .rdf:Property}
-  [alternative path] {label}
-- `sh:inversePath` {=sh:inversePath .rdf:Property}
-  [inverse path] {label}
-- `sh:zeroOrMorePath` {=sh:zeroOrMorePath .rdf:Property}
-  [zero or more path] {label}
-- `sh:oneOrMorePath` {=sh:oneOrMorePath .rdf:Property}
-  [one or more path] {label}
-- `sh:zeroOrOnePath` {=sh:zeroOrOnePath .rdf:Property}
-  [zero or one path] {label}
-- `sh:property` {=sh:property .rdf:Property}
-  [property] {label}
-- `sh:class` {=sh:class .rdf:Property}
-  [class] {label}
-- `sh:datatype` {=sh:datatype .rdf:Property}
-  [datatype] {label}
-- `sh:nodeKind` {=sh:nodeKind .rdf:Property}
-  [node kind] {label}
-- `sh:node` {=sh:node .rdf:Property}
-  [node] {label}
-- `sh:in` {=sh:in .rdf:Property}
-  [in] {label}
-- `sh:hasValue` {=sh:hasValue .rdf:Property}
-  [has value] {label}
-- `sh:closed` {=sh:closed .rdf:Property}
-  [closed] {label}
-- `sh:ignoredProperties` {=sh:ignoredProperties .rdf:Property}
-  [ignored properties] {label}
-- `sh:minCount` {=sh:minCount .rdf:Property}
-  [min count] {label}
-- `sh:maxCount` {=sh:maxCount .rdf:Property}
-  [max count] {label}
-- `sh:qualifiedValueShape` {=sh:qualifiedValueShape .rdf:Property}
-  [qualified value shape] {label}
-- `sh:qualifiedMinCount` {=sh:qualifiedMinCount .rdf:Property}
-  [qualified min count] {label}
-- `sh:qualifiedMaxCount` {=sh:qualifiedMaxCount .rdf:Property}
-  [qualified max count] {label}
-- `sh:qualifiedValueShapesDisjoint` {=sh:qualifiedValueShapesDisjoint .rdf:Property}
-  [qualified value shapes disjoint] {label}
-- `sh:minLength` {=sh:minLength .rdf:Property}
-  [min length] {label}
-- `sh:maxLength` {=sh:maxLength .rdf:Property}
-  [max length] {label}
-- `sh:pattern` {=sh:pattern .rdf:Property}
-  [pattern] {label}
-- `sh:flags` {=sh:flags .rdf:Property}
-  [flags] {label}
-- `sh:languageIn` {=sh:languageIn .rdf:Property}
-  [language in] {label}
-- `sh:uniqueLang` {=sh:uniqueLang .rdf:Property}
-  [unique languages] {label}
-- `sh:equals` {=sh:equals .rdf:Property}
-  [equals] {label}
-- `sh:disjoint` {=sh:disjoint .rdf:Property}
-  [disjoint] {label}
-- `sh:lessThan` {=sh:lessThan .rdf:Property}
-  [less than] {label}
-- `sh:lessThanOrEquals` {=sh:lessThanOrEquals .rdf:Property}
-  [less than or equals] {label}
-- `sh:minInclusive` {=sh:minInclusive .rdf:Property}
-  [min inclusive] {label}
-- `sh:maxInclusive` {=sh:maxInclusive .rdf:Property}
-  [max inclusive] {label}
-- `sh:minExclusive` {=sh:minExclusive .rdf:Property}
-  [min exclusive] {label}
-- `sh:maxExclusive` {=sh:maxExclusive .rdf:Property}
-  [max exclusive] {label}
-- `sh:not` {=sh:not .rdf:Property}
-  [not] {label}
-- `sh:and` {=sh:and .rdf:Property}
-  [and] {label}
-- `sh:or` {=sh:or .rdf:Property}
-  [or] {label}
-- `sh:xone` {=sh:xone .rdf:Property}
-  [exactly one] {label}
-- `sh:ValidationReport` {=sh:ValidationReport .rdfs:Class}
-  [Validation report] {label}
-- `sh:ValidationResult` {=sh:ValidationResult .rdfs:Class}
-  [Validation result] {label}
-- `sh:result` {=sh:result .rdf:Property}
-  [result] {label}
-- `sh:resultSeverity` {=sh:resultSeverity .rdf:Property}
-  [result severity] {label}
-- `sh:resultMessage` {=sh:resultMessage .rdf:Property}
-  [result message] {label}
-- `sh:resultPath` {=sh:resultPath .rdf:Property}
-  [result path] {label}
-- `sh:sourceShape` {=sh:sourceShape .rdf:Property}
-  [source shape] {label}
-- `sh:sourceConstraint` {=sh:sourceConstraint .rdf:Property}
-  [source constraint] {label}
-- `sh:sourceConstraintComponent` {=sh:sourceConstraintComponent .rdf:Property}
-  [source constraint component] {label}
-- `sh:resultAnnotation` {=sh:resultAnnotation .rdf:Property}
-  [result annotation] {label}
-- `sh:severity` {=sh:severity .rdf:Property}
-  [severity] {label}
-- `sh:message` {=sh:message .rdf:Property}
-  [message] {label}
-- `sh:defaultValue` {=sh:defaultValue .rdf:Property}
-  [default value] {label}
-- `sh:deactivated` {=sh:deactivated .rdf:Property}
-  [deactivated] {label}
-- `sh:name` {=sh:name .rdf:Property}
-  [name] {label}
-- `sh:description` {=sh:description .rdf:Property}
-  [description] {label}
-- `sh:order` {=sh:order .rdf:Property}
-  [order] {label}
-- `sh:group` {=sh:group .rdf:Property}
-  [group] {label}
-- `sh:ConstraintComponent` {=sh:ConstraintComponent .rdfs:Class}
-  [Constraint component] {label}
-- `sh:Parameter` {=sh:Parameter .rdfs:Class}
-  [Parameter] {label}
-- `sh:parameter` {=sh:parameter .rdf:Property}
-  [parameter] {label}
-- `sh:Validator` {=sh:Validator .rdfs:Class}
-  [Validator] {label}
-- `sh:SPARQLConstraint` {=sh:SPARQLConstraint .rdfs:Class}
-  [SPARQL constraint] {label}
-- `sh:SPARQLExecutable` {=sh:SPARQLExecutable .rdfs:Class}
-  [SPARQL executable] {label}
-- `sh:SPARQLSelectExecutable` {=sh:SPARQLSelectExecutable .rdfs:Class}
-  [SPARQL SELECT executable] {label}
-- `sh:SPARQLAskExecutable` {=sh:SPARQLAskExecutable .rdfs:Class}
-  [SPARQL ASK executable] {label}
-- `sh:SPARQLConstructExecutable` {=sh:SPARQLConstructExecutable .rdfs:Class}
-  [SPARQL CONSTRUCT executable] {label}
-- `sh:SPARQLUpdateExecutable` {=sh:SPARQLUpdateExecutable .rdfs:Class}
-  [SPARQL UPDATE executable] {label}
-- `sh:SPARQLSelectValidator` {=sh:SPARQLSelectValidator .rdfs:Class}
-  [SPARQL SELECT validator] {label}
-- `sh:SPARQLAskValidator` {=sh:SPARQLAskValidator .rdfs:Class}
-  [SPARQL ASK validator] {label}
-- `sh:SPARQLFunction` {=sh:SPARQLFunction .rdfs:Class}
-  [SPARQL function] {label}
-- `sh:SPARQLRule` {=sh:SPARQLRule .rdfs:Class}
-  [SPARQL CONSTRUCT rule] {label}
-- `sh:JSConstraint` {=sh:JSConstraint .rdfs:Class}
-  [JavaScript-based constraint] {label}
-- `sh:JSExecutable` {=sh:JSExecutable .rdfs:Class}
-  [JavaScript executable] {label}
-- `sh:JSLibrary` {=sh:JSLibrary .rdfs:Class}
-  [JavaScript library] {label}
-- `sh:JSFunction` {=sh:JSFunction .rdfs:Class}
-  [JavaScript function] {label}
-- `sh:JSRule` {=sh:JSRule .rdfs:Class}
-  [JavaScript rule] {label}
-- `sh:JSValidator` {=sh:JSValidator .rdfs:Class}
-  [JavaScript validator] {label}
-- `sh:TripleRule` {=sh:TripleRule .rdfs:Class}
-  [A rule based on triple (subject, predicate, object) pattern.] {label}
-- `sh:Function` {=sh:Function .rdfs:Class}
-  [Function] {label}
-- `sh:Target` {=sh:Target .rdfs:Class}
-  [Target] {label}
-- `sh:TargetType` {=sh:TargetType .rdfs:Class}
-  [Target type] {label}
-- `sh:SPARQLTarget` {=sh:SPARQLTarget .rdfs:Class}
-  [SPARQL target] {label}
-- `sh:SPARQLTargetType` {=sh:SPARQLTargetType .rdfs:Class}
-  [SPARQL target type] {label}
-- `sh:JSTarget` {=sh:JSTarget .rdfs:Class}
-  [JavaScript target] {label}
-- `sh:JSTargetType` {=sh:JSTargetType .rdfs:Class}
-  [JavaScript target type] {label}
-- `sh:Rule` {=sh:Rule .rdfs:Class}
-  [Rule] {label}
-- `sh:PropertyGroup` {=sh:PropertyGroup .rdfs:Class}
-  [Property group] {label}
-- `sh:ResultAnnotation` {=sh:ResultAnnotation .rdfs:Class}
-  [Result annotation] {label}
-- `sh:NodeKind` {=sh:NodeKind .rdfs:Class}
-  [Node kind] {label}
-- `sh:PrefixDeclaration` {=sh:PrefixDeclaration .rdfs:Class}
-  [Prefix declaration] {label}
-- `sh:Severity` {=sh:Severity .rdfs:Class}
-  [Severity] {label}
-- `sh:jsLibraryURL` {=sh:jsLibraryURL .rdf:Property}
-  [JavaScript library URL] {label}
-- `sh:AbstractResult` {=sh:AbstractResult .rdfs:Class}
-  [Abstract result] {label}
-- `sh:this` {=sh:this .rdfs:Resource}
-  [this] {label}
-- `sh:subject` {=sh:subject .rdf:Property}
-  [subject] {label}
-- `sh:predicate` {=sh:predicate .rdf:Property}
-  [predicate] {label}
-- `sh:object` {=sh:object .rdf:Property}
-  [object] {label}
-- `sh:value` {=sh:value .rdf:Property}
-  [value] {label}
-- `sh:nodes` {=sh:nodes .rdf:Property}
-  [nodes] {label}
-- `sh:union` {=sh:union .rdf:Property}
-  [union] {label}
-- `sh:intersection` {=sh:intersection .rdf:Property}
-  [intersection] {label}
-- `sh:focusNode` {=sh:focusNode .rdf:Property}
-  [focus node] {label}
-- `sh:rule` {=sh:rule .rdf:Property}
-  [rule] {label}
-- `sh:validator` {=sh:validator .rdf:Property}
-  [validator] {label}
-- `sh:nodeValidator` {=sh:nodeValidator .rdf:Property}
-  [shape validator] {label}
-- `sh:propertyValidator` {=sh:propertyValidator .rdf:Property}
-  [property validator] {label}
-- `sh:sparql` {=sh:sparql .rdf:Property}
-  [constraint (in SPARQL)] {label}
-- `sh:js` {=sh:js .rdf:Property}
-  [JavaScript constraint] {label}
-- `sh:jsLibrary` {=sh:jsLibrary .rdf:Property}
-  [JavaScript library] {label}
-- `sh:jsFunctionName` {=sh:jsFunctionName .rdf:Property}
-  [JavaScript function name] {label}
-- `sh:select` {=sh:select .rdf:Property}
-  [select] {label}
-- `sh:ask` {=sh:ask .rdf:Property}
-  [ask] {label}
-- `sh:construct` {=sh:construct .rdf:Property}
-  [construct] {label}
-- `sh:update` {=sh:update .rdf:Property}
-  [update] {label}
-- `sh:expression` {=sh:expression .rdf:Property}
-  [expression] {label}
-- `sh:condition` {=sh:condition .rdf:Property}
-  [condition] {label}
-- `sh:filterShape` {=sh:filterShape .rdf:Property}
-  [filter shape] {label}
-- `sh:optional` {=sh:optional .rdf:Property}
-  [optional] {label}
-- `sh:returnType` {=sh:returnType .rdf:Property}
-  [return type] {label}
-- `sh:conforms` {=sh:conforms .rdf:Property}
-  [conforms] {label}
-- `sh:entailment` {=sh:entailment .rdf:Property}
-  [entailment] {label}
-- `sh:detail` {=sh:detail .rdf:Property}
-  [detail] {label}
-- `sh:annotationProperty` {=sh:annotationProperty .rdf:Property}
-  [annotation property] {label}
-- `sh:annotationValue` {=sh:annotationValue .rdf:Property}
-  [annotation value] {label}
-- `sh:annotationVarName` {=sh:annotationVarName .rdf:Property}
-  [annotation variable name] {label}
-- `sh:labelTemplate` {=sh:labelTemplate .rdf:Property}
-  [label template] {label}
-- `sh:prefix` {=sh:prefix .rdf:Property}
-  [prefix] {label}
-- `sh:prefixes` {=sh:prefixes .rdf:Property}
-  [prefixes] {label}
-- `sh:namespace` {=sh:namespace .rdf:Property}
-  [namespace] {label}
-- `sh:declare` {=sh:declare .rdf:Property}
-  [declare] {label}
-- `sh:shapesGraph` {=sh:shapesGraph .rdf:Property}
-  [shapes graph] {label}
-- `sh:shapesGraphWellFormed` {=sh:shapesGraphWellFormed .rdf:Property}
-  [shapes graph well-formed] {label}
-- `sh:suggestedShapesGraph` {=sh:suggestedShapesGraph .rdf:Property}
-  [suggested shapes graph] {label}
-- `sh:IRI` {=sh:IRI .sh:NodeKind}
-  [IRI] {label}
-- `sh:BlankNode` {=sh:BlankNode .sh:NodeKind}
-  [Blank node] {label}
-- `sh:Literal` {=sh:Literal .sh:NodeKind}
-  [Literal] {label}
-- `sh:IRIOrLiteral` {=sh:IRIOrLiteral .sh:NodeKind}
-  [IRI or literal] {label}
-- `sh:BlankNodeOrIRI` {=sh:BlankNodeOrIRI .sh:NodeKind}
-  [Blank node or IRI] {label}
-- `sh:BlankNodeOrLiteral` {=sh:BlankNodeOrLiteral .sh:NodeKind}
-  [Blank node or literal] {label}
-- `sh:Violation` {=sh:Violation .sh:Severity}
-  [Violation] {label}
-- `sh:Warning` {=sh:Warning .sh:Severity}
-  [Warning] {label}
-- `sh:Info` {=sh:Info .sh:Severity}
-  [Info] {label}
-- `sh:AndConstraintComponent` {=sh:AndConstraintComponent .sh:ConstraintComponent}
-  [And constraint component] {label}
-- `sh:OrConstraintComponent` {=sh:OrConstraintComponent .sh:ConstraintComponent}
-  [Or constraint component] {label}
-- `sh:XoneConstraintComponent` {=sh:XoneConstraintComponent .sh:ConstraintComponent}
-  [Exactly one constraint component] {label}
-- `sh:NotConstraintComponent` {=sh:NotConstraintComponent .sh:ConstraintComponent}
-  [Not constraint component] {label}
-- `sh:ClassConstraintComponent` {=sh:ClassConstraintComponent .sh:ConstraintComponent}
-  [Class constraint component] {label}
-- `sh:DatatypeConstraintComponent` {=sh:DatatypeConstraintComponent .sh:ConstraintComponent}
-  [Datatype constraint component] {label}
-- `sh:NodeConstraintComponent` {=sh:NodeConstraintComponent .sh:ConstraintComponent}
-  [Node constraint component] {label}
-- `sh:NodeKindConstraintComponent` {=sh:NodeKindConstraintComponent .sh:ConstraintComponent}
-  [Node-kind constraint component] {label}
-- `sh:InConstraintComponent` {=sh:InConstraintComponent .sh:ConstraintComponent}
-  [In constraint component] {label}
-- `sh:HasValueConstraintComponent` {=sh:HasValueConstraintComponent .sh:ConstraintComponent}
-  [Has-value constraint component] {label}
-- `sh:MinCountConstraintComponent` {=sh:MinCountConstraintComponent .sh:ConstraintComponent}
-  [Min-count constraint component] {label}
-- `sh:MaxCountConstraintComponent` {=sh:MaxCountConstraintComponent .sh:ConstraintComponent}
-  [Max-count constraint component] {label}
-- `sh:MinLengthConstraintComponent` {=sh:MinLengthConstraintComponent .sh:ConstraintComponent}
-  [Min-length constraint component] {label}
-- `sh:MaxLengthConstraintComponent` {=sh:MaxLengthConstraintComponent .sh:ConstraintComponent}
-  [Max-length constraint component] {label}
-- `sh:PatternConstraintComponent` {=sh:PatternConstraintComponent .sh:ConstraintComponent}
-  [Pattern constraint component] {label}
-- `sh:LanguageInConstraintComponent` {=sh:LanguageInConstraintComponent .sh:ConstraintComponent}
-  [Language-in constraint component] {label}
-- `sh:UniqueLangConstraintComponent` {=sh:UniqueLangConstraintComponent .sh:ConstraintComponent}
-  [Unique-languages constraint component] {label}
-- `sh:EqualsConstraintComponent` {=sh:EqualsConstraintComponent .sh:ConstraintComponent}
-  [Equals constraint component] {label}
-- `sh:DisjointConstraintComponent` {=sh:DisjointConstraintComponent .sh:ConstraintComponent}
-  [Disjoint constraint component] {label}
-- `sh:LessThanConstraintComponent` {=sh:LessThanConstraintComponent .sh:ConstraintComponent}
-  [Less-than constraint component] {label}
-- `sh:LessThanOrEqualsConstraintComponent` {=sh:LessThanOrEqualsConstraintComponent .sh:ConstraintComponent}
-  [less-than-or-equals constraint component] {label}
-- `sh:MinInclusiveConstraintComponent` {=sh:MinInclusiveConstraintComponent .sh:ConstraintComponent}
-  [Min-inclusive constraint component] {label}
-- `sh:MaxInclusiveConstraintComponent` {=sh:MaxInclusiveConstraintComponent .sh:ConstraintComponent}
-  [Max-inclusive constraint component] {label}
-- `sh:MinExclusiveConstraintComponent` {=sh:MinExclusiveConstraintComponent .sh:ConstraintComponent}
-  [Min-exclusive constraint component] {label}
-- `sh:MaxExclusiveConstraintComponent` {=sh:MaxExclusiveConstraintComponent .sh:ConstraintComponent}
-  [Max-exclusive constraint component] {label}
-- `sh:ClosedConstraintComponent` {=sh:ClosedConstraintComponent .sh:ConstraintComponent}
-  [Closed constraint component] {label}
-- `sh:PropertyConstraintComponent` {=sh:PropertyConstraintComponent .sh:ConstraintComponent}
-  [Property constraint component] {label}
-- `sh:QualifiedMinCountConstraintComponent` {=sh:QualifiedMinCountConstraintComponent .sh:ConstraintComponent}
-  [Qualified-min-count constraint component] {label}
-- `sh:QualifiedMaxCountConstraintComponent` {=sh:QualifiedMaxCountConstraintComponent .sh:ConstraintComponent}
-  [Qualified-max-count constraint component] {label}
-- `sh:ExpressionConstraintComponent` {=sh:ExpressionConstraintComponent .sh:ConstraintComponent}
-  [Expression constraint component] {label}
-- `sh:SPARQLConstraintComponent` {=sh:SPARQLConstraintComponent .sh:ConstraintComponent}
-  [SPARQL constraint component] {label}
-- `sh:JSConstraintComponent` {=sh:JSConstraintComponent .sh:ConstraintComponent}
-  [JavaScript constraint component] {label}
-- `sh:AndConstraintComponent-and` {=sh:AndConstraintComponent-and .sh:Parameter}
-  [And Constraint Component-and] {label}
-- `sh:OrConstraintComponent-or` {=sh:OrConstraintComponent-or .sh:Parameter}
-  [Or Constraint Component-or] {label}
-- `sh:XoneConstraintComponent-xone` {=sh:XoneConstraintComponent-xone .sh:Parameter}
-  [Xone Constraint Component-xone] {label}
-- `sh:NotConstraintComponent-not` {=sh:NotConstraintComponent-not .sh:Parameter}
-  [Not Constraint Component-not] {label}
-- `sh:ClassConstraintComponent-class` {=sh:ClassConstraintComponent-class .sh:Parameter}
-  [Class Constraint Component-class] {label}
-- `sh:DatatypeConstraintComponent-datatype` {=sh:DatatypeConstraintComponent-datatype .sh:Parameter}
-  [Datatype Constraint Component-datatype] {label}
-- `sh:NodeConstraintComponent-node` {=sh:NodeConstraintComponent-node .sh:Parameter}
-  [Node Constraint Component-node] {label}
-- `sh:NodeKindConstraintComponent-nodeKind` {=sh:NodeKindConstraintComponent-nodeKind .sh:Parameter}
-  [Node Kind Constraint Component-node Kind] {label}
-- `sh:InConstraintComponent-in` {=sh:InConstraintComponent-in .sh:Parameter}
-  [In Constraint Component-in] {label}
-- `sh:HasValueConstraintComponent-hasValue` {=sh:HasValueConstraintComponent-hasValue .sh:Parameter}
-  [Has Value Constraint Component-has Value] {label}
-- `sh:MinCountConstraintComponent-minCount` {=sh:MinCountConstraintComponent-minCount .sh:Parameter .xsd:integer}
-  [Min Count Constraint Component-min Count] {label}
-- `sh:MaxCountConstraintComponent-maxCount` {=sh:MaxCountConstraintComponent-maxCount .sh:Parameter .xsd:integer}
-  [Max Count Constraint Component-max Count] {label}
-- `sh:MinLengthConstraintComponent-minLength` {=sh:MinLengthConstraintComponent-minLength .sh:Parameter .xsd:integer}
-  [Min Length Constraint Component-min Length] {label}
-- `sh:MaxLengthConstraintComponent-maxLength` {=sh:MaxLengthConstraintComponent-maxLength .sh:Parameter .xsd:integer}
-  [Max Length Constraint Component-max Length] {label}
-- `sh:PatternConstraintComponent-pattern` {=sh:PatternConstraintComponent-pattern .sh:Parameter .xsd:string}
-  [Pattern Constraint Component-pattern] {label}
-- `sh:PatternConstraintComponent-flags` {=sh:PatternConstraintComponent-flags .sh:Parameter .xsd:string}
-  [Pattern Constraint Component-flags] {label}
-- `sh:LanguageInConstraintComponent-languageIn` {=sh:LanguageInConstraintComponent-languageIn .sh:Parameter}
-  [Language In Constraint Component-language In] {label}
-- `sh:UniqueLangConstraintComponent-uniqueLang` {=sh:UniqueLangConstraintComponent-uniqueLang .sh:Parameter .xsd:boolean}
-  [Unique Lang Constraint Component-unique Lang] {label}
-- `sh:EqualsConstraintComponent-equals` {=sh:EqualsConstraintComponent-equals .sh:Parameter}
-  [Equals Constraint Component-equals] {label}
-- `sh:DisjointConstraintComponent-disjoint` {=sh:DisjointConstraintComponent-disjoint .sh:Parameter}
-  [Disjoint Constraint Component-disjoint] {label}
-- `sh:LessThanConstraintComponent-lessThan` {=sh:LessThanConstraintComponent-lessThan .sh:Parameter}
-  [Less Than Constraint Component-less Than] {label}
-- `sh:LessThanOrEqualsConstraintComponent-lessThanOrEquals` {=sh:LessThanOrEqualsConstraintComponent-lessThanOrEquals .sh:Parameter}
-  [Less Than Or Equals Constraint Component-less Than Or Equals] {label}
-- `sh:MinInclusiveConstraintComponent-minInclusive` {=sh:MinInclusiveConstraintComponent-minInclusive .sh:Parameter}
-  [Min Inclusive Constraint Component-min Inclusive] {label}
-- `sh:MaxInclusiveConstraintComponent-maxInclusive` {=sh:MaxInclusiveConstraintComponent-maxInclusive .sh:Parameter}
-  [Max Inclusive Constraint Component-max Inclusive] {label}
-- `sh:MinExclusiveConstraintComponent-minExclusive` {=sh:MinExclusiveConstraintComponent-minExclusive .sh:Parameter}
-  [Min Exclusive Constraint Component-min Exclusive] {label}
-- `sh:MaxExclusiveConstraintComponent-maxExclusive` {=sh:MaxExclusiveConstraintComponent-maxExclusive .sh:Parameter}
-  [Max Exclusive Constraint Component-max Exclusive] {label}
-- `sh:ClosedConstraintComponent-closed` {=sh:ClosedConstraintComponent-closed .sh:Parameter .xsd:boolean}
-  [Closed Constraint Component-closed] {label}
-- `sh:ClosedConstraintComponent-ignoredProperties` {=sh:ClosedConstraintComponent-ignoredProperties .sh:Parameter}
-  [Closed Constraint Component-ignored Properties] {label}
-- `sh:PropertyConstraintComponent-property` {=sh:PropertyConstraintComponent-property .sh:Parameter}
-  [Property Constraint Component-property] {label}
-- `sh:QualifiedMinCountConstraintComponent-qualifiedMinCount` {=sh:QualifiedMinCountConstraintComponent-qualifiedMinCount .sh:Parameter .xsd:integer}
-  [Qualified Min Count Constraint Component-qualified Min Count] {label}
-- `sh:QualifiedMinCountConstraintComponent-qualifiedValueShape` {=sh:QualifiedMinCountConstraintComponent-qualifiedValueShape .sh:Parameter}
-  [Qualified Min Count Constraint Component-qualified Value Shape] {label}
-- `sh:QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint` {=sh:QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter .xsd:boolean}
-  [Qualified Min Count Constraint Component-qualified Value Shapes Disjoint] {label}
-- `sh:QualifiedMaxCountConstraintComponent-qualifiedMaxCount` {=sh:QualifiedMaxCountConstraintComponent-qualifiedMaxCount .sh:Parameter .xsd:integer}
-  [Qualified Max Count Constraint Component-qualified Max Count] {label}
-- `sh:QualifiedMaxCountConstraintComponent-qualifiedValueShape` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShape .sh:Parameter}
-  [Qualified Max Count Constraint Component-qualified Value Shape] {label}
-- `sh:QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter .xsd:boolean}
-  [Qualified Max Count Constraint Component-qualified Value Shapes Disjoint] {label}
-- `sh:ExpressionConstraintComponent-expression` {=sh:ExpressionConstraintComponent-expression .sh:Parameter}
-  [Expression Constraint Component-expression] {label}
-- `sh:SPARQLConstraintComponent-sparql` {=sh:SPARQLConstraintComponent-sparql .sh:Parameter}
-  [SPARQLConstraint Component-sparql] {label}
-- `sh:JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}
-  [JSConstraint-js] {label}
+`Shape` {=sh:Shape .Class label @en}
+`Node shape` {=sh:NodeShape .Class label @en}
+`Property shape` {=sh:PropertyShape .Class label @en}
+`Parameterizable` {=sh:Parameterizable .Class label @en}
+`target class` {=sh:targetClass .rdf:Property label @en}
+`target node` {=sh:targetNode .rdf:Property label @en}
+`target subjects of` {=sh:targetSubjectsOf .rdf:Property label @en}
+`target objects of` {=sh:targetObjectsOf .rdf:Property label @en}
+`target` {=sh:target .rdf:Property label @en}
+`path` {=sh:path .rdf:Property label @en}
+`alternative path` {=sh:alternativePath .rdf:Property label @en}
+`inverse path` {=sh:inversePath .rdf:Property label @en}
+`zero or more path` {=sh:zeroOrMorePath .rdf:Property label @en}
+`one or more path` {=sh:oneOrMorePath .rdf:Property label @en}
+`zero or one path` {=sh:zeroOrOnePath .rdf:Property label @en}
+`property` {=sh:property .rdf:Property label @en}
+`class` {=sh:class .rdf:Property label @en}
+`datatype` {=sh:datatype .rdf:Property label @en}
+`node kind` {=sh:nodeKind .rdf:Property label @en}
+`node` {=sh:node .rdf:Property label @en}
+`in` {=sh:in .rdf:Property label @en}
+`has value` {=sh:hasValue .rdf:Property label @en}
+`closed` {=sh:closed .rdf:Property label @en}
+`ignored properties` {=sh:ignoredProperties .rdf:Property label @en}
+`min count` {=sh:minCount .rdf:Property label @en}
+`max count` {=sh:maxCount .rdf:Property label @en}
+`qualified value shape` {=sh:qualifiedValueShape .rdf:Property label @en}
+`qualified min count` {=sh:qualifiedMinCount .rdf:Property label @en}
+`qualified max count` {=sh:qualifiedMaxCount .rdf:Property label @en}
+`qualified value shapes disjoint` {=sh:qualifiedValueShapesDisjoint .rdf:Property label @en}
+`min length` {=sh:minLength .rdf:Property label @en}
+`max length` {=sh:maxLength .rdf:Property label @en}
+`pattern` {=sh:pattern .rdf:Property label @en}
+`flags` {=sh:flags .rdf:Property label @en}
+`language in` {=sh:languageIn .rdf:Property label @en}
+`unique languages` {=sh:uniqueLang .rdf:Property label @en}
+`equals` {=sh:equals .rdf:Property label @en}
+`disjoint` {=sh:disjoint .rdf:Property label @en}
+`less than` {=sh:lessThan .rdf:Property label @en}
+`less than or equals` {=sh:lessThanOrEquals .rdf:Property label @en}
+`min inclusive` {=sh:minInclusive .rdf:Property label @en}
+`max inclusive` {=sh:maxInclusive .rdf:Property label @en}
+`min exclusive` {=sh:minExclusive .rdf:Property label @en}
+`max exclusive` {=sh:maxExclusive .rdf:Property label @en}
+`not` {=sh:not .rdf:Property label @en}
+`and` {=sh:and .rdf:Property label @en}
+`or` {=sh:or .rdf:Property label @en}
+`exactly one` {=sh:xone .rdf:Property label @en}
+`Validation report` {=sh:ValidationReport .Class label @en}
+`Validation result` {=sh:ValidationResult .Class label @en}
+`result` {=sh:result .rdf:Property label @en}
+`result severity` {=sh:resultSeverity .rdf:Property label @en}
+`result message` {=sh:resultMessage .rdf:Property label @en}
+`result path` {=sh:resultPath .rdf:Property label @en}
+`source shape` {=sh:sourceShape .rdf:Property label @en}
+`source constraint` {=sh:sourceConstraint .rdf:Property label @en}
+`source constraint component` {=sh:sourceConstraintComponent .rdf:Property label @en}
+`result annotation` {=sh:resultAnnotation .rdf:Property label @en}
+`severity` {=sh:severity .rdf:Property label @en}
+`message` {=sh:message .rdf:Property label @en}
+`default value` {=sh:defaultValue .rdf:Property label @en}
+`deactivated` {=sh:deactivated .rdf:Property label @en}
+`name` {=sh:name .rdf:Property label @en}
+`description` {=sh:description .rdf:Property label @en}
+`order` {=sh:order .rdf:Property label @en}
+`group` {=sh:group .rdf:Property label @en}
+`Constraint component` {=sh:ConstraintComponent .Class label @en}
+`Parameter` {=sh:Parameter .Class label @en}
+`parameter` {=sh:parameter .rdf:Property label @en}
+`Validator` {=sh:Validator .Class label @en}
+`SPARQL constraint` {=sh:SPARQLConstraint .Class label @en}
+`SPARQL executable` {=sh:SPARQLExecutable .Class label @en}
+`SPARQL SELECT executable` {=sh:SPARQLSelectExecutable .Class label @en}
+`SPARQL ASK executable` {=sh:SPARQLAskExecutable .Class label @en}
+`SPARQL CONSTRUCT executable` {=sh:SPARQLConstructExecutable .Class label @en}
+`SPARQL UPDATE executable` {=sh:SPARQLUpdateExecutable .Class label @en}
+`SPARQL SELECT validator` {=sh:SPARQLSelectValidator .Class label @en}
+`SPARQL ASK validator` {=sh:SPARQLAskValidator .Class label @en}
+`SPARQL function` {=sh:SPARQLFunction .Class label @en}
+`SPARQL CONSTRUCT rule` {=sh:SPARQLRule .Class label @en}
+`JavaScript-based constraint` {=sh:JSConstraint .Class label @en}
+`JavaScript executable` {=sh:JSExecutable .Class label @en}
+`JavaScript library` {=sh:JSLibrary .Class label @en}
+`JavaScript function` {=sh:JSFunction .Class label @en}
+`JavaScript rule` {=sh:JSRule .Class label @en}
+`JavaScript validator` {=sh:JSValidator .Class label @en}
+`A rule based on triple (subject, predicate, object) pattern.` {=sh:TripleRule .Class label @en}
+`Function` {=sh:Function .Class label @en}
+`Target` {=sh:Target .Class label @en}
+`Target type` {=sh:TargetType .Class label @en}
+`SPARQL target` {=sh:SPARQLTarget .Class label @en}
+`SPARQL target type` {=sh:SPARQLTargetType .Class label @en}
+`JavaScript target` {=sh:JSTarget .Class label @en}
+`JavaScript target type` {=sh:JSTargetType .Class label @en}
+`Rule` {=sh:Rule .Class label @en}
+`Property group` {=sh:PropertyGroup .Class label @en}
+`Result annotation` {=sh:ResultAnnotation .Class label @en}
+`Node kind` {=sh:NodeKind .Class label @en}
+`Prefix declaration` {=sh:PrefixDeclaration .Class label @en}
+`Severity` {=sh:Severity .Class label @en}
+`JavaScript library URL` {=sh:jsLibraryURL .rdf:Property label @en}
+`Abstract result` {=sh:AbstractResult .Class label @en}
+`this` {=sh:this .rdfs:Resource label @en}
+`subject` {=sh:subject .rdf:Property label @en}
+`predicate` {=sh:predicate .rdf:Property label @en}
+`object` {=sh:object .rdf:Property label @en}
+`value` {=sh:value .rdf:Property label @en}
+`nodes` {=sh:nodes .rdf:Property label @en}
+`union` {=sh:union .rdf:Property label @en}
+`intersection` {=sh:intersection .rdf:Property label @en}
+`focus node` {=sh:focusNode .rdf:Property label @en}
+`rule` {=sh:rule .rdf:Property label @en}
+`validator` {=sh:validator .rdf:Property label @en}
+`shape validator` {=sh:nodeValidator .rdf:Property label @en}
+`property validator` {=sh:propertyValidator .rdf:Property label @en}
+`constraint (in SPARQL)` {=sh:sparql .rdf:Property label @en}
+`JavaScript constraint` {=sh:js .rdf:Property label @en}
+`JavaScript library` {=sh:jsLibrary .rdf:Property label @en}
+`JavaScript function name` {=sh:jsFunctionName .rdf:Property label @en}
+`select` {=sh:select .rdf:Property label @en}
+`ask` {=sh:ask .rdf:Property label @en}
+`construct` {=sh:construct .rdf:Property label @en}
+`update` {=sh:update .rdf:Property label @en}
+`expression` {=sh:expression .rdf:Property label @en}
+`condition` {=sh:condition .rdf:Property label @en}
+`filter shape` {=sh:filterShape .rdf:Property label @en}
+`optional` {=sh:optional .rdf:Property label @en}
+`return type` {=sh:returnType .rdf:Property label @en}
+`conforms` {=sh:conforms .rdf:Property label @en}
+`entailment` {=sh:entailment .rdf:Property label @en}
+`detail` {=sh:detail .rdf:Property label @en}
+`annotation property` {=sh:annotationProperty .rdf:Property label @en}
+`annotation value` {=sh:annotationValue .rdf:Property label @en}
+`annotation variable name` {=sh:annotationVarName .rdf:Property label @en}
+`label template` {=sh:labelTemplate .rdf:Property label @en}
+`prefix` {=sh:prefix .rdf:Property label @en}
+`prefixes` {=sh:prefixes .rdf:Property label @en}
+`namespace` {=sh:namespace .rdf:Property label @en}
+`declare` {=sh:declare .rdf:Property label @en}
+`shapes graph` {=sh:shapesGraph .rdf:Property label @en}
+`shapes graph well-formed` {=sh:shapesGraphWellFormed .rdf:Property label @en}
+`suggested shapes graph` {=sh:suggestedShapesGraph .rdf:Property label @en}
+`IRI` {=sh:IRI .sh:NodeKind label @en}
+`Blank node` {=sh:BlankNode .sh:NodeKind label @en}
+`Literal` {=sh:Literal .sh:NodeKind label @en}
+`IRI or literal` {=sh:IRIOrLiteral .sh:NodeKind label @en}
+`Blank node or IRI` {=sh:BlankNodeOrIRI .sh:NodeKind label @en}
+`Blank node or literal` {=sh:BlankNodeOrLiteral .sh:NodeKind label @en}
+`Violation` {=sh:Violation .sh:Severity label @en}
+`Warning` {=sh:Warning .sh:Severity label @en}
+`Info` {=sh:Info .sh:Severity label @en}
+`And constraint component` {=sh:AndConstraintComponent .sh:ConstraintComponent label @en}
+`Or constraint component` {=sh:OrConstraintComponent .sh:ConstraintComponent label @en}
+`Exactly one constraint component` {=sh:XoneConstraintComponent .sh:ConstraintComponent label @en}
+`Not constraint component` {=sh:NotConstraintComponent .sh:ConstraintComponent label @en}
+`Class constraint component` {=sh:ClassConstraintComponent .sh:ConstraintComponent label @en}
+`Datatype constraint component` {=sh:DatatypeConstraintComponent .sh:ConstraintComponent label @en}
+`Node constraint component` {=sh:NodeConstraintComponent .sh:ConstraintComponent label @en}
+`Node-kind constraint component` {=sh:NodeKindConstraintComponent .sh:ConstraintComponent label @en}
+`In constraint component` {=sh:InConstraintComponent .sh:ConstraintComponent label @en}
+`Has-value constraint component` {=sh:HasValueConstraintComponent .sh:ConstraintComponent label @en}
+`Min-count constraint component` {=sh:MinCountConstraintComponent .sh:ConstraintComponent label @en}
+`Max-count constraint component` {=sh:MaxCountConstraintComponent .sh:ConstraintComponent label @en}
+`Min-length constraint component` {=sh:MinLengthConstraintComponent .sh:ConstraintComponent label @en}
+`Max-length constraint component` {=sh:MaxLengthConstraintComponent .sh:ConstraintComponent label @en}
+`Pattern constraint component` {=sh:PatternConstraintComponent .sh:ConstraintComponent label @en}
+`Language-in constraint component` {=sh:LanguageInConstraintComponent .sh:ConstraintComponent label @en}
+`Unique-languages constraint component` {=sh:UniqueLangConstraintComponent .sh:ConstraintComponent label @en}
+`Equals constraint component` {=sh:EqualsConstraintComponent .sh:ConstraintComponent label @en}
+`Disjoint constraint component` {=sh:DisjointConstraintComponent .sh:ConstraintComponent label @en}
+`Less-than constraint component` {=sh:LessThanConstraintComponent .sh:ConstraintComponent label @en}
+`less-than-or-equals constraint component` {=sh:LessThanOrEqualsConstraintComponent .sh:ConstraintComponent label @en}
+`Min-inclusive constraint component` {=sh:MinInclusiveConstraintComponent .sh:ConstraintComponent label @en}
+`Max-inclusive constraint component` {=sh:MaxInclusiveConstraintComponent .sh:ConstraintComponent label @en}
+`Min-exclusive constraint component` {=sh:MinExclusiveConstraintComponent .sh:ConstraintComponent label @en}
+`Max-exclusive constraint component` {=sh:MaxExclusiveConstraintComponent .sh:ConstraintComponent label @en}
+`Closed constraint component` {=sh:ClosedConstraintComponent .sh:ConstraintComponent label @en}
+`Property constraint component` {=sh:PropertyConstraintComponent .sh:ConstraintComponent label @en}
+`Qualified-min-count constraint component` {=sh:QualifiedMinCountConstraintComponent .sh:ConstraintComponent label @en}
+`Qualified-max-count constraint component` {=sh:QualifiedMaxCountConstraintComponent .sh:ConstraintComponent label @en}
+`Expression constraint component` {=sh:ExpressionConstraintComponent .sh:ConstraintComponent label @en}
+`SPARQL constraint component` {=sh:SPARQLConstraintComponent .sh:ConstraintComponent label @en}
+`JavaScript constraint component` {=sh:JSConstraintComponent .sh:ConstraintComponent label @en}
+`And Constraint Component-and` {=sh:AndConstraintComponent-and .sh:Parameter}
+`Or Constraint Component-or` {=sh:OrConstraintComponent-or .sh:Parameter}
+`Xone Constraint Component-xone` {=sh:XoneConstraintComponent-xone .sh:Parameter}
+`Not Constraint Component-not` {=sh:NotConstraintComponent-not .sh:Parameter}
+`Class Constraint Component-class` {=sh:ClassConstraintComponent-class .sh:Parameter}
+`Datatype Constraint Component-datatype` {=sh:DatatypeConstraintComponent-datatype .sh:Parameter}
+`Node Constraint Component-node` {=sh:NodeConstraintComponent-node .sh:Parameter}
+`Node Kind Constraint Component-node Kind` {=sh:NodeKindConstraintComponent-nodeKind .sh:Parameter}
+`In Constraint Component-in` {=sh:InConstraintComponent-in .sh:Parameter}
+`Has Value Constraint Component-has Value` {=sh:HasValueConstraintComponent-hasValue .sh:Parameter}
+`Min Count Constraint Component-min Count` {=sh:MinCountConstraintComponent-minCount .sh:Parameter}
+`Max Count Constraint Component-max Count` {=sh:MaxCountConstraintComponent-maxCount .sh:Parameter}
+`Min Length Constraint Component-min Length` {=sh:MinLengthConstraintComponent-minLength .sh:Parameter}
+`Max Length Constraint Component-max Length` {=sh:MaxLengthConstraintComponent-maxLength .sh:Parameter}
+`Pattern Constraint Component-pattern` {=sh:PatternConstraintComponent-pattern .sh:Parameter}
+`Pattern Constraint Component-flags` {=sh:PatternConstraintComponent-flags .sh:Parameter}
+`Language In Constraint Component-language In` {=sh:LanguageInConstraintComponent-languageIn .sh:Parameter}
+`Unique Lang Constraint Component-unique Lang` {=sh:UniqueLangConstraintComponent-uniqueLang .sh:Parameter}
+`Equals Constraint Component-equals` {=sh:EqualsConstraintComponent-equals .sh:Parameter}
+`Disjoint Constraint Component-disjoint` {=sh:DisjointConstraintComponent-disjoint .sh:Parameter}
+`Less Than Constraint Component-less Than` {=sh:LessThanConstraintComponent-lessThan .sh:Parameter}
+`Less Than Or Equals Constraint Component-less Than Or Equals` {=sh:LessThanOrEqualsConstraintComponent-lessThanOrEquals .sh:Parameter}
+`Min Inclusive Constraint Component-min Inclusive` {=sh:MinInclusiveConstraintComponent-minInclusive .sh:Parameter}
+`Max Inclusive Constraint Component-max Inclusive` {=sh:MaxInclusiveConstraintComponent-maxInclusive .sh:Parameter}
+`Min Exclusive Constraint Component-min Exclusive` {=sh:MinExclusiveConstraintComponent-minExclusive .sh:Parameter}
+`Max Exclusive Constraint Component-max Exclusive` {=sh:MaxExclusiveConstraintComponent-maxExclusive .sh:Parameter}
+`Closed Constraint Component-closed` {=sh:ClosedConstraintComponent-closed .sh:Parameter}
+`Closed Constraint Component-ignored Properties` {=sh:ClosedConstraintComponent-ignoredProperties .sh:Parameter}
+`Property Constraint Component-property` {=sh:PropertyConstraintComponent-property .sh:Parameter}
+`Qualified Min Count Constraint Component-qualified Min Count` {=sh:QualifiedMinCountConstraintComponent-qualifiedMinCount .sh:Parameter}
+`Qualified Min Count Constraint Component-qualified Value Shape` {=sh:QualifiedMinCountConstraintComponent-qualifiedValueShape .sh:Parameter}
+`Qualified Min Count Constraint Component-qualified Value Shapes Disjoint` {=sh:QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter}
+`Qualified Max Count Constraint Component-qualified Max Count` {=sh:QualifiedMaxCountConstraintComponent-qualifiedMaxCount .sh:Parameter}
+`Qualified Max Count Constraint Component-qualified Value Shape` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShape .sh:Parameter}
+`Qualified Max Count Constraint Component-qualified Value Shapes Disjoint` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter}
+`Expression Constraint Component-expression` {=sh:ExpressionConstraintComponent-expression .sh:Parameter}
+`SPARQLConstraint Component-sparql` {=sh:SPARQLConstraintComponent-sparql .sh:Parameter}
+`JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}
 
 ### PROV-O
-- `prov:Entity` {=prov:Entity .owl:Class}
-  [Entity] {label}
-- `prov:Activity` {=prov:Activity .owl:Class}
-  [Activity] {label}
-- `prov:Agent` {=prov:Agent .owl:Class}
-  [Agent] {label}
-- `prov:Person` {=prov:Person .owl:Class}
-  [Person] {label}
-- `prov:Organization` {=prov:Organization .owl:Class}
-  [Organization] {label}
-- `prov:SoftwareAgent` {=prov:SoftwareAgent .owl:Class}
-  [SoftwareAgent] {label}
-- `prov:wasDerivedFrom` {=prov:wasDerivedFrom .owl:ObjectProperty}
-  [wasDerivedFrom] {label}
-- `prov:wasAttributedTo` {=prov:wasAttributedTo .owl:ObjectProperty}
-  [wasAttributedTo] {label}
-- `prov:wasAssociatedWith` {=prov:wasAssociatedWith .owl:ObjectProperty}
-  [wasAssociatedWith] {label}
-- `prov:wasInformedBy` {=prov:wasInformedBy .owl:ObjectProperty}
-  [wasInformedBy] {label}
-- `prov:used` {=prov:used .owl:ObjectProperty}
-  [used] {label}
-- `prov:generated` {=prov:generated .owl:ObjectProperty}
-  [generated] {label}
-- `prov:wasGeneratedBy` {=prov:wasGeneratedBy .owl:ObjectProperty}
-  [wasGeneratedBy] {label}
-- `prov:invalidated` {=prov:invalidated .owl:ObjectProperty}
-  [invalidated] {label}
-- `prov:wasInvalidatedBy` {=prov:wasInvalidatedBy .owl:ObjectProperty}
-  [wasInvalidatedBy] {label}
-- `prov:wasStartedBy` {=prov:wasStartedBy .owl:ObjectProperty}
-  [wasStartedBy] {label}
-- `prov:wasEndedBy` {=prov:wasEndedBy .owl:ObjectProperty}
-  [wasEndedBy] {label}
-- `prov:wasQuotedFrom` {=prov:wasQuotedFrom .owl:ObjectProperty}
-  [wasQuotedFrom] {label}
-- `prov:wasInfluencedBy` {=prov:wasInfluencedBy .owl:ObjectProperty}
-  [wasInfluencedBy] {label}
-- `prov:actedOnBehalfOf` {=prov:actedOnBehalfOf .owl:ObjectProperty}
-  [actedOnBehalfOf] {label}
-- `prov:atLocation` {=prov:atLocation .owl:ObjectProperty}
-  [atLocation] {label}
-- `prov:value` {=prov:value .owl:DatatypeProperty}
-  [value] {label}
-- `prov:startedAtTime` {=prov:startedAtTime .owl:DatatypeProperty}
-  [startedAtTime] {label}
-- `prov:endedAtTime` {=prov:endedAtTime .owl:DatatypeProperty}
-  [endedAtTime] {label}
-- `prov:generatedAtTime` {=prov:generatedAtTime .owl:DatatypeProperty}
-  [generatedAtTime] {label}
-- `prov:invalidatedAtTime` {=prov:invalidatedAtTime .owl:DatatypeProperty}
-  [invalidatedAtTime] {label}
-- `prov:atTime` {=prov:atTime .owl:DatatypeProperty}
-  [atTime] {label}
-- `prov:Influence` {=prov:Influence .owl:Class}
-  [Influence] {label}
-- `prov:entity` {=prov:entity .owl:ObjectProperty}
-  [entity] {label}
-- `prov:activity` {=prov:activity .owl:ObjectProperty}
-  [activity] {label}
-- `prov:agent` {=prov:agent .owl:ObjectProperty}
-  [agent] {label}
-- `prov:influencer` {=prov:influencer .owl:ObjectProperty}
-  [influencer] {label}
-- `prov:hadActivity` {=prov:hadActivity .owl:ObjectProperty}
-  [hadActivity] {label}
-- `prov:hadRole` {=prov:hadRole .owl:ObjectProperty}
-  [hadRole] {label}
-- `prov:InstantaneousEvent` {=prov:InstantaneousEvent .owl:Class}
-  [InstantaneousEvent] {label}
-- `prov:EntityInfluence` {=prov:EntityInfluence .owl:Class}
-  [EntityInfluence] {label}
-- `prov:ActivityInfluence` {=prov:ActivityInfluence .owl:Class}
-  [ActivityInfluence] {label}
-- `prov:AgentInfluence` {=prov:AgentInfluence .owl:Class}
-  [AgentInfluence] {label}
-- `prov:Usage` {=prov:Usage .owl:Class}
-  [Usage] {label}
-- `prov:Generation` {=prov:Generation .owl:Class}
-  [Generation] {label}
-- `prov:Invalidation` {=prov:Invalidation .owl:Class}
-  [Invalidation] {label}
-- `prov:Start` {=prov:Start .owl:Class}
-  [Start] {label}
-- `prov:End` {=prov:End .owl:Class}
-  [End] {label}
-- `prov:Communication` {=prov:Communication .owl:Class}
-  [Communication] {label}
-- `prov:Derivation` {=prov:Derivation .owl:Class}
-  [Derivation] {label}
-- `prov:Revision` {=prov:Revision .owl:Class}
-  [Revision] {label}
-- `prov:Quotation` {=prov:Quotation .owl:Class}
-  [Quotation] {label}
-- `prov:PrimarySource` {=prov:PrimarySource .owl:Class}
-  [PrimarySource] {label}
-- `prov:Attribution` {=prov:Attribution .owl:Class}
-  [Attribution] {label}
-- `prov:Association` {=prov:Association .owl:Class}
-  [Association] {label}
-- `prov:Delegation` {=prov:Delegation .owl:Class}
-  [Delegation] {label}
-- `prov:Collection` {=prov:Collection .owl:Class}
-  [Collection] {label}
-- `prov:Bundle` {=prov:Bundle .owl:Class}
-  [Bundle] {label}
-- `prov:EmptyCollection` {=prov:EmptyCollection .owl:Class .owl:NamedIndividual}
-  [EmptyCollection] {label}
-- `prov:hadMember` {=prov:hadMember .owl:ObjectProperty}
-  [hadMember] {label}
-- `prov:Plan` {=prov:Plan .owl:Class}
-  [Plan] {label}
-- `prov:hadPlan` {=prov:hadPlan .owl:ObjectProperty}
-  [hadPlan] {label}
-- `prov:Role` {=prov:Role .owl:Class}
-  [Role] {label}
-- `prov:Location` {=prov:Location .owl:Class}
-  [Location] {label}
-- `prov:qualifiedUsage` {=prov:qualifiedUsage .owl:ObjectProperty}
-  [qualifiedUsage] {label}
-- `prov:qualifiedGeneration` {=prov:qualifiedGeneration .owl:ObjectProperty}
-  [qualifiedGeneration] {label}
-- `prov:qualifiedInvalidation` {=prov:qualifiedInvalidation .owl:ObjectProperty}
-  [qualifiedInvalidation] {label}
-- `prov:qualifiedStart` {=prov:qualifiedStart .owl:ObjectProperty}
-  [qualifiedStart] {label}
-- `prov:qualifiedEnd` {=prov:qualifiedEnd .owl:ObjectProperty}
-  [qualifiedEnd] {label}
-- `prov:qualifiedCommunication` {=prov:qualifiedCommunication .owl:ObjectProperty}
-  [qualifiedCommunication] {label}
-- `prov:qualifiedDerivation` {=prov:qualifiedDerivation .owl:ObjectProperty}
-  [qualifiedDerivation] {label}
-- `prov:qualifiedRevision` {=prov:qualifiedRevision .owl:ObjectProperty}
-  [qualifiedRevision] {label}
-- `prov:qualifiedQuotation` {=prov:qualifiedQuotation .owl:ObjectProperty}
-  [qualifiedQuotation] {label}
-- `prov:qualifiedPrimarySource` {=prov:qualifiedPrimarySource .owl:ObjectProperty}
-  [qualifiedPrimarySource] {label}
-- `prov:qualifiedAttribution` {=prov:qualifiedAttribution .owl:ObjectProperty}
-  [qualifiedAttribution] {label}
-- `prov:qualifiedAssociation` {=prov:qualifiedAssociation .owl:ObjectProperty}
-  [qualifiedAssociation] {label}
-- `prov:qualifiedDelegation` {=prov:qualifiedDelegation .owl:ObjectProperty}
-  [qualifiedDelegation] {label}
-- `prov:qualifiedInfluence` {=prov:qualifiedInfluence .owl:ObjectProperty}
-  [qualifiedInfluence] {label}
-- `prov:specializationOf` {=prov:specializationOf .owl:AnnotationProperty .owl:ObjectProperty}
-  [specializationOf] {label}
-- `prov:alternateOf` {=prov:alternateOf .owl:ObjectProperty}
-  [alternateOf] {label}
-- `prov:wasRevisionOf` {=prov:wasRevisionOf .owl:AnnotationProperty .owl:ObjectProperty}
-  [wasRevisionOf] {label}
-- `prov:hadPrimarySource` {=prov:hadPrimarySource .owl:ObjectProperty}
-  [hadPrimarySource] {label}
-- `prov:influenced` {=prov:influenced .owl:ObjectProperty}
-  [influenced] {label}
-- `prov:hadUsage` {=prov:hadUsage .owl:ObjectProperty}
-  [hadUsage] {label}
-- `prov:hadGeneration` {=prov:hadGeneration .owl:ObjectProperty}
-  [hadGeneration] {label}
-- `prov:category` {=prov:category .owl:AnnotationProperty}
-  [Category] {label}
-- `prov:component` {=prov:component .owl:AnnotationProperty}
-  [Component] {label}
-- `prov:definition` {=prov:definition .owl:AnnotationProperty}
-  [Definition] {label}
-- `prov:dm` {=prov:dm .owl:AnnotationProperty}
-  [Dm] {label}
-- `prov:n` {=prov:n .owl:AnnotationProperty}
-  [N] {label}
-- `prov:constraints` {=prov:constraints .owl:AnnotationProperty}
-  [Constraints] {label}
-- `prov:editorialNote` {=prov:editorialNote .owl:AnnotationProperty}
-  [Editorial Note] {label}
-- `prov:editorsDefinition` {=prov:editorsDefinition .owl:AnnotationProperty}
-  [Editors Definition] {label}
-- `prov:inverse` {=prov:inverse .owl:AnnotationProperty}
-  [Inverse] {label}
-- `prov:qualifiedForm` {=prov:qualifiedForm .owl:AnnotationProperty}
-  [Qualified Form] {label}
-- `prov:unqualifiedForm` {=prov:unqualifiedForm .owl:AnnotationProperty}
-  [Unqualified Form] {label}
-- `prov:sharesDefinitionWith` {=prov:sharesDefinitionWith .owl:AnnotationProperty}
-  [Shares Definition With] {label}
-- `prov:aq` {=prov:aq .owl:AnnotationProperty}
-  [Aq] {label}
-- `prov:order` {=prov:order .owl:AnnotationProperty}
-  [Order] {label}
-- `prov:todo` {=prov:todo .owl:AnnotationProperty}
-  [Todo] {label}
+`Entity` {=prov:Entity .owl:Class label}
+`Activity` {=prov:Activity .owl:Class label}
+`Agent` {=prov:Agent .owl:Class label}
+`Person` {=prov:Person .owl:Class label}
+`Organization` {=prov:Organization .owl:Class label}
+`SoftwareAgent` {=prov:SoftwareAgent .owl:Class label}
+`wasDerivedFrom` {=prov:wasDerivedFrom .owl:ObjectProperty label}
+`wasAttributedTo` {=prov:wasAttributedTo .owl:ObjectProperty label}
+`wasAssociatedWith` {=prov:wasAssociatedWith .owl:ObjectProperty label}
+`wasInformedBy` {=prov:wasInformedBy .owl:ObjectProperty label}
+`used` {=prov:used .owl:ObjectProperty label}
+`generated` {=prov:generated .owl:ObjectProperty label}
+`wasGeneratedBy` {=prov:wasGeneratedBy .owl:ObjectProperty label}
+`invalidated` {=prov:invalidated .owl:ObjectProperty label}
+`wasInvalidatedBy` {=prov:wasInvalidatedBy .owl:ObjectProperty label}
+`wasStartedBy` {=prov:wasStartedBy .owl:ObjectProperty label}
+`wasEndedBy` {=prov:wasEndedBy .owl:ObjectProperty label}
+`wasQuotedFrom` {=prov:wasQuotedFrom .owl:ObjectProperty label}
+`wasInfluencedBy` {=prov:wasInfluencedBy .owl:ObjectProperty label}
+`actedOnBehalfOf` {=prov:actedOnBehalfOf .owl:ObjectProperty label}
+`atLocation` {=prov:atLocation .owl:ObjectProperty label}
+`value` {=prov:value .owl:DatatypeProperty label}
+`startedAtTime` {=prov:startedAtTime .owl:DatatypeProperty label}
+`endedAtTime` {=prov:endedAtTime .owl:DatatypeProperty label}
+`generatedAtTime` {=prov:generatedAtTime .owl:DatatypeProperty label}
+`invalidatedAtTime` {=prov:invalidatedAtTime .owl:DatatypeProperty label}
+`atTime` {=prov:atTime .owl:DatatypeProperty label}
+`Influence` {=prov:Influence .owl:Class label}
+`entity` {=prov:entity .owl:ObjectProperty label}
+`activity` {=prov:activity .owl:ObjectProperty label}
+`agent` {=prov:agent .owl:ObjectProperty label}
+`influencer` {=prov:influencer .owl:ObjectProperty label}
+`hadActivity` {=prov:hadActivity .owl:ObjectProperty label}
+`hadRole` {=prov:hadRole .owl:ObjectProperty label}
+`InstantaneousEvent` {=prov:InstantaneousEvent .owl:Class label}
+`EntityInfluence` {=prov:EntityInfluence .owl:Class label}
+`ActivityInfluence` {=prov:ActivityInfluence .owl:Class label}
+`AgentInfluence` {=prov:AgentInfluence .owl:Class label}
+`Usage` {=prov:Usage .owl:Class label}
+`Generation` {=prov:Generation .owl:Class label}
+`Invalidation` {=prov:Invalidation .owl:Class label}
+`Start` {=prov:Start .owl:Class label}
+`End` {=prov:End .owl:Class label}
+`Communication` {=prov:Communication .owl:Class label}
+`Derivation` {=prov:Derivation .owl:Class label}
+`Revision` {=prov:Revision .owl:Class label}
+`Quotation` {=prov:Quotation .owl:Class label}
+`PrimarySource` {=prov:PrimarySource .owl:Class label}
+`Attribution` {=prov:Attribution .owl:Class label}
+`Association` {=prov:Association .owl:Class label}
+`Delegation` {=prov:Delegation .owl:Class label}
+`Collection` {=prov:Collection .owl:Class label}
+`Bundle` {=prov:Bundle .owl:Class label}
+`EmptyCollection` {=prov:EmptyCollection .owl:Class .owl:NamedIndividual label @en}
+`hadMember` {=prov:hadMember .owl:ObjectProperty label}
+`Plan` {=prov:Plan .owl:Class label}
+`hadPlan` {=prov:hadPlan .owl:ObjectProperty label}
+`Role` {=prov:Role .owl:Class label}
+`Location` {=prov:Location .owl:Class label}
+`qualifiedUsage` {=prov:qualifiedUsage .owl:ObjectProperty label}
+`qualifiedGeneration` {=prov:qualifiedGeneration .owl:ObjectProperty label}
+`qualifiedInvalidation` {=prov:qualifiedInvalidation .owl:ObjectProperty label}
+`qualifiedStart` {=prov:qualifiedStart .owl:ObjectProperty label}
+`qualifiedEnd` {=prov:qualifiedEnd .owl:ObjectProperty label}
+`qualifiedCommunication` {=prov:qualifiedCommunication .owl:ObjectProperty label}
+`qualifiedDerivation` {=prov:qualifiedDerivation .owl:ObjectProperty label}
+`qualifiedRevision` {=prov:qualifiedRevision .owl:ObjectProperty label}
+`qualifiedQuotation` {=prov:qualifiedQuotation .owl:ObjectProperty label}
+`qualifiedPrimarySource` {=prov:qualifiedPrimarySource .owl:ObjectProperty label}
+`qualifiedAttribution` {=prov:qualifiedAttribution .owl:ObjectProperty label}
+`qualifiedAssociation` {=prov:qualifiedAssociation .owl:ObjectProperty label}
+`qualifiedDelegation` {=prov:qualifiedDelegation .owl:ObjectProperty label}
+`qualifiedInfluence` {=prov:qualifiedInfluence .owl:ObjectProperty label}
+`specializationOf` {=prov:specializationOf .owl:AnnotationProperty .owl:ObjectProperty label}
+`alternateOf` {=prov:alternateOf .owl:ObjectProperty label}
+`wasRevisionOf` {=prov:wasRevisionOf .owl:AnnotationProperty .owl:ObjectProperty label}
+`hadPrimarySource` {=prov:hadPrimarySource .owl:ObjectProperty label}
+`influenced` {=prov:influenced .owl:ObjectProperty label}
+`hadUsage` {=prov:hadUsage .owl:ObjectProperty label}
+`hadGeneration` {=prov:hadGeneration .owl:ObjectProperty label}
+`Category` {=prov:category .owl:AnnotationProperty}
+`Component` {=prov:component .owl:AnnotationProperty}
+`Definition` {=prov:definition .owl:AnnotationProperty}
+`Dm` {=prov:dm .owl:AnnotationProperty}
+`N` {=prov:n .owl:AnnotationProperty}
+`Constraints` {=prov:constraints .owl:AnnotationProperty}
+`Editorial Note` {=prov:editorialNote .owl:AnnotationProperty}
+`Editors Definition` {=prov:editorsDefinition .owl:AnnotationProperty}
+`Inverse` {=prov:inverse .owl:AnnotationProperty}
+`Qualified Form` {=prov:qualifiedForm .owl:AnnotationProperty}
+`Unqualified Form` {=prov:unqualifiedForm .owl:AnnotationProperty}
+`Shares Definition With` {=prov:sharesDefinitionWith .owl:AnnotationProperty}
+`Aq` {=prov:aq .owl:AnnotationProperty}
+`Order` {=prov:order .owl:AnnotationProperty}
+`Todo` {=prov:todo .owl:AnnotationProperty}
