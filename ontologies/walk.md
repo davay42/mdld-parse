@@ -29,7 +29,7 @@ The class tower describes itself: [Class] {=rdfs:Class .Class label} is the cate
 
 A [CompoundLiteral] {=rdf:CompoundLiteral .Class label} is a [subclass] {+rdfs:Resource ?subClassOf} of Resource bundling a value with its [Compound Literal Language] {=rdf:language .rdf:Property label} — a [property] {+rdf:CompoundLiteral ?domain} — and [Compound Literal Direction] {=rdf:direction .rdf:Property label} — a [property] {+rdf:CompoundLiteral ?domain}. Literal payloads come typed as [Language-tagged String] {=rdf:langString .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [Plain Literal] {=rdf:PlainLiteral .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [HTML] {=rdf:HTML .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [XMLLiteral] {=rdf:XMLLiteral .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [JSON] {=rdf:JSON .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}.
 
-### XSD
+## XSD
 
 Every literal leaf in the graph carries a datatype, and the XSD vocabulary is the catalogue of what a leaf may be. At the top sit three theoretical wildcards: [xsd:anyType] {=xsd:anyType .rdfs:Datatype label} permits anything at all, [xsd:anySimpleType] {=xsd:anySimpleType .rdfs:Datatype label} restricts to structureless scalars, and [xsd:anyAtomicType] {=xsd:anyAtomicType .rdfs:Datatype label} narrows further to indivisible values — the roots from which every concrete type descends.
 
@@ -42,7 +42,7 @@ Time gets its own subtree. [xsd:dateTime] {=xsd:dateTime .rdfs:Datatype label} p
 The last two families are humbler. [xsd:hexBinary] {=xsd:hexBinary .rdfs:Datatype label} and [xsd:base64Binary] {=xsd:base64Binary .rdfs:Datatype label} carry raw bytes as text — checksums, hashes, embedded files. And the DTD-era identity machinery: [xsd:ID] {=xsd:ID .rdfs:Datatype label} names a unique in-document identifier, [xsd:IDREF] {=xsd:IDREF .rdfs:Datatype label} and [xsd:IDREFS] {=xsd:IDREFS .rdfs:Datatype label} point back to one or many IDs, [xsd:ENTITY] {=xsd:ENTITY .rdfs:Datatype label} and [xsd:ENTITIES] {=xsd:ENTITIES .rdfs:Datatype label} reference unparsed external entities, [xsd:NOTATION] {=xsd:NOTATION .rdfs:Datatype label} binds a name to an external format — tools modern graphs mostly outgrow, but the vocabulary still defines them.
 
 
-### PROV-O
+## PROV-O
 
 Until now this graph could only describe itself. PROV-O turns the walk outward — the vocabulary for recording the world as a graph: who did what to which thing, when and where, and why it matters. Where XSD is the core every literal stands on, PROV-O is the core every IRI stands on — the primitives that agent-entity-activity systems subclass and subproperty their way into meaning.
 
@@ -70,11 +70,11 @@ Two relations handle identity across descriptions. [alternateOf] {=prov:alternat
 
 Finally the vocabulary describes itself. Seventeen annotation properties keep the documentation inside the graph: [category] {=prov:category .rdf:Property}, [component] {=prov:component .rdf:Property}; [constraints] {=prov:constraints .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [definition] {=prov:definition .rdf:Property}, with [editorsDefinition] {=prov:editorsDefinition .rdf:Property} a [subproperty] {+prov:definition ?subPropertyOf} of it; [dm] {=prov:dm .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [n] {=prov:n .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [editorialNote] {=prov:editorialNote .rdf:Property}; [inverse] {=prov:inverse .rdf:Property}; [qualifiedForm] {=prov:qualifiedForm .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [unqualifiedForm] {=prov:unqualifiedForm .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [sharesDefinitionWith] {=prov:sharesDefinitionWith .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [aq] {=prov:aq .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [order] {=prov:order .rdf:Property}; [todo] {=prov:todo .rdf:Property}.
 
-### SHACL
+## SHACL
+
 `Shape` {=sh:Shape .Class label @en}
 `Node shape` {=sh:NodeShape .Class label @en}
 `Property shape` {=sh:PropertyShape .Class label @en}
-`Parameterizable` {=sh:Parameterizable .Class label @en}
 `target class` {=sh:targetClass .rdf:Property label @en}
 `target node` {=sh:targetNode .rdf:Property label @en}
 `target subjects of` {=sh:targetSubjectsOf .rdf:Property label @en}
@@ -100,7 +100,6 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `qualified value shape` {=sh:qualifiedValueShape .rdf:Property label @en}
 `qualified min count` {=sh:qualifiedMinCount .rdf:Property label @en}
 `qualified max count` {=sh:qualifiedMaxCount .rdf:Property label @en}
-`qualified value shapes disjoint` {=sh:qualifiedValueShapesDisjoint .rdf:Property label @en}
 `min length` {=sh:minLength .rdf:Property label @en}
 `max length` {=sh:maxLength .rdf:Property label @en}
 `pattern` {=sh:pattern .rdf:Property label @en}
@@ -119,16 +118,6 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `and` {=sh:and .rdf:Property label @en}
 `or` {=sh:or .rdf:Property label @en}
 `exactly one` {=sh:xone .rdf:Property label @en}
-`Validation report` {=sh:ValidationReport .Class label @en}
-`Validation result` {=sh:ValidationResult .Class label @en}
-`result` {=sh:result .rdf:Property label @en}
-`result severity` {=sh:resultSeverity .rdf:Property label @en}
-`result message` {=sh:resultMessage .rdf:Property label @en}
-`result path` {=sh:resultPath .rdf:Property label @en}
-`source shape` {=sh:sourceShape .rdf:Property label @en}
-`source constraint` {=sh:sourceConstraint .rdf:Property label @en}
-`source constraint component` {=sh:sourceConstraintComponent .rdf:Property label @en}
-`result annotation` {=sh:resultAnnotation .rdf:Property label @en}
 `severity` {=sh:severity .rdf:Property label @en}
 `message` {=sh:message .rdf:Property label @en}
 `default value` {=sh:defaultValue .rdf:Property label @en}
@@ -140,79 +129,16 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `Constraint component` {=sh:ConstraintComponent .Class label @en}
 `Parameter` {=sh:Parameter .Class label @en}
 `parameter` {=sh:parameter .rdf:Property label @en}
-`Validator` {=sh:Validator .Class label @en}
-`SPARQL constraint` {=sh:SPARQLConstraint .Class label @en}
-`SPARQL executable` {=sh:SPARQLExecutable .Class label @en}
-`SPARQL SELECT executable` {=sh:SPARQLSelectExecutable .Class label @en}
-`SPARQL ASK executable` {=sh:SPARQLAskExecutable .Class label @en}
-`SPARQL CONSTRUCT executable` {=sh:SPARQLConstructExecutable .Class label @en}
-`SPARQL UPDATE executable` {=sh:SPARQLUpdateExecutable .Class label @en}
-`SPARQL SELECT validator` {=sh:SPARQLSelectValidator .Class label @en}
-`SPARQL ASK validator` {=sh:SPARQLAskValidator .Class label @en}
-`SPARQL function` {=sh:SPARQLFunction .Class label @en}
-`SPARQL CONSTRUCT rule` {=sh:SPARQLRule .Class label @en}
+`Parameterizable` {=sh:Parameterizable .Class label @en}
 `JavaScript-based constraint` {=sh:JSConstraint .Class label @en}
-`JavaScript executable` {=sh:JSExecutable .Class label @en}
 `JavaScript library` {=sh:JSLibrary .Class label @en}
-`JavaScript function` {=sh:JSFunction .Class label @en}
-`JavaScript rule` {=sh:JSRule .Class label @en}
-`JavaScript validator` {=sh:JSValidator .Class label @en}
-`A rule based on triple (subject, predicate, object) pattern.` {=sh:TripleRule .Class label @en}
-`Function` {=sh:Function .Class label @en}
-`Target` {=sh:Target .Class label @en}
-`Target type` {=sh:TargetType .Class label @en}
-`SPARQL target` {=sh:SPARQLTarget .Class label @en}
-`SPARQL target type` {=sh:SPARQLTargetType .Class label @en}
-`JavaScript target` {=sh:JSTarget .Class label @en}
-`JavaScript target type` {=sh:JSTargetType .Class label @en}
-`Rule` {=sh:Rule .Class label @en}
-`Property group` {=sh:PropertyGroup .Class label @en}
-`Result annotation` {=sh:ResultAnnotation .Class label @en}
 `Node kind` {=sh:NodeKind .Class label @en}
-`Prefix declaration` {=sh:PrefixDeclaration .Class label @en}
 `Severity` {=sh:Severity .Class label @en}
 `JavaScript library URL` {=sh:jsLibraryURL .rdf:Property label @en}
-`Abstract result` {=sh:AbstractResult .Class label @en}
-`this` {=sh:this .rdfs:Resource label @en}
-`subject` {=sh:subject .rdf:Property label @en}
-`predicate` {=sh:predicate .rdf:Property label @en}
-`object` {=sh:object .rdf:Property label @en}
-`value` {=sh:value .rdf:Property label @en}
-`nodes` {=sh:nodes .rdf:Property label @en}
-`union` {=sh:union .rdf:Property label @en}
-`intersection` {=sh:intersection .rdf:Property label @en}
-`focus node` {=sh:focusNode .rdf:Property label @en}
-`rule` {=sh:rule .rdf:Property label @en}
-`validator` {=sh:validator .rdf:Property label @en}
-`shape validator` {=sh:nodeValidator .rdf:Property label @en}
-`property validator` {=sh:propertyValidator .rdf:Property label @en}
-`constraint (in SPARQL)` {=sh:sparql .rdf:Property label @en}
 `JavaScript constraint` {=sh:js .rdf:Property label @en}
 `JavaScript library` {=sh:jsLibrary .rdf:Property label @en}
 `JavaScript function name` {=sh:jsFunctionName .rdf:Property label @en}
-`select` {=sh:select .rdf:Property label @en}
-`ask` {=sh:ask .rdf:Property label @en}
-`construct` {=sh:construct .rdf:Property label @en}
-`update` {=sh:update .rdf:Property label @en}
-`expression` {=sh:expression .rdf:Property label @en}
-`condition` {=sh:condition .rdf:Property label @en}
-`filter shape` {=sh:filterShape .rdf:Property label @en}
 `optional` {=sh:optional .rdf:Property label @en}
-`return type` {=sh:returnType .rdf:Property label @en}
-`conforms` {=sh:conforms .rdf:Property label @en}
-`entailment` {=sh:entailment .rdf:Property label @en}
-`detail` {=sh:detail .rdf:Property label @en}
-`annotation property` {=sh:annotationProperty .rdf:Property label @en}
-`annotation value` {=sh:annotationValue .rdf:Property label @en}
-`annotation variable name` {=sh:annotationVarName .rdf:Property label @en}
-`label template` {=sh:labelTemplate .rdf:Property label @en}
-`prefix` {=sh:prefix .rdf:Property label @en}
-`prefixes` {=sh:prefixes .rdf:Property label @en}
-`namespace` {=sh:namespace .rdf:Property label @en}
-`declare` {=sh:declare .rdf:Property label @en}
-`shapes graph` {=sh:shapesGraph .rdf:Property label @en}
-`shapes graph well-formed` {=sh:shapesGraphWellFormed .rdf:Property label @en}
-`suggested shapes graph` {=sh:suggestedShapesGraph .rdf:Property label @en}
 `IRI` {=sh:IRI .sh:NodeKind label @en}
 `Blank node` {=sh:BlankNode .sh:NodeKind label @en}
 `Literal` {=sh:Literal .sh:NodeKind label @en}
@@ -222,6 +148,11 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `Violation` {=sh:Violation .sh:Severity label @en}
 `Warning` {=sh:Warning .sh:Severity label @en}
 `Info` {=sh:Info .sh:Severity label @en}
+`JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}
+`JavaScript executable` {=sh:JSExecutable .Class label @en}
+`JavaScript function` {=sh:JSFunction .Class label @en}
+
+
 `And constraint component` {=sh:AndConstraintComponent .sh:ConstraintComponent label @en}
 `Or constraint component` {=sh:OrConstraintComponent .sh:ConstraintComponent label @en}
 `Exactly one constraint component` {=sh:XoneConstraintComponent .sh:ConstraintComponent label @en}
@@ -254,6 +185,84 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `Expression constraint component` {=sh:ExpressionConstraintComponent .sh:ConstraintComponent label @en}
 `SPARQL constraint component` {=sh:SPARQLConstraintComponent .sh:ConstraintComponent label @en}
 `JavaScript constraint component` {=sh:JSConstraintComponent .sh:ConstraintComponent label @en}
+
+## Exclude 
+
+`Validator` {=sh:Validator .Class label @en}
+`qualified value shapes disjoint` {=sh:qualifiedValueShapesDisjoint .rdf:Property label @en}
+`conforms` {=sh:conforms .rdf:Property label @en}
+`Validation report` {=sh:ValidationReport .Class label @en}
+`Validation result` {=sh:ValidationResult .Class label @en}
+`result` {=sh:result .rdf:Property label @en}
+`result severity` {=sh:resultSeverity .rdf:Property label @en}
+`result message` {=sh:resultMessage .rdf:Property label @en}
+`result path` {=sh:resultPath .rdf:Property label @en}
+`source shape` {=sh:sourceShape .rdf:Property label @en}
+`source constraint` {=sh:sourceConstraint .rdf:Property label @en}
+`source constraint component` {=sh:sourceConstraintComponent .rdf:Property label @en}
+`result annotation` {=sh:resultAnnotation .rdf:Property label @en}
+`Result annotation` {=sh:ResultAnnotation .Class label @en}
+`Prefix declaration` {=sh:PrefixDeclaration .Class label @en}
+`Property group` {=sh:PropertyGroup .Class label @en}
+`A rule based on triple (subject, predicate, object) pattern.` {=sh:TripleRule .Class label @en}
+`Function` {=sh:Function .Class label @en}
+`Target` {=sh:Target .Class label @en}
+`Target type` {=sh:TargetType .Class label @en}
+`JavaScript target` {=sh:JSTarget .Class label @en}
+`JavaScript target type` {=sh:JSTargetType .Class label @en}
+`Rule` {=sh:Rule .Class label @en}
+`Abstract result` {=sh:AbstractResult .Class label @en}
+`this` {=sh:this .rdfs:Resource label @en}
+`subject` {=sh:subject .rdf:Property label @en}
+`predicate` {=sh:predicate .rdf:Property label @en}
+`object` {=sh:object .rdf:Property label @en}
+`value` {=sh:value .rdf:Property label @en}
+`nodes` {=sh:nodes .rdf:Property label @en}
+`union` {=sh:union .rdf:Property label @en}
+`intersection` {=sh:intersection .rdf:Property label @en}
+`focus node` {=sh:focusNode .rdf:Property label @en}
+`entailment` {=sh:entailment .rdf:Property label @en}
+`detail` {=sh:detail .rdf:Property label @en}
+`return type` {=sh:returnType .rdf:Property label @en}
+`label template` {=sh:labelTemplate .rdf:Property label @en}
+`prefix` {=sh:prefix .rdf:Property label @en}
+`prefixes` {=sh:prefixes .rdf:Property label @en}
+`namespace` {=sh:namespace .rdf:Property label @en}
+`declare` {=sh:declare .rdf:Property label @en}
+`rule` {=sh:rule .rdf:Property label @en}
+`expression` {=sh:expression .rdf:Property label @en}
+`condition` {=sh:condition .rdf:Property label @en}
+`filter shape` {=sh:filterShape .rdf:Property label @en}
+`validator` {=sh:validator .rdf:Property label @en}
+`shape validator` {=sh:nodeValidator .rdf:Property label @en}
+`property validator` {=sh:propertyValidator .rdf:Property label @en}
+`constraint (in SPARQL)` {=sh:sparql .rdf:Property label @en}
+`JavaScript rule` {=sh:JSRule .Class label @en}
+`JavaScript validator` {=sh:JSValidator .Class label @en}
+`shapes graph` {=sh:shapesGraph .rdf:Property label @en}
+`shapes graph well-formed` {=sh:shapesGraphWellFormed .rdf:Property label @en}
+`suggested shapes graph` {=sh:suggestedShapesGraph .rdf:Property label @en}
+`annotation property` {=sh:annotationProperty .rdf:Property label @en}
+`annotation value` {=sh:annotationValue .rdf:Property label @en}
+`annotation variable name` {=sh:annotationVarName .rdf:Property label @en}
+`select` {=sh:select .rdf:Property label @en}
+`ask` {=sh:ask .rdf:Property label @en}
+`construct` {=sh:construct .rdf:Property label @en}
+`update` {=sh:update .rdf:Property label @en}
+`SPARQLConstraint Component-sparql` {=sh:SPARQLConstraintComponent-sparql .sh:Parameter}
+`SPARQL target` {=sh:SPARQLTarget .Class label @en}
+`SPARQL target type` {=sh:SPARQLTargetType .Class label @en}
+`SPARQL constraint` {=sh:SPARQLConstraint .Class label @en}
+`SPARQL executable` {=sh:SPARQLExecutable .Class label @en}
+`SPARQL SELECT executable` {=sh:SPARQLSelectExecutable .Class label @en}
+`SPARQL ASK executable` {=sh:SPARQLAskExecutable .Class label @en}
+`SPARQL CONSTRUCT executable` {=sh:SPARQLConstructExecutable .Class label @en}
+`SPARQL UPDATE executable` {=sh:SPARQLUpdateExecutable .Class label @en}
+`SPARQL SELECT validator` {=sh:SPARQLSelectValidator .Class label @en}
+`SPARQL ASK validator` {=sh:SPARQLAskValidator .Class label @en}
+`SPARQL function` {=sh:SPARQLFunction .Class label @en}
+`SPARQL CONSTRUCT rule` {=sh:SPARQLRule .Class label @en}
+
 `And Constraint Component-and` {=sh:AndConstraintComponent-and .sh:Parameter}
 `Or Constraint Component-or` {=sh:OrConstraintComponent-or .sh:Parameter}
 `Xone Constraint Component-xone` {=sh:XoneConstraintComponent-xone .sh:Parameter}
@@ -290,5 +299,3 @@ Finally the vocabulary describes itself. Seventeen annotation properties keep th
 `Qualified Max Count Constraint Component-qualified Value Shape` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShape .sh:Parameter}
 `Qualified Max Count Constraint Component-qualified Value Shapes Disjoint` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter}
 `Expression Constraint Component-expression` {=sh:ExpressionConstraintComponent-expression .sh:Parameter}
-`SPARQLConstraint Component-sparql` {=sh:SPARQLConstraintComponent-sparql .sh:Parameter}
-`JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}

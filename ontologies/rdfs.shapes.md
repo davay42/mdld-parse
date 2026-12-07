@@ -6,7 +6,7 @@ Validation pack for the RDF Schema vocabulary — the rule that makes a vocabula
 
 ======
 
-# RDFS Class Shape {=pack:ClassShape .sh:NodeShape label}
+# RDFS Class Shape {=pack:Classes .sh:NodeShape label}
 
 Every [class] {+rdfs:Class ?sh:targetClass} has a **label** {+#classLabel ?sh:property sh:name} and may carry a **comment** {+#classComment ?sh:property sh:name} — a class without a name is a category error waiting to happen.
 
@@ -14,7 +14,7 @@ Every [class] {+rdfs:Class ?sh:targetClass} has a **label** {+#classLabel ?sh:pr
 
 `Class comment — {$focusNode}` {=#classComment .sh:PropertyShape sh:name} reads our [comment] {+rdfs:comment ?sh:path}.
 
-# RDFS Property Shape {=pack:PropertyShape .sh:NodeShape label}
+# RDFS Properties {=pack:Properties .sh:NodeShape label}
 
 Every [property] {+rdf:Property ?sh:targetClass} has a **label** {+#propLabel ?sh:property sh:name} and may carry a **comment** {+#propComment ?sh:property sh:name} — an unnamed predicate is a verb without a subject.
 
@@ -37,7 +37,7 @@ Each `pack:Demo` node carries its own contract in the graph: the source lives in
 ## Named class hierarchy {=pack:rdfsExample .pack:Demo label}
 
 [0] {pack:expectedViolations ^^xsd:integer}
-`{"ClassShape":{"ex:Animal":{"label":"Animal","comment":"a living thing"},"ex:Dog":{"label":"Dog","comment":"a domestic canine"}},"PropertyShape":{"ex:name":{"label":"name","comment":"the name of something"}},"DatatypeShape":{}}` {pack:extractedPOJO}
+`{"Classes":{"ex:Animal":{"label":"Animal","comment":"a living thing"},"ex:Dog":{"label":"Dog","comment":"a domestic canine"}},"Properties":{"ex:name":{"label":"name","comment":"the name of something"}},"DatatypeShape":{}}` {pack:extractedPOJO}
 
 ~~~~~~md {pack:demo}
 [ex] <tag:example,2026:rdfs-pack/>
@@ -55,7 +55,7 @@ Each `pack:Demo` node carries its own contract in the graph: the source lives in
 ## Unnamed class {=pack:rdfsViolation .pack:Demo label}
 
 [1] {pack:expectedViolations ^^xsd:integer}
-`{"ClassShape":{},"PropertyShape":{},"DatatypeShape":{}}` {pack:extractedPOJO}
+`{"Classes":{},"Properties":{},"DatatypeShape":{}}` {pack:extractedPOJO}
 
 ~~~~~~md {pack:demo}
 [ex] <tag:example,2026:rdfs-pack/>
