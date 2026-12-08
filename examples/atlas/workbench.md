@@ -304,6 +304,17 @@ Every [Feature] {+w:Feature ?sh:targetClass} must know at least one **trail** {+
 [1] {sh:minCount ^^xsd:integer}
 [linkedTo] {+w:linkedTo ?sh:path}
 
+## Legs {=w:LegShape .sh:NodeShape label}
+A trail used to say *where* a place is. A **leg** says how to get from one named place to another: [Every Leg] {+w:Leg ?sh:targetClass} starts **from** {+#lgF ?sh:property sh:name} a place, goes **to** {+#lgT ?sh:property sh:name} one, **bears** {+#lgB ?sh:property sh:name} toward a wind and **spans** {+#lgS ?sh:property sh:name} a band: beside, near, far or very far. Nothing here is a number of tiles; the explorers carry this, trade it, and doubt it.
+[A leg starts somewhere — {$focusNode}] {=#lgF .sh:PropertyShape sh:message}
+[from] {+w:from ?sh:path}
+[A leg goes somewhere — {$focusNode}] {=#lgT .sh:PropertyShape sh:message}
+[to] {+w:to ?sh:path}
+[A leg bears toward a wind — {$focusNode}] {=#lgB .sh:PropertyShape sh:message}
+[bearing] {+w:bearing ?sh:path}
+[A leg spans a band — {$focusNode}] {=#lgS .sh:PropertyShape sh:message}
+[band] {+w:band ?sh:path}
+
 ## Reach {=w:ReachShape .sh:NodeShape label}
 [The atlas] {+w:atlas ?sh:targetNode} is a finished survey once it **holds** {+#reH ?sh:property sh:name} twenty places or more.
 [The atlas must hold at least twenty places — {$focusNode}] {=#reH .sh:PropertyShape sh:message}
@@ -517,6 +528,11 @@ The numbers the world runs on are data, not code. Each is a literal on this node
 [2] {w:beds ^^xsd:integer}
 [3] {w:roughHunger ^^xsd:integer}
 [7] {w:feastEvery ^^xsd:integer}
+[1] {w:legs ^^xsd:integer}
+[5] {w:leadRank ^^xsd:integer}
+[3] {w:bandAdjacent ^^xsd:integer}
+[8] {w:bandNear ^^xsd:integer}
+[16] {w:bandFar ^^xsd:integer}
 
 ## Elevation {=w:elevation .w:Bands label}
 Elevation is a gradient until someone names its steps. Each literal is the highest elevation a band covers; the explorers must agree on each band's word like any other, and a new band is a new word.
@@ -705,6 +721,7 @@ How events are told. Each line is a template: `%name%` is filled from the event.
 [%who% met the others at %where% at %hour% and compared what each had seen.] {w:assembled}
 [%who% and %other% pointed at the same things and agreed on %n% word(s): %words%.] {w:agreed}
 [%who% learned %n% new word(s) from %other%: %words%.] {w:worded}
+[%who% had only heard of %what%; %other% had seen for real and settled it, no journey needed.] {w:answered}
 [The tide turned against them: the loss, which had been falling, began to rise (%from%%% to %to%%%).] {w:turnUp}
 [The tide turned: the loss, which had been rising, began to fall (%from%%% to %to%%%).] {w:turnDown}
 [%what%] {w:episode}
