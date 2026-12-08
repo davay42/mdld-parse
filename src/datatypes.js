@@ -181,6 +181,12 @@ def('gDay', {
 def('duration', {
   test: v => /^-?P(?:(?:\d+(?:\.\d+)?)Y)?(?:(?:\d+(?:\.\d+)?)M)?(?:(?:\d+(?:\.\d+)?)D)?(?:T(?:(?:\d+(?:\.\d+)?)H)?(?:(?:\d+(?:\.\d+)?)M)?(?:(?:\d+(?:\.\d+)?)S)?)?$/.test(v) && /\d/.test(v.slice(v.startsWith('-') ? 2 : 1)),
 })
+def('dayTimeDuration', {
+  test: v => /^-?P(?:(?:\d+(?:\.\d+)?)D)?(?:T(?:(?:\d+(?:\.\d+)?)H)?(?:(?:\d+(?:\.\d+)?)M)?(?:(?:\d+(?:\.\d+)?)S)?)?$/.test(v) && /\d/.test(v.slice(v.startsWith('-') ? 2 : 1)),
+})
+def('yearMonthDuration', {
+  test: v => /^-?P(?:(?:\d+(?:\.\d+)?)Y)?(?:(?:\d+(?:\.\d+)?)M)?$/.test(v) && /\d/.test(v.slice(v.startsWith('-') ? 2 : 1)),
+})
 def('hexBinary', { test: v => HEX_LEX.test(v) })
 def('base64Binary', { test: v => B64_LEX.test(v) })
 

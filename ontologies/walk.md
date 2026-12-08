@@ -33,18 +33,17 @@ A [CompoundLiteral] {=rdf:CompoundLiteral .Class label} is a [subclass] {+rdfs:R
 
 Every literal leaf in the graph carries a datatype, and the XSD vocabulary is the catalogue of what a leaf may be. At the top sit three theoretical wildcards: [xsd:anyType] {=xsd:anyType .rdfs:Datatype label} permits anything at all, [xsd:anySimpleType] {=xsd:anySimpleType .rdfs:Datatype label} restricts to structureless scalars, and [xsd:anyAtomicType] {=xsd:anyAtomicType .rdfs:Datatype label} narrows further to indivisible values — the roots from which every concrete type descends.
 
-From there the tree branches first into text. [string] {=xsd:string .rdfs:Datatype label} is the unconstrained starting point; [xsd:normalizedString] {=xsd:normalizedString .rdfs:Datatype label} forbids carriage returns and tabs while keeping spaces intact; [xsd:token] {=xsd:token .rdfs:Datatype label} strips the edges and collapses inner runs to single spaces — the normalized form ideal for tags and keywords. Beside them sit the identifier family: [xsd:anyURI] {=xsd:anyURI .rdfs:Datatype label} for web addresses kept as raw text, [xsd:QName] {=xsd:QName .rdfs:Datatype label} for namespace-qualified names, and the XML naming rules — [xsd:Name] {=xsd:Name .rdfs:Datatype label}, [xsd:NCName] {=xsd:NCName .rdfs:Datatype label}, [xsd:NMTOKEN] {=xsd:NMTOKEN .rdfs:Datatype label} and [xsd:NMTOKENS] {=xsd:NMTOKENS .rdfs:Datatype label} — each tightening what a name may contain. [xsd:language] {=xsd:language .rdfs:Datatype label} carries language codes, though `@en`-style tags on plain strings are usually the better tool.
+From there the tree branches first into text. [string] {=xsd:string .rdfs:Datatype label} is the unconstrained starting point; [xsd:normalizedString] {=xsd:normalizedString .rdfs:Datatype label} forbids carriage returns and tabs while keeping spaces intact; [xsd:token] {=xsd:token .rdfs:Datatype label} strips the edges and collapses inner runs to single spaces — the normalized form ideal for tags and keywords.
 
-[boolean] {=xsd:boolean .rdfs:Datatype label} covers the two logical states, and then numbers split into exact and approximate. On the exact side [decimal] {=xsd:decimal .rdfs:Datatype label} is the precise workhorse — money and metrics where rounding is unacceptable — while [integer] {=xsd:integer .rdfs:Datatype label} anchors a family bounded by bit width: [xsd:int] {=xsd:int .rdfs:Datatype label}, [xsd:long] {=xsd:long .rdfs:Datatype label}, [xsd:short] {=xsd:short .rdfs:Datatype label} and [xsd:byte] {=xsd:byte .rdfs:Datatype label} descend through 32, 64, 16 and 8 bits, and the sign-aware variants — [xsd:nonNegativeInteger] {=xsd:nonNegativeInteger .rdfs:Datatype label}, [xsd:positiveInteger] {=xsd:positiveInteger .rdfs:Datatype label}, [xsd:nonPositiveInteger] {=xsd:nonPositiveInteger .rdfs:Datatype label}, [xsd:negativeInteger] {=xsd:negativeInteger .rdfs:Datatype label} — plus the unsigned ladder [xsd:unsignedByte] {=xsd:unsignedByte .rdfs:Datatype label}, [xsd:unsignedShort] {=xsd:unsignedShort .rdfs:Datatype label}, [xsd:unsignedInt] {=xsd:unsignedInt .rdfs:Datatype label} and [xsd:unsignedLong] {=xsd:unsignedLong .rdfs:Datatype label} spell out exactly which ranges a value may occupy. [xsd:float] {=xsd:float .rdfs:Datatype label} and [xsd:double] {=xsd:double .rdfs:Datatype label} cover the approximate side — 32 and 64-bit floating point for scientific scales where exactness is not the point.
+[boolean] {=xsd:boolean .rdfs:Datatype label} covers the two logical states, and then numbers split into exact and approximate. On the exact side [decimal] {=xsd:decimal .rdfs:Datatype label} is the precise workhorse — money and metrics where rounding is unacceptable — while [integer] {=xsd:integer .rdfs:Datatype label} anchors a family bounded by bit width: [xsd:int] {=xsd:int .rdfs:Datatype label}, [xsd:long] {=xsd:long .rdfs:Datatype label}, [xsd:short] {=xsd:short .rdfs:Datatype label} and [xsd:byte] {=xsd:byte .rdfs:Datatype label} descend through 32, 64, 16 and 8 bits, and sign-aware variants — [xsd:nonNegativeInteger] {=xsd:nonNegativeInteger .rdfs:Datatype label}, [xsd:positiveInteger] {=xsd:positiveInteger .rdfs:Datatype label}, [xsd:nonPositiveInteger] {=xsd:nonPositiveInteger .rdfs:Datatype label}, [xsd:negativeInteger] {=xsd:negativeInteger .rdfs:Datatype label} — plus the unsigned ladder [xsd:unsignedByte] {=xsd:unsignedByte .rdfs:Datatype label}, [xsd:unsignedShort] {=xsd:unsignedShort .rdfs:Datatype label}, [xsd:unsignedInt] {=xsd:unsignedInt .rdfs:Datatype label} and [xsd:unsignedLong] {=xsd:unsignedLong .rdfs:Datatype label} spell out exactly which ranges a value may occupy. [xsd:float] {=xsd:float .rdfs:Datatype label} and [xsd:double] {=xsd:double .rdfs:Datatype label} cover the approximate side — 32 and 64-bit floating point for scientific scales where exactness is not the point.
 
 Time gets its own subtree. [xsd:dateTime] {=xsd:dateTime .rdfs:Datatype label} pins a moment with an optional zone and [xsd:dateTimeStamp] {=xsd:dateTimeStamp .rdfs:Datatype label} makes the zone mandatory; [xsd:date] {=xsd:date .rdfs:Datatype label} and [xsd:time] {=xsd:time .rdfs:Datatype label} split the components; [xsd:duration] {=xsd:duration .rdfs:Datatype label} expresses spans in strict year-month-day-hour-minute-second order, refined by [xsd:dayTimeDuration] {=xsd:dayTimeDuration .rdfs:Datatype label} below and [xsd:yearMonthDuration] {=xsd:yearMonthDuration .rdfs:Datatype label} above. The g-types recur annually or monthly — [xsd:gYear] {=xsd:gYear .rdfs:Datatype label} and [xsd:gYearMonth] {=xsd:gYearMonth .rdfs:Datatype label} for years and months, [xsd:gMonth] {=xsd:gMonth .rdfs:Datatype label}, [xsd:gMonthDay] {=xsd:gMonthDay .rdfs:Datatype label} and [xsd:gDay] {=xsd:gDay .rdfs:Datatype label} for the days and months that repeat — fiscal years, birthdays, paydays.
 
-The last two families are humbler. [xsd:hexBinary] {=xsd:hexBinary .rdfs:Datatype label} and [xsd:base64Binary] {=xsd:base64Binary .rdfs:Datatype label} carry raw bytes as text — checksums, hashes, embedded files. And the DTD-era identity machinery: [xsd:ID] {=xsd:ID .rdfs:Datatype label} names a unique in-document identifier, [xsd:IDREF] {=xsd:IDREF .rdfs:Datatype label} and [xsd:IDREFS] {=xsd:IDREFS .rdfs:Datatype label} point back to one or many IDs, [xsd:ENTITY] {=xsd:ENTITY .rdfs:Datatype label} and [xsd:ENTITIES] {=xsd:ENTITIES .rdfs:Datatype label} reference unparsed external entities, [xsd:NOTATION] {=xsd:NOTATION .rdfs:Datatype label} binds a name to an external format — tools modern graphs mostly outgrow, but the vocabulary still defines them.
-
+The last two families are humbler. [xsd:hexBinary] {=xsd:hexBinary .rdfs:Datatype label} and [xsd:base64Binary] {=xsd:base64Binary .rdfs:Datatype label} carry raw bytes as text — checksums, hashes, embedded files.
 
 ## PROV-O
 
-Until now this graph could only describe itself. PROV-O turns the walk outward — the vocabulary for recording the world as a graph: who did what to which thing, when and where, and why it matters. Where XSD is the core every literal stands on, PROV-O is the core every IRI stands on — the primitives that agent-entity-activity systems subclass and subproperty their way into meaning.
+Until now this graph could only describe itself. PROV-O turns the walk outward — the vocabulary for recording the world as a graph: who did what to which thing, when and where, and why it matters. PROV-O is the core every IRI stands on — the primitives that agent-entity-activity systems subclass and subproperty their way into meaning.
 
 Three classes are the starting points. [Entity] {=prov:Entity .Class label} is a thing — physical, digital, conceptual, real or imaginary — with some fixed aspects, never an [event] {+prov:InstantaneousEvent ?owl:disjointWith}. [Activity] {=prov:Activity .Class label} is something that occurs over a period of time and acts upon or with entities — consuming, transforming, generating them — never an [entity] {+prov:Entity ?owl:disjointWith} either. [Agent] {=prov:Agent .Class label} bears responsibility for an activity, an entity, or another agent — and never an [event] {+prov:InstantaneousEvent ?owl:disjointWith}. Between them all runs [InstantaneousEvent] {=prov:InstantaneousEvent .Class label}: the transitions — generation, usage, invalidation, start, end — that mark the world changing state.
 
@@ -68,235 +67,32 @@ Collections gather, plans guide, roles explain. [Collection] {=prov:Collection .
 
 Two relations handle identity across descriptions. [alternateOf] {=prov:alternateOf .rdf:Property label} says two [entities] present aspects of the same thing — an [entity] {+prov:Entity ?domain} and another [entity] {+prov:Entity ?range}, [alternateOf] {prov:inverse}, [seeAlso] {+prov:specializationOf ?seeAlso}. [specializationOf] {=prov:specializationOf .rdf:Property label} narrows it — an [entity] {+prov:Entity ?domain} sharing all aspects of a more general [entity] {+prov:Entity ?range}, a [subproperty] {+prov:alternateOf ?subPropertyOf}, [generalizationOf] {prov:inverse}, [seeAlso] {+prov:alternateOf ?seeAlso}. And the derivation family deepens: [wasRevisionOf] {=prov:wasRevisionOf .rdf:Property label} — an [entity] {+prov:Entity ?domain} revised from another [entity] {+prov:Entity ?range}, a [subproperty] {+prov:wasDerivedFrom ?subPropertyOf}, [qualified] {+prov:Revision ?prov:qualifiedForm} through [qualifiedRevision] {+prov:qualifiedRevision ?prov:qualifiedForm}, [hadRevision] {prov:inverse}; [hadPrimarySource] {=prov:hadPrimarySource .rdf:Property label} — an [entity] {+prov:Entity ?domain} grounded in a [primary source] {+prov:Entity ?range}, a [subproperty] {+prov:wasDerivedFrom ?subPropertyOf}, [qualified] {+prov:PrimarySource ?prov:qualifiedForm} through [qualifiedPrimarySource] {+prov:qualifiedPrimarySource ?prov:qualifiedForm}, [wasPrimarySourceOf] {prov:inverse}. [hadUsage] {=prov:hadUsage .rdf:Property label} reaches back from a [derivation] {+prov:Derivation ?domain} to a [usage] {+prov:Usage ?range}, [wasUsedInDerivation] {prov:inverse}, [sharing] {+prov:Usage ?prov:sharesDefinitionWith}. [hadGeneration] {=prov:hadGeneration .rdf:Property label} reaches back from a [derivation] {+prov:Derivation ?domain} to a [generation] {+prov:Generation ?range}, [generatedAsDerivation] {prov:inverse}, [sharing] {+prov:Generation ?prov:sharesDefinitionWith}.
 
-Finally the vocabulary describes itself. Seventeen annotation properties keep the documentation inside the graph: [category] {=prov:category .rdf:Property}, [component] {=prov:component .rdf:Property}; [constraints] {=prov:constraints .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [definition] {=prov:definition .rdf:Property}, with [editorsDefinition] {=prov:editorsDefinition .rdf:Property} a [subproperty] {+prov:definition ?subPropertyOf} of it; [dm] {=prov:dm .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [n] {=prov:n .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [editorialNote] {=prov:editorialNote .rdf:Property}; [inverse] {=prov:inverse .rdf:Property}; [qualifiedForm] {=prov:qualifiedForm .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [unqualifiedForm] {=prov:unqualifiedForm .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [sharesDefinitionWith] {=prov:sharesDefinitionWith .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [aq] {=prov:aq .rdf:Property} — a [subproperty] {+rdfs:seeAlso ?subPropertyOf}; [order] {=prov:order .rdf:Property}; [todo] {=prov:todo .rdf:Property}.
-
 ## SHACL
 
-`Shape` {=sh:Shape .Class label @en}
-`Node shape` {=sh:NodeShape .Class label @en}
-`Property shape` {=sh:PropertyShape .Class label @en}
-`target class` {=sh:targetClass .rdf:Property label @en}
-`target node` {=sh:targetNode .rdf:Property label @en}
-`target subjects of` {=sh:targetSubjectsOf .rdf:Property label @en}
-`target objects of` {=sh:targetObjectsOf .rdf:Property label @en}
-`target` {=sh:target .rdf:Property label @en}
-`path` {=sh:path .rdf:Property label @en}
-`alternative path` {=sh:alternativePath .rdf:Property label @en}
-`inverse path` {=sh:inversePath .rdf:Property label @en}
-`zero or more path` {=sh:zeroOrMorePath .rdf:Property label @en}
-`one or more path` {=sh:oneOrMorePath .rdf:Property label @en}
-`zero or one path` {=sh:zeroOrOnePath .rdf:Property label @en}
-`property` {=sh:property .rdf:Property label @en}
-`class` {=sh:class .rdf:Property label @en}
-`datatype` {=sh:datatype .rdf:Property label @en}
-`node kind` {=sh:nodeKind .rdf:Property label @en}
-`node` {=sh:node .rdf:Property label @en}
-`in` {=sh:in .rdf:Property label @en}
-`has value` {=sh:hasValue .rdf:Property label @en}
-`closed` {=sh:closed .rdf:Property label @en}
-`ignored properties` {=sh:ignoredProperties .rdf:Property label @en}
-`min count` {=sh:minCount .rdf:Property label @en}
-`max count` {=sh:maxCount .rdf:Property label @en}
-`qualified value shape` {=sh:qualifiedValueShape .rdf:Property label @en}
-`qualified min count` {=sh:qualifiedMinCount .rdf:Property label @en}
-`qualified max count` {=sh:qualifiedMaxCount .rdf:Property label @en}
-`min length` {=sh:minLength .rdf:Property label @en}
-`max length` {=sh:maxLength .rdf:Property label @en}
-`pattern` {=sh:pattern .rdf:Property label @en}
-`flags` {=sh:flags .rdf:Property label @en}
-`language in` {=sh:languageIn .rdf:Property label @en}
-`unique languages` {=sh:uniqueLang .rdf:Property label @en}
-`equals` {=sh:equals .rdf:Property label @en}
-`disjoint` {=sh:disjoint .rdf:Property label @en}
-`less than` {=sh:lessThan .rdf:Property label @en}
-`less than or equals` {=sh:lessThanOrEquals .rdf:Property label @en}
-`min inclusive` {=sh:minInclusive .rdf:Property label @en}
-`max inclusive` {=sh:maxInclusive .rdf:Property label @en}
-`min exclusive` {=sh:minExclusive .rdf:Property label @en}
-`max exclusive` {=sh:maxExclusive .rdf:Property label @en}
-`not` {=sh:not .rdf:Property label @en}
-`and` {=sh:and .rdf:Property label @en}
-`or` {=sh:or .rdf:Property label @en}
-`exactly one` {=sh:xone .rdf:Property label @en}
-`severity` {=sh:severity .rdf:Property label @en}
-`message` {=sh:message .rdf:Property label @en}
-`default value` {=sh:defaultValue .rdf:Property label @en}
-`deactivated` {=sh:deactivated .rdf:Property label @en}
-`name` {=sh:name .rdf:Property label @en}
-`description` {=sh:description .rdf:Property label @en}
-`order` {=sh:order .rdf:Property label @en}
-`group` {=sh:group .rdf:Property label @en}
-`Constraint component` {=sh:ConstraintComponent .Class label @en}
-`Parameter` {=sh:Parameter .Class label @en}
-`parameter` {=sh:parameter .rdf:Property label @en}
-`Parameterizable` {=sh:Parameterizable .Class label @en}
-`Node kind` {=sh:NodeKind .Class label @en}
-`Severity` {=sh:Severity .Class label @en}
-`optional` {=sh:optional .rdf:Property label @en}
-`IRI` {=sh:IRI .sh:NodeKind label @en}
-`Blank node` {=sh:BlankNode .sh:NodeKind label @en}
-`Literal` {=sh:Literal .sh:NodeKind label @en}
-`IRI or literal` {=sh:IRIOrLiteral .sh:NodeKind label @en}
-`Blank node or IRI` {=sh:BlankNodeOrIRI .sh:NodeKind label @en}
-`Blank node or literal` {=sh:BlankNodeOrLiteral .sh:NodeKind label @en}
-`Violation` {=sh:Violation .sh:Severity label @en}
-`Warning` {=sh:Warning .sh:Severity label @en}
-`Info` {=sh:Info .sh:Severity label @en}
+SHACL completes the walk — the vocabulary that lets the graph evaluate itself. Where RDF, RDFS, XSD, and PROV-O describe the world, SHACL describes what the world must be like. A [Shape] {=sh:Shape .Class label} is any constraint that can be validated; the two concrete kinds are [Node shape] {=sh:NodeShape .Class label}, which validates a focus node itself, and [Property shape] {=sh:PropertyShape .Class label}, which validates the values reached through a path from the focus node.
 
+Shapes reach their targets through five mechanisms. [target class] {=sh:targetClass .rdf:Property label} says any [instance] {+rdfs:Class ?domain} of a given [class] {+rdfs:Class ?range} must conform; [target node] {=sh:targetNode .rdf:Property label} pins a specific [node] {+rdfs:Resource ?range} to a [shape] {+sh:Shape ?domain}; [target subjects of] {=sh:targetSubjectsOf .rdf:Property label} selects every [subject] {+rdfs:Resource ?range} that bears a given [predicate] {+rdf:Property ?domain}; [target objects of] {=sh:targetObjectsOf .rdf:Property label} selects every [object] {+rdfs:Resource ?range} reached through a given [predicate] {+rdf:Property ?domain}; and [target] {=sh:target .rdf:Property label} is the umbrella that groups these selectors under a [shape] {+sh:Shape ?domain}.
 
-`And constraint component` {=sh:AndConstraintComponent .sh:ConstraintComponent label @en}
-`Or constraint component` {=sh:OrConstraintComponent .sh:ConstraintComponent label @en}
-`Exactly one constraint component` {=sh:XoneConstraintComponent .sh:ConstraintComponent label @en}
-`Not constraint component` {=sh:NotConstraintComponent .sh:ConstraintComponent label @en}
-`Class constraint component` {=sh:ClassConstraintComponent .sh:ConstraintComponent label @en}
-`Datatype constraint component` {=sh:DatatypeConstraintComponent .sh:ConstraintComponent label @en}
-`Node constraint component` {=sh:NodeConstraintComponent .sh:ConstraintComponent label @en}
-`Node-kind constraint component` {=sh:NodeKindConstraintComponent .sh:ConstraintComponent label @en}
-`In constraint component` {=sh:InConstraintComponent .sh:ConstraintComponent label @en}
-`Has-value constraint component` {=sh:HasValueConstraintComponent .sh:ConstraintComponent label @en}
-`Min-count constraint component` {=sh:MinCountConstraintComponent .sh:ConstraintComponent label @en}
-`Max-count constraint component` {=sh:MaxCountConstraintComponent .sh:ConstraintComponent label @en}
-`Min-length constraint component` {=sh:MinLengthConstraintComponent .sh:ConstraintComponent label @en}
-`Max-length constraint component` {=sh:MaxLengthConstraintComponent .sh:ConstraintComponent label @en}
-`Pattern constraint component` {=sh:PatternConstraintComponent .sh:ConstraintComponent label @en}
-`Language-in constraint component` {=sh:LanguageInConstraintComponent .sh:ConstraintComponent label @en}
-`Unique-languages constraint component` {=sh:UniqueLangConstraintComponent .sh:ConstraintComponent label @en}
-`Equals constraint component` {=sh:EqualsConstraintComponent .sh:ConstraintComponent label @en}
-`Disjoint constraint component` {=sh:DisjointConstraintComponent .sh:ConstraintComponent label @en}
-`Less-than constraint component` {=sh:LessThanConstraintComponent .sh:ConstraintComponent label @en}
-`less-than-or-equals constraint component` {=sh:LessThanOrEqualsConstraintComponent .sh:ConstraintComponent label @en}
-`Min-inclusive constraint component` {=sh:MinInclusiveConstraintComponent .sh:ConstraintComponent label @en}
-`Max-inclusive constraint component` {=sh:MaxInclusiveConstraintComponent .sh:ConstraintComponent label @en}
-`Min-exclusive constraint component` {=sh:MinExclusiveConstraintComponent .sh:ConstraintComponent label @en}
-`Max-exclusive constraint component` {=sh:MaxExclusiveConstraintComponent .sh:ConstraintComponent label @en}
-`Closed constraint component` {=sh:ClosedConstraintComponent .sh:ConstraintComponent label @en}
-`Property constraint component` {=sh:PropertyConstraintComponent .sh:ConstraintComponent label @en}
-`Qualified-min-count constraint component` {=sh:QualifiedMinCountConstraintComponent .sh:ConstraintComponent label @en}
-`Qualified-max-count constraint component` {=sh:QualifiedMaxCountConstraintComponent .sh:ConstraintComponent label @en}
-`Expression constraint component` {=sh:ExpressionConstraintComponent .sh:ConstraintComponent label @en}
-`SPARQL constraint component` {=sh:SPARQLConstraintComponent .sh:ConstraintComponent label @en}
-`JavaScript constraint component` {=sh:JSConstraintComponent .sh:ConstraintComponent label @en}
+Property shapes navigate the graph through paths. [path] {=sh:path .rdf:Property label} is the simple case — a [property shape] {+sh:PropertyShape ?domain} points directly at a [predicate] {+rdf:Property ?range}. [alternative path] {=sh:alternativePath .rdf:Property label} offers choices — a [list] {+rdf:List ?range} of paths, any of which may satisfy the shape. [inverse path] {=sh:inversePath .rdf:Property label} reverses direction — following a [predicate] {+rdf:Property ?range} from object to subject. [zero or more path] {=sh:zeroOrMorePath .rdf:Property label} traverses a [predicate] {+rdf:Property ?range} any number of times, including zero; [one or more path] {=sh:oneOrMorePath .rdf:Property label} requires at least one traversal; [zero or one path] {=sh:zeroOrOnePath .rdf:Property label} allows either zero or one — the optional path.
 
-## Exclude 
+The property shape itself is declared by [property] {=sh:property .rdf:Property label}, which hangs a [property shape] {+sh:PropertyShape ?range} on a [node shape] {+sh:NodeShape ?domain}. Within each property shape, the constraints govern what values are allowed. [class] {=sh:class .rdf:Property label} requires each [value] {+rdfs:Resource ?domain} to be an instance of a given [class] {+rdfs:Class ?range}. [datatype] {=sh:datatype .rdf:Property label} requires each [literal] {+rdfs:Literal ?domain} to match a given [datatype] {+rdfs:Datatype ?range}. [node kind] {=sh:nodeKind .rdf:Property label} specifies whether a [value] {+rdfs:Resource ?domain} must be an [IRI] {+sh:IRI .sh:NodeKind label}, a [Blank node] {+sh:BlankNode .sh:NodeKind label}, a [Literal] {+sh:Literal .sh:NodeKind label}, or a combination like [IRI or literal] {+sh:IRIOrLiteral .sh:NodeKind label}, [Blank node or IRI] {+sh:BlankNodeOrIRI .sh:NodeKind label}, or [Blank node or literal] {+sh:BlankNodeOrLiteral .sh:NodeKind label}. [node] {=sh:node .rdf:Property label} requires each [value] {+rdfs:Resource ?domain} to conform to a given [node shape] {+sh:NodeShape ?range}.
 
-`JavaScript-based constraint` {=sh:JSConstraint .Class label @en}
-`JavaScript library` {=sh:JSLibrary .Class label @en}
-`JavaScript library URL` {=sh:jsLibraryURL .rdf:Property label @en}
-`JavaScript constraint` {=sh:js .rdf:Property label @en}
-`JavaScript library` {=sh:jsLibrary .rdf:Property label @en}
-`JavaScript function name` {=sh:jsFunctionName .rdf:Property label @en}
-`JSConstraint-js` {=sh:JSConstraint-js .sh:Parameter}
-`JavaScript executable` {=sh:JSExecutable .Class label @en}
-`JavaScript function` {=sh:JSFunction .Class label @en}
+Value set constraints limit what is acceptable. [in] {=sh:in .rdf:Property label} requires each [value] {+rdfs:Resource ?domain} to appear in a given [list] {+rdf:List ?range}. [has value] {=sh:hasValue .rdf:Property label} requires a [shape] {+sh:Shape ?domain} to have exactly that [value] {+rdfs:Resource ?range}.
 
-`Validator` {=sh:Validator .Class label @en}
-`qualified value shapes disjoint` {=sh:qualifiedValueShapesDisjoint .rdf:Property label @en}
-`conforms` {=sh:conforms .rdf:Property label @en}
-`Validation report` {=sh:ValidationReport .Class label @en}
-`Validation result` {=sh:ValidationResult .Class label @en}
-`result` {=sh:result .rdf:Property label @en}
-`result severity` {=sh:resultSeverity .rdf:Property label @en}
-`result message` {=sh:resultMessage .rdf:Property label @en}
-`result path` {=sh:resultPath .rdf:Property label @en}
-`source shape` {=sh:sourceShape .rdf:Property label @en}
-`source constraint` {=sh:sourceConstraint .rdf:Property label @en}
-`source constraint component` {=sh:sourceConstraintComponent .rdf:Property label @en}
-`result annotation` {=sh:resultAnnotation .rdf:Property label @en}
-`Result annotation` {=sh:ResultAnnotation .Class label @en}
-`Prefix declaration` {=sh:PrefixDeclaration .Class label @en}
-`Property group` {=sh:PropertyGroup .Class label @en}
-`A rule based on triple (subject, predicate, object) pattern.` {=sh:TripleRule .Class label @en}
-`Function` {=sh:Function .Class label @en}
-`Target` {=sh:Target .Class label @en}
-`Target type` {=sh:TargetType .Class label @en}
-`JavaScript target` {=sh:JSTarget .Class label @en}
-`JavaScript target type` {=sh:JSTargetType .Class label @en}
-`Rule` {=sh:Rule .Class label @en}
-`Abstract result` {=sh:AbstractResult .Class label @en}
-`this` {=sh:this .rdfs:Resource label @en}
-`subject` {=sh:subject .rdf:Property label @en}
-`predicate` {=sh:predicate .rdf:Property label @en}
-`object` {=sh:object .rdf:Property label @en}
-`value` {=sh:value .rdf:Property label @en}
-`nodes` {=sh:nodes .rdf:Property label @en}
-`union` {=sh:union .rdf:Property label @en}
-`intersection` {=sh:intersection .rdf:Property label @en}
-`focus node` {=sh:focusNode .rdf:Property label @en}
-`entailment` {=sh:entailment .rdf:Property label @en}
-`detail` {=sh:detail .rdf:Property label @en}
-`return type` {=sh:returnType .rdf:Property label @en}
-`label template` {=sh:labelTemplate .rdf:Property label @en}
-`prefix` {=sh:prefix .rdf:Property label @en}
-`prefixes` {=sh:prefixes .rdf:Property label @en}
-`namespace` {=sh:namespace .rdf:Property label @en}
-`declare` {=sh:declare .rdf:Property label @en}
-`rule` {=sh:rule .rdf:Property label @en}
-`expression` {=sh:expression .rdf:Property label @en}
-`condition` {=sh:condition .rdf:Property label @en}
-`filter shape` {=sh:filterShape .rdf:Property label @en}
-`validator` {=sh:validator .rdf:Property label @en}
-`shape validator` {=sh:nodeValidator .rdf:Property label @en}
-`property validator` {=sh:propertyValidator .rdf:Property label @en}
-`constraint (in SPARQL)` {=sh:sparql .rdf:Property label @en}
-`JavaScript rule` {=sh:JSRule .Class label @en}
-`JavaScript validator` {=sh:JSValidator .Class label @en}
-`shapes graph` {=sh:shapesGraph .rdf:Property label @en}
-`shapes graph well-formed` {=sh:shapesGraphWellFormed .rdf:Property label @en}
-`suggested shapes graph` {=sh:suggestedShapesGraph .rdf:Property label @en}
-`annotation property` {=sh:annotationProperty .rdf:Property label @en}
-`annotation value` {=sh:annotationValue .rdf:Property label @en}
-`annotation variable name` {=sh:annotationVarName .rdf:Property label @en}
-`select` {=sh:select .rdf:Property label @en}
-`ask` {=sh:ask .rdf:Property label @en}
-`construct` {=sh:construct .rdf:Property label @en}
-`update` {=sh:update .rdf:Property label @en}
-`SPARQLConstraint Component-sparql` {=sh:SPARQLConstraintComponent-sparql .sh:Parameter}
-`SPARQL target` {=sh:SPARQLTarget .Class label @en}
-`SPARQL target type` {=sh:SPARQLTargetType .Class label @en}
-`SPARQL constraint` {=sh:SPARQLConstraint .Class label @en}
-`SPARQL executable` {=sh:SPARQLExecutable .Class label @en}
-`SPARQL SELECT executable` {=sh:SPARQLSelectExecutable .Class label @en}
-`SPARQL ASK executable` {=sh:SPARQLAskExecutable .Class label @en}
-`SPARQL CONSTRUCT executable` {=sh:SPARQLConstructExecutable .Class label @en}
-`SPARQL UPDATE executable` {=sh:SPARQLUpdateExecutable .Class label @en}
-`SPARQL SELECT validator` {=sh:SPARQLSelectValidator .Class label @en}
-`SPARQL ASK validator` {=sh:SPARQLAskValidator .Class label @en}
-`SPARQL function` {=sh:SPARQLFunction .Class label @en}
-`SPARQL CONSTRUCT rule` {=sh:SPARQLRule .Class label @en}
+The closed shape pattern enforces strictness. [closed] {=sh:closed .rdf:Property label} on a [shape] {+sh:Shape ?domain} says only properties explicitly declared may be present; [ignored properties] {=sh:ignoredProperties .rdf:Property label} lists [predicates] {+rdf:Property ?range} exempted from this rule.
 
-`And Constraint Component-and` {=sh:AndConstraintComponent-and .sh:Parameter}
-`Or Constraint Component-or` {=sh:OrConstraintComponent-or .sh:Parameter}
-`Xone Constraint Component-xone` {=sh:XoneConstraintComponent-xone .sh:Parameter}
-`Not Constraint Component-not` {=sh:NotConstraintComponent-not .sh:Parameter}
-`Class Constraint Component-class` {=sh:ClassConstraintComponent-class .sh:Parameter}
-`Datatype Constraint Component-datatype` {=sh:DatatypeConstraintComponent-datatype .sh:Parameter}
-`Node Constraint Component-node` {=sh:NodeConstraintComponent-node .sh:Parameter}
-`Node Kind Constraint Component-node Kind` {=sh:NodeKindConstraintComponent-nodeKind .sh:Parameter}
-`In Constraint Component-in` {=sh:InConstraintComponent-in .sh:Parameter}
-`Has Value Constraint Component-has Value` {=sh:HasValueConstraintComponent-hasValue .sh:Parameter}
-`Min Count Constraint Component-min Count` {=sh:MinCountConstraintComponent-minCount .sh:Parameter}
-`Max Count Constraint Component-max Count` {=sh:MaxCountConstraintComponent-maxCount .sh:Parameter}
-`Min Length Constraint Component-min Length` {=sh:MinLengthConstraintComponent-minLength .sh:Parameter}
-`Max Length Constraint Component-max Length` {=sh:MaxLengthConstraintComponent-maxLength .sh:Parameter}
-`Pattern Constraint Component-pattern` {=sh:PatternConstraintComponent-pattern .sh:Parameter}
-`Pattern Constraint Component-flags` {=sh:PatternConstraintComponent-flags .sh:Parameter}
-`Language In Constraint Component-language In` {=sh:LanguageInConstraintComponent-languageIn .sh:Parameter}
-`Unique Lang Constraint Component-unique Lang` {=sh:UniqueLangConstraintComponent-uniqueLang .sh:Parameter}
-`Equals Constraint Component-equals` {=sh:EqualsConstraintComponent-equals .sh:Parameter}
-`Disjoint Constraint Component-disjoint` {=sh:DisjointConstraintComponent-disjoint .sh:Parameter}
-`Less Than Constraint Component-less Than` {=sh:LessThanConstraintComponent-lessThan .sh:Parameter}
-`Less Than Or Equals Constraint Component-less Than Or Equals` {=sh:LessThanOrEqualsConstraintComponent-lessThanOrEquals .sh:Parameter}
-`Min Inclusive Constraint Component-min Inclusive` {=sh:MinInclusiveConstraintComponent-minInclusive .sh:Parameter}
-`Max Inclusive Constraint Component-max Inclusive` {=sh:MaxInclusiveConstraintComponent-maxInclusive .sh:Parameter}
-`Min Exclusive Constraint Component-min Exclusive` {=sh:MinExclusiveConstraintComponent-minExclusive .sh:Parameter}
-`Max Exclusive Constraint Component-max Exclusive` {=sh:MaxExclusiveConstraintComponent-maxExclusive .sh:Parameter}
-`Closed Constraint Component-closed` {=sh:ClosedConstraintComponent-closed .sh:Parameter}
-`Closed Constraint Component-ignored Properties` {=sh:ClosedConstraintComponent-ignoredProperties .sh:Parameter}
-`Property Constraint Component-property` {=sh:PropertyConstraintComponent-property .sh:Parameter}
-`Qualified Min Count Constraint Component-qualified Min Count` {=sh:QualifiedMinCountConstraintComponent-qualifiedMinCount .sh:Parameter}
-`Qualified Min Count Constraint Component-qualified Value Shape` {=sh:QualifiedMinCountConstraintComponent-qualifiedValueShape .sh:Parameter}
-`Qualified Min Count Constraint Component-qualified Value Shapes Disjoint` {=sh:QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter}
-`Qualified Max Count Constraint Component-qualified Max Count` {=sh:QualifiedMaxCountConstraintComponent-qualifiedMaxCount .sh:Parameter}
-`Qualified Max Count Constraint Component-qualified Value Shape` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShape .sh:Parameter}
-`Qualified Max Count Constraint Component-qualified Value Shapes Disjoint` {=sh:QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint .sh:Parameter}
-`Expression Constraint Component-expression` {=sh:ExpressionConstraintComponent-expression .sh:Parameter}
+Cardinality constraints count occurrences. [min count] {=sh:minCount .rdf:Property label} requires at least a given number of [values] {+rdfs:Resource ?domain}; [max count] {=sh:maxCount .rdf:Property label} requires at most a given number. Qualified counting refines this: [qualified value shape] {=sh:qualifiedValueShape .rdf:Property label} specifies which [shape] {+sh:Shape ?range} values must be counted; [qualified min count] {=sh:qualifiedMinCount .rdf:Property label} and [qualified max count] {=sh:qualifiedMaxCount .rdf:Property label} then bound that subset.
+
+String constraints govern literals. [min length] {=sh:minLength .rdf:Property label} requires a [literal] {+rdfs:Literal ?domain} to be at least a given length; [max length] {=sh:maxLength .rdf:Property label} requires it to be at most a given length. [pattern] {=sh:pattern .rdf:Property label} requires a [literal] {+rdfs:Literal ?domain} to match a regular [expression] {+xsd:string ?range}; [flags] {=sh:flags .rdf:Property label} controls how the pattern is interpreted. [language in] {=sh:languageIn .rdf:Property label} requires a [literal] {+rdfs:Literal ?domain} to carry one of a given [list] {+rdf:List ?range} of language tags; [unique languages] {=sh:uniqueLang .rdf:Property label} requires all language-tagged [literals] {+rdfs:Literal ?domain} to have distinct tags.
+
+Value comparison constraints relate two values. [equals] {=sh:equals .rdf:Property label} requires each [value] {+rdfs:Resource ?domain} to equal the value of another [property] {+rdf:Property ?range}. [disjoint] {=sh:disjoint .rdf:Property label} requires [values] {+rdfs:Resource ?domain} to be distinct from those of another [property] {+rdf:Property ?range}. [less than] {=sh:lessThan .rdf:Property label} requires each [value] {+rdfs:Literal ?domain} to be less than the value of another [property] {+rdf:Property ?range}; [less than or equals] {=sh:lessThanOrEquals .rdf:Property label} allows equality as well.
+
+Numeric range constraints bound literals. [min inclusive] {=sh:minInclusive .rdf:Property label} requires a [literal] {+rdfs:Literal ?domain} to be at least a given [value] {+rdfs:Literal ?range}; [max inclusive] {=sh:maxInclusive .rdf:Property label} requires it to be at most a given [value] {+rdfs:Literal ?range}. [min exclusive] {=sh:minExclusive .rdf:Property label} requires a [literal] {+rdfs:Literal ?domain} to be greater than a given [value] {+rdfs:Literal ?range}; [max exclusive] {=sh:maxExclusive .rdf:Property label} requires it to be less than a given [value] {+rdfs:Literal ?range}.
+
+Logical constraints combine shapes. [not] {=sh:not .rdf:Property label} requires a [value] {+rdfs:Resource ?domain} not to conform to a given [shape] {+sh:Shape ?range}. [and] {=sh:and .rdf:Property label} requires a [value] {+rdfs:Resource ?domain} to conform to all shapes in a given [list] {+rdf:List ?range}. [or] {=sh:or .rdf:Property label} requires it to conform to at least one; [exactly one] {=sh:xone .rdf:Property label} requires it to conform to exactly one.
+
+Annotation properties document shapes. [severity] {=sh:severity .rdf:Property label} classifies violations — as [Violation] {=sh:Violation .sh:Severity label}, [Warning] {=sh:Warning .sh:Severity label}, or [Info] {=sh:Info .sh:Severity label}. [message] {=sh:message .rdf:Property label} provides human-readable [text] {+xsd:string ?range} for a violation. [default value] {=sh:defaultValue .rdf:Property label} suggests a [value] {+rdfs:Resource ?range} for a [property] {+rdf:Property ?domain}. [deactivated] {=sh:deactivated .rdf:Property label} marks a [shape] {+sh:Shape ?domain} as temporarily ignored. [name] {=sh:name .rdf:Property label} gives a [property shape] {+sh:PropertyShape ?domain} a human-readable [label] {+xsd:string ?range}; [description] {=sh:description .rdf:Property label} provides explanatory [text] {+xsd:string ?range}. [order] {=sh:order .rdf:Property label} suggests display [sequence] {+xsd:decimal ?range} for [property shapes] {+sh:PropertyShape ?domain}; [group] {=sh:group .rdf:Property label} organizes them under a [label] {+xsd:string ?range}.
+
+Constraint components are the machinery that validates. A [Constraint component] {=sh:ConstraintComponent .Class label} declares how a particular constraint works; each takes [Parameter] {=sh:Parameter .Class label} through the [parameter] {=sh:parameter .rdf:Property label} property. [Parameterizable] {=sh:Parameterizable .Class label} is the superclass of anything that can be parameterized — shapes and components alike. [Node kind] {=sh:NodeKind .Class label} enumerates the four node types; [Severity] {=sh:Severity .Class label} enumerates the three violation levels. [optional] {=sh:optional .rdf:Property label} marks a [parameter] {+sh:Parameter ?domain} as not required.
+
+Validation produces reports. A [Validator] {=sh:Validator .Class label} is the engine that executes shapes. [qualified value shapes disjoint] {=sh:qualifiedValueShapesDisjoint .rdf:Property label} on a [shape] {+sh:Shape ?domain} requires that no single [value] {+rdfs:Resource ?range} satisfy more than one qualified value shape. [conforms] {=sh:conforms .rdf:Property label} is the boolean verdict on a [Validation report] {+sh:ValidationReport ?domain} — true if no violations occurred. A [Validation report] {=sh:ValidationReport .Class label} collects the results; each [Validation result] {=sh:ValidationResult .Class label} describes a single failure. [result] {=sh:result .rdf:Property label} attaches a [result] {+sh:ValidationResult ?range} to a [report] {+sh:ValidationReport ?domain}. [result severity] {=sh:resultSeverity .rdf:Property label} classifies a [result] {+sh:ValidationResult ?domain} as [Violation] {+sh:Violation ?range}, [Warning] {+sh:Warning ?range}, or [Info] {+sh:Info ?range}. [result message] {=sh:resultMessage .rdf:Property label} provides the human-readable [text] {+xsd:string ?range} of a [result] {+sh:ValidationResult ?domain}.
