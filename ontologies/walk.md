@@ -1,4 +1,5 @@
 [owl] <http://www.w3.org/2002/07/owl#>
+[walk] <https://mdld.js.org/ontologies/walk/>
 
 # The Walk
 
@@ -15,17 +16,55 @@ Any IRI is a pointer for data — it can point at a person, a book, a concept. A
 
 The rest of this document is the curriculum. RDF gives you assertions, RDFS gives them meaning, XSD types the leaves, SHACL lets the graph evaluate itself, and PROV-O records who made it — each layer narrating its own vocabulary as it goes.
 
-## Resource Definition Framework
+## Triples and Statements
 
-RDF defines the very basic building blocks of the semantic web. The core concept is the **triple** — a [Statement] {=rdf:Statement .Class label}, a [subclass] {+rdfs:Resource ?subClassOf} of the root, that reifies any fact through three facets. The [subject] {=rdf:subject .rdf:Property label} names what the fact is about — a [statement] {+rdf:Statement ?domain} facet pointing to a [resource] {+rdfs:Resource ?range}; the [predicate] {=rdf:predicate .rdf:Property label} names the relation — a [statement] {+rdf:Statement ?domain} to a [resource] {+rdfs:Resource ?range}; the [object] {=rdf:object .rdf:Property label} names the target — a [statement] {+rdf:Statement ?domain} to a [resource] {+rdfs:Resource ?range}. It is as simple as "I like bananas" — "I" is the subject, "like" is the predicate, "bananas" is the object.
+Resource Definition Framework defines the very basic building blocks of the semantic web. The core concept is the **triple** — a [Statement] {=rdf:Statement .Class label}, a [subclass] {+rdfs:Resource ?subClassOf} of the root, that reifies any fact through three facets. The [subject] {=rdf:subject .rdf:Property label} names what the fact is about — a [statement] {+rdf:Statement ?domain} facet pointing to a [resource] {+rdfs:Resource ?range}; the [predicate] {=rdf:predicate .rdf:Property label} names the relation — a [statement] {+rdf:Statement ?domain} to a [resource] {+rdfs:Resource ?range}; the [object] {=rdf:object .rdf:Property label} names the target — a [statement] {+rdf:Statement ?domain} to a [resource] {+rdfs:Resource ?range}. It is as simple as "I like bananas" — "I" is the subject, "like" is the predicate, "bananas" is the object.
 
-[type] {=rdf:type .rdf:Property label} is the assertion itself — any [resource] {+rdfs:Resource ?domain} may become an instance of a [class] {+rdfs:Class ?range}. [Property] {=rdf:Property .Class label} is the shared kind of every predicate — a [subclass] {+rdfs:Resource ?subClassOf} of Resource; [value] {=rdf:value .rdf:Property label} is the idiomatic slot where any [resource] {+rdfs:Resource ?domain} may carry another [resource] {+rdfs:Resource ?range}.
+To be listed in **Statements** {=walk:Statements .sh:NodeShape label} list a [statement] {+rdf:Statement ?sh:targetClass} — a reified claim — carries exactly one *subject* {+#stmtSubject ?sh:property sh:name}, exactly one *predicate* {+#stmtPredicate ?sh:property sh:name}, and exactly one *object* {+#stmtObject ?sh:property sh:name}. A statement missing any leg isn't a statement — it's a rumor. **Statement Subject** {=#stmtSubject .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path} or it reports `Statement "{$focusNode}" is missing subject` {sh:message}. **Statement Predicate** {=#stmtPredicate .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path} or it reports `Statement "{$focusNode}" is missing predicate` {sh:message}. **Statement Object** {=#stmtObject .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [object] {+rdf:object ?sh:path} or it reports `Statement "{$focusNode}" is missing object` {sh:message}.
 
-The class tower describes itself: [Class] {=rdfs:Class .Class label} is the category of categories — a [subclass] {+rdfs:Resource ?subClassOf} of Resource, the root everything is a resource of; [Literal] {=rdfs:Literal .Class label} is a [subclass] {+rdfs:Resource ?subClassOf} of Resource — the typed leaves objects can be; [Datatype] {=rdfs:Datatype .Class label} is a [subclass] {+rdfs:Class ?subClassOf} of Class — datatypes are classes of typed leaves.
+## Classes and Properties
 
-[label] {=rdfs:label .rdf:Property label} gives any [resource] {+rdfs:Resource ?domain} a human-readable [literal] {+rdfs:Literal ?range}; [comment] {=rdfs:comment .rdf:Property label} gives any [resource] {+rdfs:Resource ?domain} an explanatory [literal] {+rdfs:Literal ?range}; [seeAlso] {=rdfs:seeAlso .rdf:Property label} points any [resource] {+rdfs:Resource ?domain} to related [resources] {+rdfs:Resource ?range}; [isDefinedBy] {=rdfs:isDefinedBy .rdf:Property label} points any [resource] {+rdfs:Resource ?domain} to defining [resources] {+rdfs:Resource ?range}. The machinery is declared the same way: [subClassOf] {=rdfs:subClassOf .rdf:Property label} relates a [class] {+rdfs:Class ?domain} to the [class] {+rdfs:Class ?range} below it; [subPropertyOf] {=rdfs:subPropertyOf .rdf:Property label} relates a [property] {+rdf:Property ?domain} to the [property] {+rdf:Property ?range} it refines; [domain] {=rdfs:domain .rdf:Property label} says a [property] {+rdf:Property ?domain} applies to a [class] {+rdfs:Class ?range}; [range] {=rdfs:range .rdf:Property label} says a [property] {+rdf:Property ?domain} may produce a [class] {+rdfs:Class ?range}.
+[type] {=rdf:type .rdf:Property label} is the assertion itself — any [resource] {+rdfs:Resource ?domain} may become an instance of a [class] {+rdfs:Class ?range}. [Property] {=rdf:Property .Class label} is the shared kind of every predicate — a subclass of the [Resource] {+rdfs:Resource ?subClassOf} class; [value] {=rdf:value .rdf:Property label} is the idiomatic slot where any [resource] {+rdfs:Resource ?domain} may carry another [resource] {+rdfs:Resource ?range}.
+
+The class tower describes itself: [Class] {=rdfs:Class .Class label} is the category of categories — a subclass of a [Resource] {+rdfs:Resource ?subClassOf} of, the root everything is a resource of; [Literal] {=rdfs:Literal .Class label} is a [subclass] {+rdfs:Resource ?subClassOf} of Resource — the typed leaves objects can be; [Datatype] {=rdfs:Datatype .Class label} is a [subclass] {+rdfs:Class ?subClassOf} of Class — datatypes are classes of typed leaves.
+
+The most generic property is [label] {=rdfs:label .rdf:Property label} - it gives any [resource] {+rdfs:Resource ?domain} a human-readable [literal] {+rdfs:Literal ?range}. Normally it is attached to nodes via **Mandatory Label** {=walk:mandatoryLabel .sh:PropertyShape label} rule that expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [label] {+rdfs:label ?sh:path} or else it reports an [informational] {+sh:Info ?sh:severity} level message: `Label is required for {$focusNode}` {sh:message}.
+
+Just only label is not enough to catch the meaning of the node in the graph - [comment] {=rdfs:comment .rdf:Property label} gives any [resource] {+rdfs:Resource ?domain} an explanatory [literal] {+rdfs:Literal ?range} exactly for such clarification. **Optional comment** {=walk:optionalComment .sh:PropertyShape sh:name} rule reads an optional [comment] {+rdfs:comment ?sh:path} if present.
+
+To be listed in **Classes** {=walk:Classes .sh:NodeShape label} records a [class] {+rdfs:Class ?sh:targetClass} must have a **label** {+walk:mandatoryLabel ?sh:property sh:name} and may carry a minimal contextual **comment** {+walk:optionalComment ?sh:property sh:name} — a class without a name is a category error waiting to happen.
+
+[seeAlso] {=rdfs:seeAlso .rdf:Property label} points any [resource] {+rdfs:Resource ?domain} to related [resources] {+rdfs:Resource ?range}; [isDefinedBy] {=rdfs:isDefinedBy .rdf:Property label} points any [resource] {+rdfs:Resource ?domain} to defining [resources] {+rdfs:Resource ?range}. The machinery is declared the same way: [subClassOf] {=rdfs:subClassOf .rdf:Property label} relates a [class] {+rdfs:Class ?domain} to the [class] {+rdfs:Class ?range} below it; [subPropertyOf] {=rdfs:subPropertyOf .rdf:Property label} relates a [property] {+rdf:Property ?domain} to the [property] {+rdf:Property ?range} it refines; [domain] {=rdfs:domain .rdf:Property label} says a [property] {+rdf:Property ?domain} applies to a [class] {+rdfs:Class ?range}; [range] {=rdfs:range .rdf:Property label} says a [property] {+rdf:Property ?domain} may produce a [class] {+rdfs:Class ?range}.
+
+# RDFS Properties {=rdfs:Properties .sh:NodeShape label}
+
+Every [property] {+rdf:Property ?sh:targetClass} has a **label** {+#propLabel ?sh:property sh:name} and may carry a **comment** {+#propComment ?sh:property sh:name} — an unnamed predicate is a verb without a subject.
+
+`Property label is required — {$focusNode} missing {$path}` {=#propLabel .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [label] {+rdfs:label ?sh:path}.
+
+`Property comment — {$focusNode}` {=#propComment .sh:PropertyShape sh:name} reads our [comment] {+rdfs:comment ?sh:path}.
+
+# RDFS Datatype Shape {=rdfs:Datatypes .sh:NodeShape label}
+
+Every [datatype] {+rdfs:Datatype ?sh:targetClass} has a **label** {+#dtLabel ?sh:property sh:name} — a datatype without a name can't be documented for users.
+
+`Datatype label is required — {$focusNode} missing {$path}` {=#dtLabel .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [label] {+rdfs:label ?sh:path}.
 
 [First List Item] {=rdf:first .rdf:Property label} reads a [list] {+rdf:List ?domain} to a [resource] {+rdfs:Resource ?range}; [Rest List Item] {=rdf:rest .rdf:Property label} reads a [list] {+rdf:List ?domain} to the next [list] {+rdf:List ?range} — the chain terminating at [nil] {=rdf:nil .rdf:List label}, the empty list itself. [List] {=rdf:List .Class label} is a [subclass] {+rdfs:Resource ?subClassOf} of Resource; [Bag] {=rdf:Bag .Class label} — a [subclass] {+rdfs:Container ?subClassOf}; [Seq] {=rdf:Seq .Class label} — a [subclass] {+rdfs:Container ?subClassOf}; [Alt] {=rdf:Alt .Class label} — a [subclass] {+rdfs:Container ?subClassOf}: the unordered, ordered and alternative containers under [Container] {=rdfs:Container .Class label}, itself a [subclass] {+rdfs:Resource ?subClassOf} of Resource. [member] {=rdfs:member .rdf:Property label} ties any [resource] {+rdfs:Resource ?domain} to another [resource] {+rdfs:Resource ?range}; [ContainerMembershipProperty] {=rdfs:ContainerMembershipProperty .Class label} is a [subclass] {+rdf:Property ?subClassOf} marking which properties may play that role.
+
+### RDF Shapes
+
+The walk validates its own RDF structures through shapes that ensure statements and lists are well-formed.
+
+
+
+# RDF List Shape {=rdf:ListShape .sh:NodeShape label}
+
+Every [list cell] {+rdf:first ?sh:targetSubjectsOf} — a node that *is* the subject of `rdf:first` — holds exactly one **item** {+#listFirst ?sh:property sh:name} and exactly one **rest** {+#listRest ?sh:property sh:name} pointing onward. `rdf:nil` terminates the chain and is never a subject of `rdf:first`, so it is correctly never targeted.
+
+`List item — {$focusNode}` {=#listFirst .sh:PropertyShape sh:name} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [first] {+rdf:first ?sh:path}.
+
+`List rest — {$focusNode} missing {$path}` {=#listRest .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [rest] {+rdf:rest ?sh:path}.
 
 A [CompoundLiteral] {=rdf:CompoundLiteral .Class label} is a [subclass] {+rdfs:Resource ?subClassOf} of Resource bundling a value with its [Compound Literal Language] {=rdf:language .rdf:Property label} — a [property] {+rdf:CompoundLiteral ?domain} — and [Compound Literal Direction] {=rdf:direction .rdf:Property label} — a [property] {+rdf:CompoundLiteral ?domain}. Literal payloads come typed as [Language-tagged String] {=rdf:langString .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [Plain Literal] {=rdf:PlainLiteral .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [HTML] {=rdf:HTML .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [XMLLiteral] {=rdf:XMLLiteral .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}; [JSON] {=rdf:JSON .rdfs:Datatype label} — a [literal] {+rdfs:Literal ?subClassOf}.
 
@@ -47,7 +86,7 @@ Until now this graph could only describe itself. PROV-O turns the walk outward �
 
 Three classes are the starting points. [Entity] {=prov:Entity .Class label} is a thing — physical, digital, conceptual, real or imaginary — with some fixed aspects, never an [event] {+prov:InstantaneousEvent ?owl:disjointWith}. [Activity] {=prov:Activity .Class label} is something that occurs over a period of time and acts upon or with entities — consuming, transforming, generating them — never an [entity] {+prov:Entity ?owl:disjointWith} either. [Agent] {=prov:Agent .Class label} bears responsibility for an activity, an entity, or another agent — and never an [event] {+prov:InstantaneousEvent ?owl:disjointWith}. Between them all runs [InstantaneousEvent] {=prov:InstantaneousEvent .Class label}: the transitions — generation, usage, invalidation, start, end — that mark the world changing state.
 
-Agents come in three everyday shapes — [Person] {=prov:Person .Class label}, a [subclass] {+prov:Agent ?subClassOf}; [Organization] {=prov:Organization .Class label}, a [subclass] {+prov:Agent ?subClassOf}; [SoftwareAgent] {=prov:SoftwareAgent .Class label}, a [subclass] {+prov:Agent ?subClassOf}: people, institutions, running software.
+Agents come in three everyday shapes — [Person] {=prov:Person .Class label}, a [subclass] {+prov:Agent ?subClassOf}; [Organization] {=prov:Organization .Class label}, a [subclass] {+prov:Agent ?subClassOf}; [SoftwareAgent] {=prov:SoftwareAgent .Class label}, a subclass of a generic [agent] {+prov:Agent ?subClassOf}: people, institutions, running software.
 
 The world is then recorded through binary relations, each hanging somewhere under the influence umbrella. [used] {=prov:used .rdf:Property label} says an [activity] {+prov:Activity ?domain} consumed an [entity] {+prov:Entity ?range} — [qualified] {+prov:Usage ?prov:qualifiedForm} through [qualifiedUsage] {+prov:qualifiedUsage ?prov:qualifiedForm}, answering to [wasUsedBy] {prov:inverse}. [generated] {=prov:generated .rdf:Property label} flips it — an [activity] {+prov:Activity ?domain} produced an [entity] {+prov:Entity ?range}, a [subproperty] {+prov:influenced ?subPropertyOf}, answering to [wasGeneratedBy] {prov:inverse}, formally [inverse] {+prov:wasGeneratedBy ?owl:inverseOf}, [sharing] {+prov:Generation ?prov:sharesDefinitionWith} its definition with Generation — the expanded form naming its record class directly instead of qualifying through it. [wasGeneratedBy] {=prov:wasGeneratedBy .rdf:Property label} reads it from the entity's side — an [entity] {+prov:Entity ?domain} owes its being to an [activity] {+prov:Activity ?range}, a [subproperty] {+prov:wasInfluencedBy ?subPropertyOf}, [qualified] {+prov:Generation ?prov:qualifiedForm} through [qualifiedGeneration] {+prov:qualifiedGeneration ?prov:qualifiedForm}, [generated] {prov:inverse}. [invalidated] {=prov:invalidated .rdf:Property label} is the sunset — an [activity] {+prov:Activity ?domain} ended an [entity] {+prov:Entity ?range}, a [subproperty] {+prov:influenced ?subPropertyOf}, answering to [wasInvalidatedBy] {prov:inverse}, formally [inverse] {+prov:wasInvalidatedBy ?owl:inverseOf}, [sharing] {+prov:Invalidation ?prov:sharesDefinitionWith} its definition with Invalidation. [wasInvalidatedBy] {=prov:wasInvalidatedBy .rdf:Property label} — an [entity] {+prov:Entity ?domain} perished through an [activity] {+prov:Activity ?range}, a [subproperty] {+prov:wasInfluencedBy ?subPropertyOf}, [qualified] {+prov:Invalidation ?prov:qualifiedForm} through [qualifiedInvalidation] {+prov:qualifiedInvalidation ?prov:qualifiedForm}, [invalidated] {prov:inverse}.
 
@@ -66,6 +105,114 @@ Each binary relation has its qualified counterpart — a subproperty of [qualifi
 Collections gather, plans guide, roles explain. [Collection] {=prov:Collection .Class label} is an [entity] {+prov:Entity ?subClassOf} with members; [Bundle] {=prov:Bundle .Class label} is an [entity] {+prov:Entity ?subClassOf} that bundles provenance descriptions — provenance of provenance; [EmptyCollection] {=prov:EmptyCollection .Class label @en} is a [collection] {+prov:Collection ?subClassOf} with none; [Plan] {=prov:Plan .Class label} is an [entity] {+prov:Entity ?subClassOf} describing intended steps; [Role] {=prov:Role .Class label} is the function an entity or agent plays; [Location] {=prov:Location .Class label} is anywhere a thing can be — coordinates, addresses, rows. [hadMember] {=prov:hadMember .rdf:Property label} ties a [collection] {+prov:Collection ?domain} to an [entity] {+prov:Entity ?range}, a [subproperty] {+prov:wasInfluencedBy ?subPropertyOf}, [wasMemberOf] {prov:inverse}, [sharing] {+prov:Collection ?prov:sharesDefinitionWith}. [hadPlan] {=prov:hadPlan .rdf:Property label} ties an [association] {+prov:Association ?domain} to its [plan] {+prov:Plan ?range}, [wasPlanOf] {prov:inverse}, [sharing] {+prov:Plan ?prov:sharesDefinitionWith}.
 
 Two relations handle identity across descriptions. [alternateOf] {=prov:alternateOf .rdf:Property label} says two [entities] present aspects of the same thing — an [entity] {+prov:Entity ?domain} and another [entity] {+prov:Entity ?range}, [alternateOf] {prov:inverse}, [seeAlso] {+prov:specializationOf ?seeAlso}. [specializationOf] {=prov:specializationOf .rdf:Property label} narrows it — an [entity] {+prov:Entity ?domain} sharing all aspects of a more general [entity] {+prov:Entity ?range}, a [subproperty] {+prov:alternateOf ?subPropertyOf}, [generalizationOf] {prov:inverse}, [seeAlso] {+prov:alternateOf ?seeAlso}. And the derivation family deepens: [wasRevisionOf] {=prov:wasRevisionOf .rdf:Property label} — an [entity] {+prov:Entity ?domain} revised from another [entity] {+prov:Entity ?range}, a [subproperty] {+prov:wasDerivedFrom ?subPropertyOf}, [qualified] {+prov:Revision ?prov:qualifiedForm} through [qualifiedRevision] {+prov:qualifiedRevision ?prov:qualifiedForm}, [hadRevision] {prov:inverse}; [hadPrimarySource] {=prov:hadPrimarySource .rdf:Property label} — an [entity] {+prov:Entity ?domain} grounded in a [primary source] {+prov:Entity ?range}, a [subproperty] {+prov:wasDerivedFrom ?subPropertyOf}, [qualified] {+prov:PrimarySource ?prov:qualifiedForm} through [qualifiedPrimarySource] {+prov:qualifiedPrimarySource ?prov:qualifiedForm}, [wasPrimarySourceOf] {prov:inverse}. [hadUsage] {=prov:hadUsage .rdf:Property label} reaches back from a [derivation] {+prov:Derivation ?domain} to a [usage] {+prov:Usage ?range}, [wasUsedInDerivation] {prov:inverse}, [sharing] {+prov:Usage ?prov:sharesDefinitionWith}. [hadGeneration] {=prov:hadGeneration .rdf:Property label} reaches back from a [derivation] {+prov:Derivation ?domain} to a [generation] {+prov:Generation ?range}, [generatedAsDerivation] {prov:inverse}, [sharing] {+prov:Generation ?prov:sharesDefinitionWith}.
+
+### PROV-O Shapes
+
+The walk validates its own PROV-O usage through shapes that extract entities, activities, agents, and their relations into typed records.
+
+# Entity Shape {=prov:EntityShape .sh:NodeShape label}
+
+Every [entity] {+prov:Entity ?sh:targetClass} may carry **value** {+#eValue ?sh:property sh:name}, **generated at** {+#eGeneratedAt ?sh:property sh:name}, **invalidated at** {+#eInvalidatedAt ?sh:property sh:name}, **derived from** {+#eDerivedFrom ?sh:property sh:name}, **revision of** {+#eRevisionOf ?sh:property sh:name}, **quoted from** {+#eQuotedFrom ?sh:property sh:name}, **primary source** {+#ePrimarySource ?sh:property sh:name}, **alternate of** {+#eAlternateOf ?sh:property sh:name}, **specialization of** {+#eSpecializationOf ?sh:property sh:name}, **attributed to** {+#eAttributedTo ?sh:property sh:name}, **generated by** {+#eGeneratedBy ?sh:property sh:name}, **invalidated by** {+#eInvalidatedBy ?sh:property sh:name}, **influenced by** {+#eInfluencedBy ?sh:property sh:name}, or **location** {+#eLocation ?sh:property sh:name}.
+
+`Entity value` {=#eValue .sh:PropertyShape} Our [value] {+prov:value ?sh:path}.
+
+`Entity generated at — {$focusNode} wrong datatype` {=#eGeneratedAt .sh:PropertyShape sh:message} Our [generated at] {+prov:generatedAtTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype}.
+
+`Entity invalidated at — {$focusNode} wrong datatype` {=#eInvalidatedAt .sh:PropertyShape sh:message} Our [invalidated at] {+prov:invalidatedAtTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype}.
+
+`Entity derived from — {$focusNode} wrong type` {=#eDerivedFrom .sh:PropertyShape sh:message} Our [derived from] {+prov:wasDerivedFrom ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Entity revision of — {$focusNode} wrong type` {=#eRevisionOf .sh:PropertyShape sh:message} Our [revision of] {+prov:wasRevisionOf ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Entity quoted from — {$focusNode} wrong type` {=#eQuotedFrom .sh:PropertyShape sh:message} Our [quoted from] {+prov:wasQuotedFrom ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Entity primary source — {$focusNode} wrong type` {=#ePrimarySource .sh:PropertyShape sh:message} Our [primary source] {+prov:hadPrimarySource ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Entity alternate of — {$focusNode} wrong type` {=#eAlternateOf .sh:PropertyShape sh:message} Our [alternate of] {+prov:alternateOf ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Entity specialization of — {$focusNode} wrong type` {=#eSpecializationOf .sh:PropertyShape sh:message} Our [specialization of] {+prov:specializationOf ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Entity attributed to — {$focusNode} wrong type` {=#eAttributedTo .sh:PropertyShape sh:message} Our [attributed to] {+prov:wasAttributedTo ?sh:path} must be an [agent] {+prov:Agent ?sh:class}.
+
+`Entity generated by — {$focusNode} wrong type` {=#eGeneratedBy .sh:PropertyShape sh:message} Our [generated by] {+prov:wasGeneratedBy ?sh:path} must be an [activity] {+prov:Activity ?sh:class}.
+
+`Entity invalidated by — {$focusNode} wrong type` {=#eInvalidatedBy .sh:PropertyShape sh:message} Our [invalidated by] {+prov:wasInvalidatedBy ?sh:path} must be an [activity] {+prov:Activity ?sh:class}.
+
+`Entity influenced by` {=#eInfluencedBy .sh:PropertyShape} Our [influenced by] {+prov:wasInfluencedBy ?sh:path}.
+
+`Entity location — {$focusNode} wrong type` {=#eLocation .sh:PropertyShape sh:message} Our [location] {+prov:atLocation ?sh:path} must be a [location] {+prov:Location ?sh:class}.
+
+# Activities {=prov:Activities .sh:NodeShape label}
+
+Every [activity] {+prov:Activity ?sh:targetClass} may carry **started at** {+#aStartedAt ?sh:property sh:name}, **ended at** {+#aEndedAt ?sh:property sh:name}, **used** {+#aUsed ?sh:property sh:name}, **generated** {+#aGenerated ?sh:property sh:name}, **invalidated** {+#aInvalidated ?sh:property sh:name}, **informed by** {+#aInformedBy ?sh:property sh:name}, **associated with** {+#aAssociatedWith ?sh:property sh:name}, **started by** {+#aStartedBy ?sh:property sh:name}, **ended by** {+#aEndedBy ?sh:property sh:name}, **influenced by** {+#aInfluencedBy ?sh:property sh:name}, or **location** {+#aLocation ?sh:property sh:name}.
+
+`Activity started at — {$focusNode} wrong datatype` {=#aStartedAt .sh:PropertyShape sh:message} Our [started at] {+prov:startedAtTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype}.
+
+`Activity ended at — {$focusNode} wrong datatype` {=#aEndedAt .sh:PropertyShape sh:message} Our [ended at] {+prov:endedAtTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype}.
+
+`Activity used — {$focusNode} wrong type` {=#aUsed .sh:PropertyShape sh:message} Our [used] {+prov:used ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Activity generated — {$focusNode} wrong type` {=#aGenerated .sh:PropertyShape sh:message} Our [generated] {+prov:generated ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Activity invalidated — {$focusNode} wrong type` {=#aInvalidated .sh:PropertyShape sh:message} Our [invalidated] {+prov:invalidated ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Activity informed by — {$focusNode} wrong type` {=#aInformedBy .sh:PropertyShape sh:message} Our [informed by] {+prov:wasInformedBy ?sh:path} must be an [activity] {+prov:Activity ?sh:class}.
+
+`Activity associated with — {$focusNode} wrong type` {=#aAssociatedWith .sh:PropertyShape sh:message} Our [associated with] {+prov:wasAssociatedWith ?sh:path} must be an [agent] {+prov:Agent ?sh:class}.
+
+`Activity started by — {$focusNode} wrong type` {=#aStartedBy .sh:PropertyShape sh:message} Our [started by] {+prov:wasStartedBy ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Activity ended by — {$focusNode} wrong type` {=#aEndedBy .sh:PropertyShape sh:message} Our [ended by] {+prov:wasEndedBy ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+`Activity influenced by` {=#aInfluencedBy .sh:PropertyShape} Our [influenced by] {+prov:wasInfluencedBy ?sh:path}.
+
+`Activity location — {$focusNode} wrong type` {=#aLocation .sh:PropertyShape sh:message} Our [location] {+prov:atLocation ?sh:path} must be a [location] {+prov:Location ?sh:class}.
+
+# Agent Shape {=prov:AgentShape .sh:NodeShape label}
+
+Every [agent] {+prov:Agent ?sh:targetClass} may carry **acted on behalf of** {+#agActedOnBehalfOf ?sh:property sh:name}, **influenced by** {+#agInfluencedBy ?sh:property sh:name}, or **location** {+#agLocation ?sh:property sh:name}.
+
+`Agent acted on behalf of — {$focusNode} wrong type` {=#agActedOnBehalfOf .sh:PropertyShape sh:message} Our [acted on behalf of] {+prov:actedOnBehalfOf ?sh:path} must be an [agent] {+prov:Agent ?sh:class}.
+
+`Agent influenced by` {=#agInfluencedBy .sh:PropertyShape} Our [influenced by] {+prov:wasInfluencedBy ?sh:path}.
+
+`Agent location — {$focusNode} wrong type` {=#agLocation .sh:PropertyShape sh:message} Our [location] {+prov:atLocation ?sh:path} must be a [location] {+prov:Location ?sh:class}.
+
+# Collection Shape {=prov:CollectionShape .sh:NodeShape label}
+
+Every [collection] {+prov:Collection ?sh:targetClass} may carry **member** {+#cMember ?sh:property sh:name}.
+
+`Collection member — {$focusNode} wrong type` {=#cMember .sh:PropertyShape sh:message} Our [member] {+prov:hadMember ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+# Bundle Shape {=prov:BundleShape .sh:NodeShape label}
+
+Every [bundle] {+prov:Bundle ?sh:targetClass} may carry **member** {+#bMember ?sh:property sh:name}.
+
+`Bundle member — {$focusNode} wrong type` {=#bMember .sh:PropertyShape sh:message} Our [member] {+prov:hadMember ?sh:path} must be an [entity] {+prov:Entity ?sh:class}.
+
+# Empty Collection Shape {=prov:EmptyCollectionShape .sh:NodeShape label}
+
+Every [empty collection] {+prov:EmptyCollection ?sh:targetClass} — a `prov:Collection` without members — must have no **member** {+#ecMember ?sh:property sh:name}.
+
+`Empty collection member — {$focusNode} has members` {=#ecMember .sh:PropertyShape sh:message} Our [member] {+prov:hadMember ?sh:path} expects at most [0] {sh:maxCount ^^xsd:integer}.
+
+# Association Shape {=prov:AssociationShape .sh:NodeShape label}
+
+Every [association] {+prov:Association ?sh:targetClass} may carry **plan** {+#asPlan ?sh:property sh:name}.
+
+`Association plan — {$focusNode} wrong type` {=#asPlan .sh:PropertyShape sh:message} Our [plan] {+prov:hadPlan ?sh:path} must be a [plan] {+prov:Plan ?sh:class}.
+
+# Influence Shape {=prov:InfluenceShape .sh:NodeShape label}
+
+Every [influence] {+prov:Influence ?sh:targetClass} — a qualified relation record — may carry **influencer** {+#iInf ?sh:property sh:name}, **at time** {+#iAtTime ?sh:property sh:name}, **had activity** {+#iHadActivity ?sh:property sh:name}, or **role** {+#iHadRole ?sh:property sh:name}.
+
+`Influence influencer` {=#iInf .sh:PropertyShape} Our [influencer] {+prov:influencer ?sh:path}.
+
+`Influence at time — {$focusNode} wrong datatype` {=#iAtTime .sh:PropertyShape sh:message} Our [at time] {+prov:atTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype}.
+
+`Influence had activity — {$focusNode} wrong type` {=#iHadActivity .sh:PropertyShape sh:message} Our [had activity] {+prov:hadActivity ?sh:path} must be an [activity] {+prov:Activity ?sh:class}.
+
+`Influence role — {$focusNode} wrong type` {=#iHadRole .sh:PropertyShape sh:message} Our [role] {+prov:hadRole ?sh:path} must be a [role] {+prov:Role ?sh:class}.
 
 ## SHACL
 
@@ -96,3 +243,4 @@ Annotation properties document shapes. [severity] {=sh:severity .rdf:Property la
 Constraint components are the machinery that validates. A [Constraint component] {=sh:ConstraintComponent .Class label} declares how a particular constraint works; each takes [Parameter] {=sh:Parameter .Class label} through the [parameter] {=sh:parameter .rdf:Property label} property. [Parameterizable] {=sh:Parameterizable .Class label} is the superclass of anything that can be parameterized — shapes and components alike. [Node kind] {=sh:NodeKind .Class label} enumerates the four node types; [Severity] {=sh:Severity .Class label} enumerates the three violation levels. [optional] {=sh:optional .rdf:Property label} marks a [parameter] {+sh:Parameter ?domain} as not required.
 
 Validation produces reports. A [Validator] {=sh:Validator .Class label} is the engine that executes shapes. [qualified value shapes disjoint] {=sh:qualifiedValueShapesDisjoint .rdf:Property label} on a [shape] {+sh:Shape ?domain} requires that no single [value] {+rdfs:Resource ?range} satisfy more than one qualified value shape. [conforms] {=sh:conforms .rdf:Property label} is the boolean verdict on a [Validation report] {+sh:ValidationReport ?domain} — true if no violations occurred. A [Validation report] {=sh:ValidationReport .Class label} collects the results; each [Validation result] {=sh:ValidationResult .Class label} describes a single failure. [result] {=sh:result .rdf:Property label} attaches a [result] {+sh:ValidationResult ?range} to a [report] {+sh:ValidationReport ?domain}. [result severity] {=sh:resultSeverity .rdf:Property label} classifies a [result] {+sh:ValidationResult ?domain} as [Violation] {+sh:Violation ?range}, [Warning] {+sh:Warning ?range}, or [Info] {+sh:Info ?range}. [result message] {=sh:resultMessage .rdf:Property label} provides the human-readable [text] {+xsd:string ?range} of a [result] {+sh:ValidationResult ?domain}.
+
