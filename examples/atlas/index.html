@@ -91,7 +91,11 @@
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin-left: auto
+      margin-left: auto;
+      flex-wrap: nowrap;
+      overflow: hidden;
+      max-width: 90vw;
+      overflow-x: scroll;
     }
 
     .chip {
@@ -185,12 +189,74 @@
       opacity: .7
     }
 
-    #score {
-      padding-top: 0
-    }
-
     .bad {
       color: #ff8a8f
+    }
+
+    #why {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      width: min(360px, calc(100% - 60px));
+      max-height: calc(100% - 16px);
+      overflow: auto;
+      background: #0a0e16ee;
+      border: 1px solid #2a3850;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      z-index: 6
+    }
+
+    #why h4 {
+      margin: 0 0 4px;
+      font-size: 13px
+    }
+
+    #why h4 em {
+      color: #8798b3;
+      font-weight: 400;
+      font-style: normal;
+      margin-left: 6px
+    }
+
+    #why .x {
+      float: right;
+      width: 24px;
+      height: 24px;
+      padding: 0
+    }
+
+    #why .mind {
+      border-top: 1px solid #ffffff14;
+      padding: 4px 0
+    }
+
+    #why .fact {
+      margin-left: 8px
+    }
+
+    #why code {
+      color: #8798b3
+    }
+
+    #why .fh {
+      color: #5fd38d
+    }
+
+    #why .hs {
+      color: #f2b134
+    }
+
+    #why .key {
+      border-top: 1px solid #ffffff14;
+      padding-top: 4px;
+      color: #8798b3
+    }
+
+    #why .gap {
+      margin-left: 8px;
+      color: #e0555a
     }
 
     #tip {
@@ -509,19 +575,15 @@
       line-height: 1.6
     }
 
-    .chips {
-      flex-wrap: nowrap;
-      overflow: hidden;
-      margin-left: 0
-    }
+
 
     #stats {
       flex: 1 1 100%;
       display: flex;
+      flex-wrap: wrap;
       gap: 12px;
       justify-content: space-between;
       align-items: center;
-      height: 26px
     }
 
     .chip {
@@ -541,13 +603,11 @@
 
     .chips.minor {
       flex: 1 1 100%;
-      height: 20px;
       font-size: 12px
     }
 
     .chips.minor .chip {
       background: none;
-      padding: 0 8px 0 0;
       color: #9fb0c8
     }
 
@@ -879,6 +939,17 @@ Every [Feature] {+w:Feature ?sh:targetClass} must know at least one **trail** {+
 [1] {sh:minCount ^^xsd:integer}
 [linkedTo] {+w:linkedTo ?sh:path}
 
+## Legs {=w:LegShape .sh:NodeShape label}
+A trail used to say *where* a place is. A **leg** says how to get from one named place to another: [Every Leg] {+w:Leg ?sh:targetClass} starts **from** {+#lgF ?sh:property sh:name} a place, goes **to** {+#lgT ?sh:property sh:name} one, **bears** {+#lgB ?sh:property sh:name} toward a wind and **spans** {+#lgS ?sh:property sh:name} a band: beside, near, far or very far. Nothing here is a number of tiles; the explorers carry this, trade it, and doubt it.
+[A leg starts somewhere — {$focusNode}] {=#lgF .sh:PropertyShape sh:message}
+[from] {+w:from ?sh:path}
+[A leg goes somewhere — {$focusNode}] {=#lgT .sh:PropertyShape sh:message}
+[to] {+w:to ?sh:path}
+[A leg bears toward a wind — {$focusNode}] {=#lgB .sh:PropertyShape sh:message}
+[bearing] {+w:bearing ?sh:path}
+[A leg spans a band — {$focusNode}] {=#lgS .sh:PropertyShape sh:message}
+[band] {+w:band ?sh:path}
+
 ## Reach {=w:ReachShape .sh:NodeShape label}
 [The atlas] {+w:atlas ?sh:targetNode} is a finished survey once it **holds** {+#reH ?sh:property sh:name} twenty places or more.
 [The atlas must hold at least twenty places — {$focusNode}] {=#reH .sh:PropertyShape sh:message}
@@ -1092,6 +1163,11 @@ The numbers the world runs on are data, not code. Each is a literal on this node
 [2] {w:beds ^^xsd:integer}
 [3] {w:roughHunger ^^xsd:integer}
 [7] {w:feastEvery ^^xsd:integer}
+[1] {w:legs ^^xsd:integer}
+[5] {w:leadRank ^^xsd:integer}
+[3] {w:bandAdjacent ^^xsd:integer}
+[8] {w:bandNear ^^xsd:integer}
+[16] {w:bandFar ^^xsd:integer}
 
 ## Elevation {=w:elevation .w:Bands label}
 Elevation is a gradient until someone names its steps. Each literal is the highest elevation a band covers; the explorers must agree on each band's word like any other, and a new band is a new word.
@@ -1280,6 +1356,7 @@ How events are told. Each line is a template: `%name%` is filled from the event.
 [%who% met the others at %where% at %hour% and compared what each had seen.] {w:assembled}
 [%who% and %other% pointed at the same things and agreed on %n% word(s): %words%.] {w:agreed}
 [%who% learned %n% new word(s) from %other%: %words%.] {w:worded}
+[%who% had only heard of %what%; %other% had seen for real and settled it, no journey needed.] {w:answered}
 [The tide turned against them: the loss, which had been falling, began to rise (%from%%% to %to%%%).] {w:turnUp}
 [The tide turned: the loss, which had been rising, began to fall (%from%%% to %to%%%).] {w:turnDown}
 [%what%] {w:episode}
@@ -1430,6 +1507,14 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
     // --------- facts: a reality quad with a reach, tagged with the subject's classes ---------
     // reach: Chebyshev distance (from the tile that carries the fact) at which it becomes perceivable.
     const nodeO = v => ({ n: v }), litO = (v, dt) => ({ l: String(v), dt })
+    // --------- legs: route knowledge. A leg is a small graph node — from a place, to a place, which way it bears (a wind), how far it spans (a band) —
+    // so explorers can say "the Ruin lies far north-east of the Spring" instead of "at 34,8", trade that, and doubt it.
+    const WINDS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'], VEC = WINDS.map((_, i) => [Math.round(Math.cos(i * Math.PI / 4)), Math.round(Math.sin(i * Math.PI / 4))])
+    const BANDS = ['Adjacent', 'Near', 'Far', 'Distant'], MID = { Adjacent: 2, Near: 5, Far: 12, Distant: 20 }, RING = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3], [6, 0], [-6, 0], [0, 6], [0, -6]]
+    const windOf = (dx, dy) => WINDS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8]
+    const bandOf = (R, d) => d <= R.bandAdjacent ? 'Adjacent' : d <= R.bandNear ? 'Near' : d <= R.bandFar ? 'Far' : 'Distant'
+    const WIND_WORD = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' }, BAND_WORD = { Adjacent: 'just', Near: 'a little', Far: 'far', Distant: 'very far' }
+    const LEG_FIELD = {}                                                    // predicate → field of an explorer's leg record (filled once w() exists, below)
     const mk = (s, p, o, reach, kinds) => ({ s, p, o, reach, kinds, k: s + '|' + p + '|' + (o.n ?? o.l + '^' + (o.dt || '')) })
     const ATLAS = w('atlas'), R_EVAL = 6
     const OVERLAY = new Set(['North', 'South', 'East', 'West', 'Central', 'Near'])
@@ -1548,13 +1633,14 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
       }
       for (const f of feats) f.links.sort()
 
+      const ctl = { rules: null }                                            // set by createSim: the workbench rules the world's trails and legs follow
       // lazily built fact lists per tile
       const cache = new Map()
       const terrClass = t => classTermFacts(TERRAINS[t].id, 'Terrain', TERRAINS[t], SIGHT, TERRAINS[t].cost === Infinity ? 1 : 0).concat(classTermFacts('Terrain', null, ROOTS.Terrain))
       const featClass = f => { const k = KIND[f.kind], g = GROUPS[k.group]; return classTermFacts(k.id, k.group, k).concat(classTermFacts(k.group, 'Feature', g), classTermFacts('Feature', null, ROOTS.Feature)) }
       const featStub = g => {
         const k = KIND[g.kind], gr = GROUPS[k.group], K = [w(k.id), w(k.group), w('Feature')]
-        return [...stubbed([...K.map(c => mk(g.id, TYPE, nodeO(c), 0, K)), mk(g.id, w('at'), nodeO(tileIri(g.x, g.y)), 0, K), mk(ATLAS, w('holds'), nodeO(g.id), 0, [])]),
+        return [...stubbed([...K.map(c => mk(g.id, TYPE, nodeO(c), 0, K)), ...(ctl.rules?.legs === 2 ? [] : [mk(g.id, w('at'), nodeO(tileIri(g.x, g.y)), 0, K)]), mk(ATLAS, w('holds'), nodeO(g.id), 0, [])]),
         ...stubClassFacts(k.id, k.group, k), ...stubClassFacts(k.group, 'Feature', gr), ...stubClassFacts('Feature', null, ROOTS.Feature)]
       }
       const factsAt = i => {
@@ -1569,7 +1655,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
           const k = KIND[f.kind], g = GROUPS[k.group], FK = [w(k.id), w(k.group), w('Feature')]
           out.push(...FK.map(c => mk(f.id, TYPE, nodeO(c), SIGHT, FK)), mk(f.id, w('at'), nodeO(ti), SIGHT, FK), mk(ATLAS, w('holds'), nodeO(f.id), SIGHT, []),
             mk(f.id, w('richness'), litO(f.richness, XSD + 'integer'), 0, FK), ...(f.stock !== undefined ? [mk(f.id, w('stock'), litO(f.stock, XSD + 'integer'), SIGHT, FK)] : []), ...(f.population !== undefined ? [mk(f.id, w('population'), litO(f.population, XSD + 'integer'), SIGHT, FK)] : []), mk(f.id, w(g.prop), litO(f[g.prop], XSD + 'integer'), 0, FK), ...featClass(f))
-          for (const gid of f.links) { out.push(mk(f.id, w('linkedTo'), nodeO(gid), 0, FK)); out.push(...featStub(byId.get(gid))) }
+          for (const gid of f.links) { out.push(mk(f.id, w('linkedTo'), nodeO(gid), 0, FK)); out.push(...featStub(byId.get(gid))); if (ctl.rules?.legs) out.push(...legFacts(ctl.rules, f, byId.get(gid))) }
         }
         cache.set(i, out); return out
       }
@@ -1580,11 +1666,11 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
       }
       // the ground changes: moisture drifts, and everything dynamic is re-read from the world each dawn
       const drift = (n, day) => { for (let j = 0; j < n; j++) { const i = Math.floor(hash(j, day, seed + 77) * N); moist[i] = Math.max(0, Math.min(9, moist[i] + (hash(i, day, seed + 5) > 0.5 ? 1 : -1))); cache.delete(i) } }
-      return { drift, refresh: () => cache.clear(), road: new Uint8Array(N), wear: new Float32Array(N), seed, W, H, N, terr, elev, moist, heart, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
+      return { ctl, drift, refresh: () => cache.clear(), road: new Uint8Array(N), wear: new Float32Array(N), seed, W, H, N, terr, elev, moist, heart, land, feats, byId, addFeature, factsAt, idx, featAt: i => at.get(i) || null }
     }
 
     // --------- workbench: the ladder of dormant stage modules ---------
-    const RULES = { foodPerPop: 30, orePerPop: 80, growthPct: 8, shrinkPct: 10, load: 6, range: 4, roadAt: 8, fadePct: 85, roadKeep: 3, swing: 3, assemblyAt: 14, assemblyFor: 6, driftPct: 3, halfLifeTerrain: 20, halfLifeFeature: 6, tolerance: 1, staleAfterDays: 6, seasonDays: 10, seasonPct: 50, settlementLayers: 2, roadLayers: 4, roadMin: 4, regionMin: 14, beds: 1, roughHunger: 3, feastEvery: 7 }
+    const RULES = { foodPerPop: 30, orePerPop: 80, growthPct: 8, shrinkPct: 10, load: 6, range: 4, roadAt: 8, fadePct: 85, roadKeep: 3, swing: 3, assemblyAt: 14, assemblyFor: 6, driftPct: 3, halfLifeTerrain: 20, halfLifeFeature: 6, tolerance: 1, staleAfterDays: 6, seasonDays: 10, seasonPct: 50, settlementLayers: 2, roadLayers: 4, roadMin: 4, regionMin: 14, beds: 1, roughHunger: 3, feastEvery: 7, legs: 1, leadRank: 5, bandAdjacent: 3, bandNear: 8, bandFar: 16 }
     function loadWorkbench(text) {
       const r = parse({ text }), by = new Map()
       for (const q of r.quads) { if (!by.has(q.subject.value)) by.set(q.subject.value, []); by.get(q.subject.value).push(q) }
@@ -1655,6 +1741,11 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
 
     // --------- an explorer ---------
     const lit = f => f.o.n !== undefined ? DF.namedNode(f.o.n) : DF.literal(f.o.l, f.o.dt ? DF.namedNode(f.o.dt) : undefined)
+    for (const [p, f] of [['from', 'from'], ['to', 'to'], ['bearing', 'wind'], ['band', 'band']]) LEG_FIELD[w(p)] = f
+    const legFacts = (R, a, b) => {
+      const id = w(`leg-${a.x}-${a.y}-${b.x}-${b.y}`), K = [w('Leg')], dx = b.x - a.x, dy = b.y - a.y
+      return [mk(id, TYPE, nodeO(w('Leg')), 0, K), mk(id, w('from'), nodeO(a.id), 0, K), mk(id, w('to'), nodeO(b.id), 0, K), mk(id, w('bearing'), nodeO(w(windOf(dx, dy))), 0, K), mk(id, w('band'), nodeO(w(bandOf(R, Math.max(Math.abs(dx), Math.abs(dy))))), 0, K)]
+    }
     const quadOf = f => f.q || (f.q = DF.quad(DF.namedNode(f.s), DF.namedNode(f.p), lit(f)))
 
     function newAgent(sim, def, i) {
@@ -1664,7 +1755,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
         x: 0, y: 0, know: new Int8Array(sim.world.N).fill(-1), seenAt: new Map(),
         mem: [], keys: new Set(), types: new Map(), instances: new Map(), atOf: new Map(),
         stage: 0, stageGate: st0, worldview: HEADER + '\n\n' + (st0?.text || ''), sh: null, shError: null,
-        report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, quests: {}, bed: undefined, doing: '', story: [], recent: [], lex: new Set(), held: new Map(), stamp: new Map(), seenT: new Int32Array(sim.world.N).fill(-1), met: new Set(), bio: null, request: null, reqDone: new Set()
+        report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, quests: {}, bed: undefined, doing: '', story: [], recent: [], lex: new Set(), held: new Map(), stamp: new Map(), src: new Map(), leg: new Map(), search: new Map(), seenT: new Int32Array(sim.world.N).fill(-1), met: new Set(), bio: null, request: null, reqDone: new Set()
       }
       setWorldview(sim, a, a.worldview)
       // the atlas starts as a bare node: a thing that can be asked about
@@ -1681,6 +1772,8 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
       if (p === TYPE || p === SUB) return true
       return sh.paths.has(p)
     }
+    const HEARSAY = 0.8, CONFIRMED = 0.95                                 // told by a witness: 0.8 · each retelling thins it · a witness who answers later lifts it to 0.95
+    const AT = w('at'), BEARING = w('bearing')
     const VOLATILE = new Set(['moisture', 'stock', 'population'].map(w))      // the facts that drift; shapes ask whether they are known, never what they are
     function addFact(a, f, force) {
       if (!force && !accepts(a, f.s, f.kinds, f.p)) return false
@@ -1695,6 +1788,8 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
       if (f.p === TYPE && f.o.n) {
         if (!a.types.has(f.s)) a.types.set(f.s, new Set()); a.types.get(f.s).add(f.o.n)
         if (!a.instances.has(f.o.n)) a.instances.set(f.o.n, new Set()); a.instances.get(f.o.n).add(f.s)
+      } else if (LEG_FIELD[f.p]) {
+        (a.leg.get(f.s) || a.leg.set(f.s, {}).get(f.s))[LEG_FIELD[f.p]] = f.o.n
       } else if (f.p === w('at')) { const t = tileFromIri(f.o.n); if (t) a.atOf.set(f.s, t[1] * 1e4 + t[0]) }
       return true
     }
@@ -1711,7 +1806,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
           // remember where an instance of a word was met: that is where its definition lives
           if (!f.stub && f.p === TYPE && f.o.n === CLASS && accepts(a, f.s, f.kinds, f.p)) { const l = a.seenAt.get(f.s) || a.seenAt.set(f.s, []).get(f.s); if (l.length < 4 && !l.includes(i)) l.push(i) }
           if ((f.p === LABEL || f.p === COMMENT) && f.kinds.length === 1 && f.kinds[0] === CLASS && !a.lex.has(f.s)) { (a.held.get(f.s) || a.held.set(f.s, []).get(f.s)).push(f); continue }   // seen, but not yet agreed: no word for it
-          const nf = named(sim, f); if (addFact(a, nf) || a.keys.has(nf.k)) a.stamp.set(nf.k, sim.tick)      // every sighting dates the memory
+          const nf = named(sim, f); if (addFact(a, nf) || a.keys.has(nf.k)) { a.stamp.set(nf.k, sim.tick); if (a.src.size) a.src.delete(nf.k) }      // every sighting dates the memory, and makes it first-hand
         }
         if (d <= 1) for (const f of partFacts(sim, a, i)) if (addFact(a, f) || a.keys.has(f.k)) a.stamp.set(f.k, sim.tick)
       }
@@ -1733,25 +1828,58 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
     function exchange(sim, a, b) {
       // each side learns what the other knows — but only what fits its own lens
       const give = (from, to) => {
-        let n = 0; const words = []
+        let n = 0, confirmed = 0; const late = [], words = [], answers = [], asked = new Set((to.report?.violations || []).map(v => v.focusNode))     // what the listener is still missing is what the teller answers first
         for (let i = 0; i < from.know.length; i++) if (to.know[i] < 0 && from.know[i] >= 0) to.know[i] = from.know[i]
         for (const [c, l] of from.seenAt) { const m = to.seenAt.get(c) || to.seenAt.set(c, []).get(c); for (const t of l) if (m.length < 4 && !m.includes(t)) m.push(t) }
         for (const q of from.mem) {
           const s = q.subject.value, p = q.predicate.value, kinds = [...(from.types.get(s) || [])]
           if (!accepts(to, s, kinds, p)) continue
+          if (p === AT && sim.rules.legs === 2 && !to.atOf.has(s) && to.sh.paths.has(BEARING) && q.object.value.startsWith(NS + 't-')) { late.push([s, q.object.value, from.src.get(s + '|' + p + '|' + q.object.value)]); continue }   // a place we have never placed: not "where", but "which way from somewhere we know"
           const k = s + '|' + p + '|' + (q.object.termType === 'NamedNode' ? q.object.value : q.object.value + '^' + (q.object.datatype?.value || ''))
           const o = q.object.termType === 'NamedNode' ? nodeO(q.object.value) : litO(q.object.value, q.object.datatype?.value)
           if (VOLATILE.has(p)) { const mine = to.slot?.get(s + '|' + p); if (mine && (to.stamp.get(mine.k) ?? -1) >= (from.stamp.get(k) ?? sim.tick)) continue }   // never swap a fresher memory for an older one
           const f = { s, p, o, reach: 0, kinds, k, q }
           const fresh = !to.keys.has(k); addFact(to, f)
-          if (to.keys.has(k)) { const t = from.stamp.get(k) ?? sim.tick; if (t > (to.stamp.get(k) ?? -1)) to.stamp.set(k, t); if (fresh) { n++; if (p === COMMENT) words.push(short(s).replace('w:', '')) } }
+          if (to.keys.has(k)) {
+            const t = from.stamp.get(k) ?? sim.tick; if (t > (to.stamp.get(k) ?? -1)) to.stamp.set(k, t); if (fresh) { n++; if (p === COMMENT) words.push(short(s).replace('w:', '')) }
+            const theirs = from.src.get(k), mine = to.src.get(k)                                // hearsay: how sure, and through whom
+            if (fresh && !(p === TYPE || p === COMMENT)) to.src.set(k, { c: +((theirs ? theirs.c : 1) * HEARSAY).toFixed(2), chain: [...(theirs?.chain || []), from.id].slice(-5), t: sim.tick, t0: t })
+            else if (mine && !theirs && p !== TYPE) { to.src.set(k, { c: CONFIRMED, chain: [from.id], t: sim.tick, t0: t, confirmed: true }); confirmed++; if (asked.has(s) && (sim.world.byId.has(s) || tileFromIri(s))) { const d = describeIri(sim, s); if (answers.length < 3 && !answers.includes(d)) answers.push(d) } }
+          }   // someone who saw it answers: no visit needed
         }
-        return { n, words }
+        for (const [s, ti, theirs] of late) {                                // tell it as a leg from the nearest landmark the listener can place
+          const t = tileFromIri(ti), target = { id: s, x: t[0], y: t[1] }; let ref = null, rd = 1e9
+          for (const [id, v] of to.atOf) { if (id === s || !id.startsWith(NS + 'f-')) continue; const f = sim.world.byId.get(id), x = v % 1e4, y = Math.floor(v / 1e4), d = Math.max(Math.abs(x - t[0]), Math.abs(y - t[1])) - (f?.place || f?.kind === 'Settlement' ? 4 : 0); if (d < rd) { rd = d; ref = { id, x, y } } }
+          if (!ref) continue
+          for (const lf of legFacts(sim.rules, ref, target)) if (addFact(to, lf)) { n++; to.src.set(lf.k, { c: +((theirs ? theirs.c : 1) * HEARSAY).toFixed(2), chain: [...(theirs?.chain || []), from.id].slice(-5), t: sim.tick, t0: sim.tick }); to.stamp.set(lf.k, sim.tick) }
+        }
+        return { n, words, confirmed, answers }
       }
       const agreed = agree(sim, a, b), ab = give(a, b), ba = give(b, a)
-      return { agreed, toB: ab.n, toA: ba.n, wordsB: ab.words, wordsA: ba.words }
+      return { agreed, toB: ab.n, toA: ba.n, wordsB: ab.words, wordsA: ba.words, confirmed: ab.confirmed + ba.confirmed, answered: [[a, b, ba.answers], [b, a, ab.answers]] }
     }
 
+    // "Ask why?" — a read-only look at what each mind holds about a tile and its feature: the value, how sure, and through whom it came.
+    // It changes nothing in the world, so asking never alters a run.
+    function why(sim, x, y) {
+      const { W } = sim.world, i = y * W + x, f = sim.world.factsAt(i).find(q => q.s.startsWith(NS + 'f-'))?.s, subjects = [tileIri(x, y), ...(f ? [f] : [])], name = id => sim.agents.find(a => a.id === id)?.name || id
+      const val = o => o.termType === 'NamedNode' ? (sim.regions?.find(r => r.iri === o.value) ? partsLabel(sim, sim.regions.find(r => r.iri === o.value).parts) : sim.roads?.find(r => r.iri === o.value) ? partsLabel(sim, sim.roads.find(r => r.iri === o.value).parts) : describeIri(sim, o.value)) : o.value
+      const minds = sim.agents.map(a => {
+        const facts = []
+        for (const q of a.mem) {
+          const s = q.subject.value; if (!subjects.includes(s) || q.predicate.value === TYPE) continue
+          const k = s + '|' + q.predicate.value + '|' + (q.object.termType === 'NamedNode' ? q.object.value : q.object.value + '^' + (q.object.datatype?.value || '')), e = a.src.get(k)
+          facts.push({ about: s === subjects[0] ? 'tile' : 'feature', what: short(q.predicate.value).replace('w:', ''), value: val(q.object), c: e ? e.c : 1, firsthand: !e, confirmed: !!e?.confirmed, chain: e ? e.chain.map(name) : [], told: e ? whenText(e.t) : null, saw: whenText(e ? e.t0 : (a.stamp.get(k) ?? a.seenT[i])) })
+        }
+        const bare = x => String(x).replace(/^.*[:#/]/, ''), routes = [...a.leg.entries()].filter(([, L]) => subjects.includes(L.to) && L.wind && L.band).slice(0, 4).map(([id, L]) => {
+          const e = a.src.get(id + '|' + w('to') + '|' + L.to)    // "far north-east of the Spring", and how the explorer came by it
+          return { text: `${BAND_WORD[bare(L.band)]} ${WIND_WORD[bare(L.wind)]} of ${describeIri(sim, L.from)}`, c: e ? e.c : 1, firsthand: !e, chain: e ? e.chain.map(name) : [] }
+        })
+        const open = (a.report?.violations || []).filter(v => subjects.includes(v.focusNode)).map(v => ({ message: String(v.message || '').replace(/ — .*$/, ''), shape: short(v.shape) }))
+        return { name: a.name, color: a.color, knows: a.know[i] >= 0, seen: a.seenT[i] >= 0 ? whenText(a.seenT[i]) : null, facts: facts.slice(0, 10), routes, open: open.slice(0, 4) }
+      })
+      return { x, y, title: f ? describeIri(sim, f) : `tile ${x},${y}`, terrain: TERRAINS[sim.world.terr[i]].label, minds }
+    }
     const completeCount = (report, shapeIri) => {
       const bad = new Set(report.violations.filter(v => v.shape && v.shape.split('#')[0] === shapeIri).map(v => v.focusNode))
       return Object.keys(report.records[shapeIri] || {}).filter(n => !bad.has(n)).length
@@ -1781,6 +1909,16 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
     const firstStep = (prev, from, to) => { let c = to; for (let g = 0; g < 4000 && prev[c] !== from && prev[c] >= 0; g++) c = prev[c]; return c }
     const pathTo = (prev, from, to) => { const p = []; let c = to; for (let g = 0; g < 4000 && c !== from && c >= 0; g++) { p.push(c); c = prev[c] } return p.reverse() }
 
+    // the best route we hold to a place we cannot yet place: the most precise leg from a landmark we can place → where it points
+    function lead(a, focus) {
+      let best = null, bd = 1e9
+      for (const L of a.leg.values()) {
+        if (L.to !== focus || !L.wind || !L.band) continue; const at = a.atOf.get(L.from); if (at === undefined) continue
+        const band = L.band.replace(/^.*[:#/]/, ''), d = BANDS.indexOf(band) * 100 + Math.max(Math.abs(at % 1e4 - a.x), Math.abs(Math.floor(at / 1e4) - a.y)); if (d < bd) { bd = d; best = [at % 1e4, Math.floor(at / 1e4), L.wind.replace(/^.*[:#/]/, ''), band] }
+      }
+      if (!best) return null; const v = VEC[WINDS.indexOf(best[2])] || [0, 0], m = MID[best[3]] || 5
+      return [best[0] + v[0] * m, best[1] + v[1] * m]
+    }
     function anchorsOf(sim, a, focus) {
       const W = sim.world.W, out = new Set(), t = tileFromIri(focus)
       if (t) out.add(t[1] * W + t[0])
@@ -1788,6 +1926,15 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
       if (!out.size) {
         for (const f of a.instances.get(focus) || []) { const v = a.atOf.get(f); if (v !== undefined) out.add(Math.floor(v / 1e4) * W + (v % 1e4)) }
         for (const i of a.seenAt.get(focus) || []) out.add(i)
+      }
+      if (!out.size && sim.rules.legs) {                                   // no coordinates, but a route: start from the landmark we know and search where the leg points
+        const c = lead(a, focus)
+        if (c) for (let k = a.search.get(focus) || 0; k < RING.length; k++) {
+          const x = Math.min(W - 1, Math.max(0, c[0] + RING[k][0])), y = Math.min(sim.world.H - 1, Math.max(0, c[1] + RING[k][1])), i = y * W + x
+          if (Math.max(Math.abs(x - a.x), Math.abs(y - a.y)) <= 1) { a.search.set(focus, k + 1); continue }   // got there and nothing: try the next spot round it
+          if (a.know[i] >= 0 && TERRAINS[a.know[i]].cost === Infinity) continue
+          a.search.set(focus, k); out.add(i); out.lead = true; break
+        }
       }
       // water can be met from the shore: an impassable anchor is stood on from a passable neighbour
       const res = new Set(), H = sim.world.H
@@ -1797,7 +1944,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (a.know[j] >= 0 && TERRAINS[a.know[j]].cost !== Infinity) res.add(j) }
         } else res.add(i)
       }
-      return [...res].sort((x, y) => x - y)
+      const sorted = [...res].sort((x, y) => x - y); sorted.lead = out.lead; return sorted
     }
 
     const tv = x => (x && x.value !== undefined ? x.value : x)
@@ -1856,14 +2003,15 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
       const claimed = k => others.some(o => o.task && o.task.claim === k)
       const cands = []; let explore = null
       for (const t of tasks.values()) {
-        const anchors = anchorsOf(sim, a, t.focus).filter(i => dist[i] < Infinity)
+        const raw = anchorsOf(sim, a, t.focus), anchors = raw.filter(i => dist[i] < Infinity)
+        if (raw.lead) t.rank = Math.min(t.rank, sim.rules.leadRank / 100)       // a lead to a named place nobody has stood at yet: curiosity pulls
         if (!anchors.length) { explore = Math.min(explore ?? 99, t.rank); t.anchored = false; continue }
         anchors.sort((x, y) => dist[x] - dist[y] || x - y)
         t.anchored = true; t.target = anchors[0]; t.cost = dist[t.target]; t.claim = t.key
         if (!claimed(t.claim)) cands.push(t)
       }
       // the commons speaks first: a measurement only this lens can make, or a founding everyone is called to
-      if (a.request && !a.reqDone.has(a.request.key) && dist[a.request.target] < Infinity) { const r = a.request; cands.push({ key: r.key, rank: -1, cost: dist[r.target], target: r.target, claim: r.key, focus: r.focus, path: r.path, message: r.message, request: true }) }
+      if (a.request && !a.reqDone.has(a.request.key) && dist[a.request.target] < Infinity) { const r = a.request, tg = r.est && !a.atOf.has(r.focus) ? anchorsOf(sim, a, r.focus)[0] ?? r.target : r.target; cands.push({ key: r.key, rank: -1, cost: dist[tg], target: tg, claim: r.key, focus: r.focus, path: r.path, message: r.message, request: true }) }
       const want = [...a.held.keys()].filter(c => !a.lex.has(c)), ov = o => want.some(c => o.held.has(c) || o.lex.has(c)) ? 6 : 0, mate = want.length && others.filter(o => cheb([o.x, o.y], [a.x, a.y]) > 2 && dist[o.y * W + o.x] < Infinity).sort((p, q) => dist[p.y * W + p.x] - ov(p) - dist[q.y * W + q.x] + ov(q) || p.order - q.order)[0]
       if (mate) cands.push({ key: 'confer|' + mate.id, rank: 0.45, cost: dist[mate.y * W + mate.x], target: mate.y * W + mate.x, act: 'confer', doing: '🗣️', claim: null, focus: null, path: null, message: `Confer with ${mate.name} to agree on a word` })
       const ph = sim.tick % DAY, today = sim.day * DAY    // a daily hello: whoever it has not seen today is worth a walk, and the news travels with it
@@ -1927,6 +2075,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
         else if (p === w('linkedTo')) F(s).links.add(o)
         else if (p.startsWith(NS) && MEASURES[p.slice(NS.length)]) F(s).vals[p.slice(NS.length)] = +o
       }
+      if (sim.rules.legs) for (const f of feats.values()) if (!f.at) for (const a of sim.agents) { const c = lead(a, f.id); if (c) { f.at = [Math.min(sim.world.W - 1, Math.max(0, c[0])), Math.min(sim.world.H - 1, Math.max(0, c[1]))]; f.est = true; break } }   // heard of, not yet seen: placed by its best leg
       return [...feats.values()].filter(f => f.at).sort((a, b) => (a.id < b.id ? -1 : 1))
     }
     function buildSites(list) {
@@ -1966,7 +2115,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
         if (busy.has(key)) continue
         const pick = sim.agents.filter(a => !a.request && !a.reqDone.has(key) && a.sh.paths.has(r.path)).sort((p, q) => cheb([p.x, p.y], r.feat.at) - cheb([q.x, q.y], r.feat.at) || p.order - q.order)[0]
         if (!pick) continue
-        pick.request = { key, focus: r.feat.id, path: r.path, target: r.feat.at[1] * sim.world.W + r.feat.at[0], message: `Council request: measure ${short(r.path).replace('w:', '')}` }
+        pick.request = { key, focus: r.feat.id, path: r.path, target: r.feat.at[1] * sim.world.W + r.feat.at[0], est: !!r.feat.est, message: `Council request: measure ${short(r.path).replace('w:', '')}` }
         lg(`Council asks ${pick.name} for ${short(r.path).replace('w:', '')} at ${short(r.feat.id)} — ${short(r.site.id).replace('w:site-', 'site ')} cannot be judged without it`, 'council')
       }
       // proposals: a viable site, clear of existing settlements, calls everyone to found it
@@ -2356,6 +2505,11 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
     const named = (sim, f) => { if (f.p !== LABEL || f.kinds?.length !== 1 || f.kinds[0] !== CLASS) return f; const o = sim.wb.language[f.s.slice(NS.length)]; return o ? { ...f, o: litO(o), k: f.s + '|' + f.p + '|' + o + '^', q: null } : f }
     const partsLabel = (sim, parts) => parts.map(p => labelOf(sim, w(p))).join(' ')
     const placeLabel = (sim, f) => f.place ? partsLabel(sim, f.place.parts) : `${f.x},${f.y}`
+    const whenText = t => `day ${Math.floor(t / DAY)} ${String(Math.floor(t % DAY * 24 / DAY)).padStart(2, '0')}:${String(Math.floor(t % DAY * 1440 / DAY) % 60).padStart(2, '0')}`
+    function describeIri(sim, iri) {                                 // an IRI in words a person can read: the named place, the kind of feature and where, or the tile
+      const f = sim.world.byId.get(iri), t = tileFromIri(iri)
+      return f ? (f.place ? placeLabel(sim, f) : `${KINDS.find(k => k.id === f.kind)?.label || f.kind} at ${f.x},${f.y}`) : t ? `tile ${t[0]},${t[1]}` : short(iri)
+    }
     function sign(sim, c, agents) {
       const k = sim.contracts.get(c) || sim.contracts.set(c, { iri: c, tick: sim.tick, day: sim.day, by: [] }).get(c)
       for (const a of agents) { for (const f of a.held.get(c) || []) addFact(a, named(sim, f)); a.held.delete(c); a.lex.add(c); if (!k.by.includes(a.id)) k.by.push(a.id) }
@@ -2442,6 +2596,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
     function createSim({ workbench, seed = 7, W = 62, H = 42, world: text = '' }) {
       const wb = loadWorkbench(workbench), spec = text ? worldFrom(text) : genesis(seed, W, H), start = text || worldText(spec), world = makeWorld(spec, wb.bands); seed = spec.seed
       for (const k of Object.keys(GOOD)) delete GOOD[k]; Object.assign(GOOD, wb.goods)
+      world.ctl.rules = wb.rules
       const sim = { wb, world, start, camp: null, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], audit: { rows: [], overall: 0 }, sleeps: {}, nights: [], lastRough: [], contracts: new Map(), claims: new Map(), fresh: 0, growth: [], chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
       if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, wants: [], ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
       for (const f of world.feats) if (GOOD[f.kind]) f.stock = f.cap = 3 * f.richness
@@ -2530,6 +2685,7 @@ Ideas left dormant on purpose — each would pull the explorers somewhere new. P
             if (sim.camp == null) { sim.camp = a.y * sim.world.W + a.x; lg(`⛺ ${a.name} and ${b.name} meet for the first time and make camp here`, 'council'); for (const [x, y] of [[a, b], [b, a]]) record(sim, x, 'camped', { who: x.name, other: y.name }, { mood: 'good' }) }
             if (r.toA + r.toB && !a.met.has(b.id)) { a.met.add(b.id); record(sim, a, 'met', { who: a.name, other: b.name }); record(sim, b, 'met', { who: b.name, other: a.name }) }
             for (const [who, other, words] of [[a, b, r.wordsA], [b, a, r.wordsB]]) if (words.length) record(sim, who, 'worded', { who: who.name, other: other.name, words: words.slice(0, 5).join(', '), n: words.length })
+            for (const [who, other, list] of r.answered) if (list.length) record(sim, who, 'answered', { who: who.name, other: other.name, what: list.join(', '), n: list.length })
             if (r.toA + r.toB) { lg(`${a.name} ⇄ ${b.name} exchanged memories (+${r.toA} / +${r.toB} facts)`, 'meet'); sim.exchanges.push({ tick: sim.tick, a: a.id, b: b.id }) }
           }
         }
@@ -2716,7 +2872,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
   </header>
   <main>
     <section class="left">
-      <div class="cv"><canvas id="cv"></canvas><div id="tip"></div><div id="banner" hidden></div></div>
+      <div class="cv"><canvas id="cv"></canvas><div id="tip"></div><div id="why" hidden></div><div id="banner" hidden></div></div>
       <div id="legend" class="legend"></div>
       <div id="agents" class="agents"></div>
     </section>
@@ -2770,7 +2926,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       const wbEd = $('#wbEd'), wvEd = $('#wvEd'), cmEd = $('#cmEd')
       function restart(wbText, seed, world = '') {
         try {
-          S.sim = createSim({ workbench: wbText, seed, world }); if (world) seed = S.sim.world.seed; $('#wdTxt').value = S.sim.start; S.seed = seed; S.wbText = wbText; S.sel = 0; S.pin = null; S.lastWV = ''; S.graphN = -1; if (S.sim.commons) cmEd.value = S.sim.commons.worldview
+          S.sim = createSim({ workbench: wbText, seed, world }); if (world) seed = S.sim.world.seed; $('#wdTxt').value = S.sim.start; S.seed = seed; S.wbText = wbText; S.sel = 0; S.pin = null; S.why = null; S.lastWV = ''; S.graphN = -1; if (S.sim.commons) cmEd.value = S.sim.commons.worldview
           S.sim.events.push({ tick: 0, text: `New world (seed ${seed}) · ${S.sim.agents.length} explorers · workbench shell ${S.sim.wb.shellViolations.length ? S.sim.wb.shellViolations.length + ' violation(s)' : 'clean'}`, kind: 'info' })
           $('#wbStatus').innerHTML = S.sim.wb.shellViolations.length ? `<b class="bad">✗ ${S.sim.wb.shellViolations.length} shell violation(s)</b>` : `<b class="ok">✓ shell clean</b> · ${S.sim.wb.stages.length} stages · ${S.sim.wb.agents.length} explorers`
           S.panelDirty = true; return true
@@ -2790,7 +2946,7 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
         on: {
           select: i => { S.sel = i; S.panelDirty = true; renderAgents() }, hover: t => { S.hover = t; tip() },
           tile: t => { S.pin = t && S.pin && S.pin[0] === t[0] && S.pin[1] === t[1] ? null : t; tip() },
-          poke: t => { if (t) { S.ping = { t, at: performance.now() }; S.pin = t; tip() } }
+          poke: t => { if (t) { S.ping = { t, at: performance.now() }; S.pin = t; S.why = t; tip(); renderWhy() } }
         }
       })
       const shade = i => ((Math.imul(i, 2654435761) >>> 0) % 100) / 100 * 0.10
@@ -2909,10 +3065,10 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
       }
       function tip() {                                                    // what the pointer is over, or the tile you tapped
         const el = $('#tip'), h = S.hover || S.pin; if (!h) { el.textContent = ''; return }
-        const [x, y] = h, sim = S.sim, { W } = sim.world, i = y * W + x, who = sim.agents.filter(g => g.know[i] >= 0).map(g => g.name), pin = !S.hover ? '📌 ' : ''
-        if (!who.length) { el.innerHTML = `${pin}<b>${x},${y}</b> · unexplored`; return }
+        const [x, y] = h, sim = S.sim, { W } = sim.world, i = y * W + x, who = sim.agents.filter(g => g.know[i] >= 0).map(g => g.name), pin = !S.hover ? '📌 ' : '', hint = !S.hover ? ' · <i>long-press or right-click: ask why</i>' : ''
+        if (!who.length) { el.innerHTML = `${pin}<b>${x},${y}</b> · unexplored${hint}`; return }
         const f = sim.world.featAt(i), k = f && KINDS.find(k => k.id === f.kind), rg = sim.regions?.find(r => r.id === sim.regionOf?.[i]), here = sim.agents.filter(g => g.x === x && g.y === y).map(g => g.name)
-        el.innerHTML = `${pin}<b>${x},${y}</b> · ${TERRAINS[sim.world.terr[i]].label}${rg ? ` of ${esc(partsLabel(sim, rg.parts))}` : ''}${f ? ` · ${k.glyph} ${f.place ? esc(placeLabel(sim, f)) : k.label}` : ''}${here.length ? ` · here: ${here.join(', ')}` : ''} · seen by ${who.join(', ')}`
+        el.innerHTML = `${pin}<b>${x},${y}</b> · ${TERRAINS[sim.world.terr[i]].label}${rg ? ` of ${esc(partsLabel(sim, rg.parts))}` : ''}${f ? ` · ${k.glyph} ${f.place ? esc(placeLabel(sim, f)) : k.label}` : ''}${here.length ? ` · here: ${here.join(', ')}` : ''} · seen by ${who.join(', ')}${hint}`
       }
 
       // --------- panels ---------
@@ -3020,8 +3176,18 @@ Every [Ruin] {+w:Ruin ?sh:targetClass} must be reachable from clean water: a **t
             (open ? sim.agents.map(a => `<button data-q="${q.id}" data-a="${a.id}" ${a.quests[q.id] || a.stage < 1 ? 'disabled' : ''}>${mark(a, q)} ${esc(a.name)}</button>`).join(' ') + ` <button data-q="${q.id}" data-a="*">All</button>` : `<span class="hint">🔒 after ${esc(pre)}</span>`) + '</div>'
         }).join('')
       }
+      // "Ask why?": what each mind holds about the poked tile, how sure it is, and through whom it came. Read-only: asking never changes a run.
+      function renderWhy() {
+        const el = $('#why'), t = S.why; el.hidden = !t; if (!t) return
+        const r = why(S.sim, t[0], t[1]), d = x => String(x).replace('day ', 'd'), conf = f => f.firsthand ? `<span class="fh">saw it ${d(f.saw)}</span>` : `<span class="hs">heard ${Math.round(f.c * 100)}%${f.confirmed ? ' ✓' : ''} via ${f.chain.map(esc).join(' → ')} · seen ${d(f.saw)}</span>`
+        el.innerHTML = `<button class="x" title="close">×</button><h4>❓ ${esc(r.title)} <em>${r.terrain} · ${r.x},${r.y}</em></h4>` + r.minds.map(m => {
+          const fs = m.facts.filter(f => f.what !== 'at'); return `<div class="mind"><b style="color:${m.color}">${esc(m.name)}</b> ${!m.knows ? '<i>has never seen it</i>' : fs.length ? '' : '<i>knows only the ground, told by someone</i>'}` +
+            m.routes.map(r => `<div class="fact">🧭 ${esc(r.text)} ${r.firsthand ? '<span class="fh">on a trail it walked</span>' : `<span class="hs">heard ${Math.round(r.c * 100)}% via ${r.chain.map(esc).join(' → ')}</span>`}</div>`).join('') + fs.slice(0, 6).map(f => `<div class="fact"><code>${f.about === 'tile' ? '' : '◆ '}${esc(f.what)}</code> ${esc(f.value)} ${conf(f)}</div>`).join('') + (fs.length > 6 ? `<div class="fact"><i>+${fs.length - 6} more</i></div>` : '') + m.open.map(o => `<div class="gap">⚠ ${esc(o.message)}</div>`).join('') + '</div>'
+        }).join('') + '<div class="key"><span class="fh">saw it</span> first-hand · <span class="hs">heard</span> hearsay (confidence, tellers) · ✓ a witness confirmed</div>'
+        el.querySelector('.x').onclick = () => { S.why = null; renderWhy() }
+      }
       function renderPanel() {
-        S.panelDirty = false; renderChips(); renderAgents()
+        S.panelDirty = false; renderChips(); renderAgents(); if (S.why) renderWhy()
         if (S.tab === 'mind') $('#t-mind').innerHTML = mindHTML()
         else if (S.tab === 'worldview') renderWorldview(false)
         else if (S.tab === 'commons') { $('#cmInfo').innerHTML = commonsHTML(); const cm = S.sim.commons; if (cm) $('#cmStatus').innerHTML = cm.error ? `<b class="bad">✗ ${esc(cm.error)}</b>` : `<b class="ok">✓ Charter</b> · ${cm.sh.quads.length} quads` }

@@ -69,7 +69,7 @@ Both shipped files are generated and nothing is minified: what you read in `src/
 
 ```sh
 node build.mjs          # writes atlas.html (the full game, workbench.md embedded), index.js (headless) and embed.html
-                        # warns if the page passes the 200 kB budget (currently about 203 kB, mdld-parse 1.2.9 — slightly over while the camera settles)
+                        # warns if the page passes the 200 kB budget (currently about 217 kB of a 242 kB soft limit (the size of mdld-parse itself, so engine and game are about half each); mdld-parse 1.3.0)
 ```
 
 `index.js` is the same engine as one module (`npm i mdld-parse` first). It reads `workbench.md` from beside itself with `fs`, and only when run as a script, so a browser can import it too:
@@ -123,4 +123,49 @@ row; the less important figures on a second), so a ticking number cannot shake t
 To keep a larger map affordable the engine uses a typed-array heap Dijkstra, replaces volatile facts in place, skips
 shape paths that are only admitted and never constrained, and staggers each explorer's SHACL evaluation. Larger islands
 need more time to settle, so the charter allows up to 6 settlements and a 36-day horizon. Measured with mdld-parse
-1.2.9: about 13–16 ms per step.
+1.3.0: about 8–12 ms per step.
+
+## Hearsay, questions and "Ask why?"
+
+Memory keeps *provenance*. A fact an explorer saw itself is first-hand (confidence 1; it carries only its sighting time).
+A fact it was told is **hearsay**: confidence 0.8 of the teller's, thinning with each retelling, plus the chain of tellers
+(`a.src`, sparse: absence means first-hand). Hearsay is full knowledge — explorers plan with it — just at lower confidence.
+When a witness later meets someone holding the same fact as hearsay, that witness *answers*: it is lifted to 0.95 and
+marked confirmed, with no visit to the place (the exchange answers first what the listener still has open tasks about,
+and the story tells it: "Bo had only heard of …; Cy had seen for real and settled it"). A fresh sighting makes it first-hand again.
+
+**Ask why?** Long-press (or right-click) any tile: a card lists, per explorer, what it holds about the tile and its feature —
+value, first-hand or hearsay with confidence and tellers, when it was seen — and its open tasks there. It is read-only
+(`why(sim, x, y)`; headless: `node index.js 3 24 --why 16,16`), so asking never changes a run: same seed, same history.
+
+## Legs: knowing places by their relations, not their coordinates
+
+A **leg** is a small graph node, written as ordinary MD-LD facts whose parts are IRIs, not strings:
+`leg-37-14-40-15  a w:Leg ; w:from w:f-37-14 ; w:to w:f-40-15 ; w:bearing w:W ; w:band w:Adjacent`.
+Eight winds (`w:N … w:NW`) and four bands (`w:Adjacent`, `w:Near`, `w:Far`, `w:Distant`; thresholds in the workbench Rules
+`bandAdjacent/bandNear/bandFar`) say *which way* and *how far* — "a little north-east of the Spring". A trail now reveals a
+leg; a teller can give a leg from the landmark the listener already knows; legs are admitted by a `LegShape` in the Trails stage,
+so they obey the lens, carry hearsay confidence and chains of tellers, and show up in **Ask why?** (🧭 lines).
+
+`Rules.legs` (workbench.md): **0** off · **1** alongside (default: legs are held, traded and shown; coordinates stay) ·
+**2** landmark-only (coordinates are withheld; an explorer follows the best leg toward a place it has never placed, searches in a
+ring round the estimate, and the council places heard-of sites by their legs and sends survey requests).
+
+Measured, same seeds, 36 days (loss vs the 30% limit):
+
+| `legs` | seed 3 | seed 5 | seed 11 | ms/step |
+|---|---|---|---|---|
+| 0 | 27 ✓ | 23 ✓ | 22 ✓ | 8–13 |
+| 1 | 30 ✓ | 25 ✓ | 20 ✓ | 9–13 |
+| 2 | 39 ✗ | 59 ✗ | 20 ✓ | 9–11 |
+
+Mode 2 works mechanically (explorers placed about 45 features by coordinates instead of 77 and found the rest by landmark and
+bearing) but hurts the commons: the council could not propose sites it had not been to, and exploration plateaued at about 60% of the
+map. What would close the gap is a council that reasons over legs end-to-end and an explorer that records legs it walks itself
+(dead reckoning between landmarks) — the next step, not done.
+
+Design notes, from the literature: Lynch, *The Image of the City* (1960): people hold cities as landmarks, paths, nodes, edges and
+districts — the units here. Levinson, *Space in Language and Cognition* (2003): languages differ in frames of reference (absolute /
+relative / intrinsic); our winds are an absolute frame anchored on a named landmark. Talmy, *Toward a Cognitive Semantics* (2000): a
+figure located against a ground, with distance schematised into a few categories — a leg and its bands. Schank & Abelson, *Scripts,
+Plans, Goals and Understanding* (1977): knowledge as routine sequences of steps — a route is a script of legs.
