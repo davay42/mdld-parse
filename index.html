@@ -2102,11 +2102,11 @@ Any IRI is a pointer for data — it can point at a person, a book, a concept. I
 
 But before any fact, there is a problem. To say what *kind* of thing something is, I must already know what a "kind" is. To call a category a category, the category of categories must itself be a category — otherwise the word "class" points at nothing, and every classification floats in air. Push this back far enough and you face an infinite regress: meaning seems to require prior meaning, forever. There is exactly one escape, and it is not a foundation laid *under* the system but a knot tied *in* it — a statement that is its own precondition, borrowing its legitimacy from nothing earlier because it asserts the very thing it needs in order to be meaningful. This is the uroboros, the serpent that bites its own tail, and it is where knowledge begins. Everything that follows is the body of the serpent growing out of that single self-grounding bite, and we will justify each term by the problem it answers, never using one before it has been earned.
 
-Two strands twist through that body like the two rails of a DNA helix. One is **RDF**, the strand of *assertion*: that things are connected, that a fact has a subject, a relation, and a target. The other is **RDFS**, the strand of *meaning*: that connections have kinds, that kinds inherit, that a relation constrains what it may join. Assertion without meaning is noise; meaning without assertion is empty. Each rail is laid only where the other already holds it. The \`rdf:type\` relation is so important that we have special notation to add it to any subject via the \`.Class\` dot notation, \`rdf:CompoundLiteral\` has \`@lang\` notation for multilingual support and also \`^^datatype\` for preserving the data through text transformation - all inside the \`{}\` annotations we are about to start adding.  The \`rdfs:\` domain is so fundamental that we use it as the \`@vocab\` default vocabulary — its terms need no prefix, because they are the grammar of meaning itself - we can use \`?subClassOf\` and \`!member\` anywhere. And the atom we will be laying, over and over, is the triple: a subject we are talking about, a predicate naming the relationship, and an object holding its content — another IRI, or a literal value. So let's define our first triple, and let it be the one that needs nothing before it.
+Two strands twist through that body like the two rails of a DNA helix. One is **RDF**, the strand of *assertion*: that things are connected, that a fact has a subject, a relation, and a target. The other is **RDFS**, the strand of *meaning*: that connections have kinds, that kinds inherit, that a relation constrains what it may join. Assertion without meaning is noise; meaning without assertion is empty. Each rail is laid only where the other already holds it. The \`rdf:type\` relation is so important that we have special notation to add it to any subject via the \`.Class\` dot notation, \`rdf:langString\` has \`@lang\` notation for multilingual support and also \`^^datatype\` for preserving the data through text transformation - all inside the \`{}\` annotations we are about to start adding.  The \`rdfs:\` domain is so fundamental that we use it as the \`@vocab\` default vocabulary — its terms need no prefix, because they are the grammar of meaning itself - we can use \`?subClassOf\` and \`!member\` anywhere. And the atom we will be laying, over and over, is the triple: a subject we are talking about, a predicate naming the relationship, and an object holding its content — another IRI, or a literal value. So let's define our first triple, and let it be the one that needs nothing before it.
 
-The first act of knowledge is categorization, so the first thing we must ground is the category of categories itself. A **Class** {=Class .Class label} is that category: the kind whose members are kinds. Here is the knot — we declare it a class *by the very annotation that introduces it*, so \`rdfs:Class rdf:type rdfs:Class\` is asserted and justified in one breath. It is its own precondition: the classhood it consumes is the classhood it creates. Nothing earlier is needed, and nothing earlier could be given. Every triple below stands on this one, directly or at a distance.
+The first act of knowledge is categorization, so the first thing we must ground is the category of categories itself. A **Class** {=Class .Class label} is that category: the kind whose members are kinds. Here is the knot — we declare it a class *by the very annotation that introduces it*, so \`rdfs:Class rdf:type rdfs:Class\` is asserted and justified in one breath. It is its own precondition: the classhood it consumes is the classhood it creates. Nothing earlier is needed, and nothing earlier could be given. Every triple below stands on this one, directly or at a distance. Notice how we use \`rdfs:\` namespace for subjects and objects while \`rdf:\` holds the relation.
 
-Yet a category, once grounded, is still *something* — it can be pointed at, named, related to other things. So we need a name for the most general something of all, whatever an IRI can point at. A [Resource] {=Resource .Class label} is exactly that: the root of everything, the universal thing, a class whose members are all things whatsoever. And now the first relation follows of necessity, because a category is a thing: [Class] {=Class} is a subclass of a [Resource] {+Resource ?subClassOf}. This is the RDFS strand's first move — meaning inheriting from the most general meaning — and it rests on both endpoints already being classes.
+A category, once grounded, is already *something* — it can be pointed at, named, related to other things. So we need a name for the most general something of all, whatever an IRI can point at. A [Resource] {=Resource .Class label} is exactly that: the root of everything, the universal thing, a class whose members are all things whatsoever. And now the first relation follows of necessity, because a category is a thing: [Class] {=Class} is a subclass of a [Resource] {+Resource ?subClassOf}. This is the RDFS strand's first move — meaning inheriting from the most general meaning — and it rests on both endpoints already being classes.
 
 Knowledge, though, is not only things; it is things *connected*. And a connection is itself something we can talk about — we can name it, classify it, say what it may join. So relations must be things too. A [Property] {=rdf:Property .Class label} is the shared kind of predicate, the class whose members are relations; and since a relation is a thing, Property is itself a subclass of [Resource] {+Resource ?subClassOf}. The RDF strand of assertion now has its ground: to assert is to use a property, and a property is a resource.
 
@@ -2487,9 +2487,6 @@ Quick start examples demonstrating core MD-LD patterns and features.
         opacity: 0.95;
     }
 
-    .playground {
-        gap: 12px;
-    }
 
     /* Dark mode variables and base styles */
     :root {
@@ -2538,6 +2535,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     #quad-graph {
         border-radius: 6px;
+        min-height: 420px;
     }
 
     /* Semantic Component Classes */
@@ -2676,6 +2674,8 @@ Quick start examples demonstrating core MD-LD patterns and features.
         display: flex;
         flex-direction: column;
         overflow: scroll;
+        gap: 12px;
+        max-height: 95svh;
     }
 
     .controls {
@@ -2734,6 +2734,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
     .details {
         background-color: var(--bg-secondary);
         border-radius: 0.5rem;
+
     }
 
     .details summary {
@@ -3810,17 +3811,16 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     /* Prevent layout jumping in collapsed sections */
     .details {
-        min-height: fit-content;
+        min-height: 5rem;
         contain: layout;
         margin: 0;
         border: 1px solid var(--border-primary, #d1d5db);
         border-radius: 0.5rem;
         background: var(--bg-secondary, #f9fafb);
-        overflow: hidden;
     }
 
     .details[open] {
-        min-height: auto;
+        min-height: 50svh;
     }
 
     .details summary {
@@ -4520,7 +4520,8 @@ Quick start examples demonstrating core MD-LD patterns and features.
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        overflow-y: auto;
+        overflow-y: scroll;
+        max-height: 40svh;
     }
 
     .notice {
@@ -4602,7 +4603,6 @@ Quick start examples demonstrating core MD-LD patterns and features.
         background-color: var(--bg-primary);
         border: 1px solid var(--border-primary);
         border-radius: 0.375rem;
-        overflow: hidden;
     }
 
     .record-title {
@@ -4705,6 +4705,131 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
         </header>
 
+        <section class="section">
+            <section id="format">
+                <h3 class="section-title">📖 What is MD-LD?</h3>
+                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
+                    <code class="font-mono text-sm">{...}</code> annotation blocks — prose that is secretly a
+                    knowledge graph.
+                </p>
+
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📝</span>
+                        <h4 class="feature-title"> The surface is just Markdown</h4>
+                        <p class="feature-desc">Headings, lists, links, prose — everything you already know how to
+                            write. Tucked inside <code>{...}</code> blocks is a second document: statements about
+                            what things <em>are</em>, not just what they say.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Underneath, it's the W3C semantic web</h4>
+                        <p class="feature-desc">Annotations compile to standard RDF triples — the graph model
+                            behind schema.org and Wikidata. Any RDF-aware tool reads the output; knowledge stops
+                            being trapped in databases and becomes text you can read, diff, and email.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">The vision: a text file as a knowledge engine</h4>
+                        <p class="feature-desc">One ~65 kB dependency-free script parses, validates, renders, and
+                            edits live — offline or air-gapped. A folder of <code>.md</code> files is a knowledge
+                            base, an agent's memory, a spec, and a test suite at once.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📄</span>
+                        <h4 class="feature-title">Text proposes, shapes dispose</h4>
+                        <p class="feature-desc">A document isn't truth — it's a proposal. Parsing turns carriers
+                            into triples; evaluation decides what counts as knowledge; serialization renders the
+                            graph back byte-identically.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🔁</span>
+                        <h4 class="feature-title"> Claims are loops, not promises</h4>
+                        <p class="feature-desc">Round-trip fidelity and canonical seals are invariants that fail
+                            loudly — not documentation that quietly drifts from the code.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🏝️</span>
+                        <h4 class="feature-title"> Isolation is the feature</h4>
+                        <p class="feature-desc">Self-minted namespaces mean your ontology never collides with
+                            anyone else's. Share the W3C floor and interoperate freely — or coexist in one graph,
+                            mutually invisible.</p>
+                    </article>
+                </div>
+
+                <h4 class="section-title" style="margin:1.5rem 0">How to use MD-LD?</h4>
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">npm / Node</h4>
+                        <p class="feature-desc">Any WinterTC compatible environment can install and use it straight away
+                            as <a href="https://npmjs.com/package/mdld-parse" target="_blank"><b>mdld-parse</b></a>
+                            dependency
+                        </p>
+                        <pre class="feature-code"><code>pnpm add mdld-parse
+            import { parse } from 'mdld-parse'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🗂️</span>
+                        <h4 class="feature-title">Single file</h4>
+                        <p class="feature-desc"><a href="/mdld-parse.js" download>Download mdld-parse.js</a> —
+                            one ~242 kB file, zero dependencies - and use directly as a module.</p>
+                        <pre class="feature-code"><code>import { parse } from './mdld-parse.js'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Browser importmap</h4>
+                        <p class="feature-desc">Import it directly in the browser from this site or preferred CDN.</p>
+                        <p class="feature-code">&lt;script type="importmap"&gt;
+                            {"imports": { "mdld-parse": "https://mdld.js.org/mdld-parse.js"}}
+                            &lt;/script&gt;
+                            import { parse } from 'mdld-parse'</p>
+                    </article>
+                </div>
+
+            </section>
+
+            <details class="details mx-auto w-full" id="tests">
+                <summary class="p-4 text-xl font-bold cursor-pointer">
+                    <span>Test Suite</span>
+                    <span style="flex:1"></span>
+                    <span id="test-status" class="stats"></span>
+                </summary>
+                <div class="p-2">
+                    <div class="flex gap-2 m-2 items-center">
+                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
+                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
+                    </div>
+                    <div id="test-progress"
+                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
+                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
+                            role="progressbar" aria-label="Test progress"></progress>
+                    </div>
+                    <div id="test-stats" class="test-grid hidden">
+                        <article class="stat-card">
+                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
+                            <div class="stat-label">Passed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
+                            <div class="stat-label">Failed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
+                            <div class="stat-label">Total</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="duration" class="stat-number">0ms</div>
+                            <div class="stat-label">Duration</div>
+                        </article>
+                    </div>
+                    <div id="test-list" class="max-h-80 overflow-y-auto">
+                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
+                            load...</p>
+                    </div>
+                </div>
+            </details>
+
         </section>
         <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
             <button class="button" onclick="loadExample('minimal')">Minimal</button>
@@ -4723,7 +4848,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
-            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;">
+            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;max-height:95svh">
                 <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
                 <article id="preview"></article>
                 <mdld-editor id="editor" height="100%"
@@ -4855,8 +4980,8 @@ Quick start examples demonstrating core MD-LD patterns and features.
                         </button>
                     </summary>
                     <div class="flex flex-col">
-                        <pre class="w-full p-4 min-h-32 max-h-72 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
-                            style="background: var(--bg-primary, transparent)">
+                        <pre class="w-full p-4 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
+                            style="background: var(--bg-primary, transparent);max-height:40svh">
                             <code id="md-output" class="language-markdown text-xs block">Markdown will appear here...</code>
                         </pre>
                     </div>
@@ -4865,130 +4990,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
             </div>
         </section>
 
-        <section class="section">
-            <section id="format">
-                <h3 class="section-title">📖 What is MD-LD?</h3>
-                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
-                    <code class="font-mono text-sm">{...}</code> annotation blocks — prose that is secretly a
-                    knowledge graph.
-                </p>
 
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <span class="feature-icon">📝</span>
-                        <h4 class="feature-title"> The surface is just Markdown</h4>
-                        <p class="feature-desc">Headings, lists, links, prose — everything you already know how to
-                            write. Tucked inside <code>{...}</code> blocks is a second document: statements about
-                            what things <em>are</em>, not just what they say.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🌐</span>
-                        <h4 class="feature-title">Underneath, it's the W3C semantic web</h4>
-                        <p class="feature-desc">Annotations compile to standard RDF triples — the graph model
-                            behind schema.org and Wikidata. Any RDF-aware tool reads the output; knowledge stops
-                            being trapped in databases and becomes text you can read, diff, and email.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">📦</span>
-                        <h4 class="feature-title">The vision: a text file as a knowledge engine</h4>
-                        <p class="feature-desc">One ~65 kB dependency-free script parses, validates, renders, and
-                            edits live — offline or air-gapped. A folder of <code>.md</code> files is a knowledge
-                            base, an agent's memory, a spec, and a test suite at once.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">📄</span>
-                        <h4 class="feature-title">Text proposes, shapes dispose</h4>
-                        <p class="feature-desc">A document isn't truth — it's a proposal. Parsing turns carriers
-                            into triples; evaluation decides what counts as knowledge; serialization renders the
-                            graph back byte-identically.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🔁</span>
-                        <h4 class="feature-title"> Claims are loops, not promises</h4>
-                        <p class="feature-desc">Round-trip fidelity and canonical seals are invariants that fail
-                            loudly — not documentation that quietly drifts from the code.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🏝️</span>
-                        <h4 class="feature-title"> Isolation is the feature</h4>
-                        <p class="feature-desc">Self-minted namespaces mean your ontology never collides with
-                            anyone else's. Share the W3C floor and interoperate freely — or coexist in one graph,
-                            mutually invisible.</p>
-                    </article>
-                </div>
-
-                <h4 class="section-title" style="margin:1.5rem 0">How to use MD-LD?</h4>
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <span class="feature-icon">📦</span>
-                        <h4 class="feature-title">npm / Node</h4>
-                        <p class="feature-desc">Any WinterTC compatible environment can install and use it straight away
-                            as <a href="https://npmjs.com/package/mdld-parse" target="_blank"><b>mdld-parse</b></a>
-                            dependency
-                        </p>
-                        <pre class="feature-code"><code>pnpm add mdld-parse
-import { parse } from 'mdld-parse'</code></pre>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🗂️</span>
-                        <h4 class="feature-title">Single file</h4>
-                        <p class="feature-desc"><a href="/mdld-parse.js" download>Download mdld-parse.js</a> —
-                            one ~242 kB file, zero dependencies - and use directly as a module.</p>
-                        <pre class="feature-code"><code>import { parse } from './mdld-parse.js'</code></pre>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🌐</span>
-                        <h4 class="feature-title">Browser importmap</h4>
-                        <p class="feature-desc">Import it directly in the browser from this site or preferred CDN.</p>
-                        <p class="feature-code">&lt;script type="importmap"&gt;
-                            {"imports": { "mdld-parse": "https://mdld.js.org/mdld-parse.js"}}
-                            &lt;/script&gt;
-                            import { parse } from 'mdld-parse'</p>
-                    </article>
-                </div>
-
-            </section>
-
-            <details class="details mx-auto w-full" id="tests">
-                <summary class="p-4 text-xl font-bold cursor-pointer">
-                    <span>Test Suite</span>
-                    <span style="flex:1"></span>
-                    <span id="test-status" class="stats"></span>
-                </summary>
-                <div class="p-2">
-                    <div class="flex gap-2 m-2 items-center">
-                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
-                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
-                    </div>
-                    <div id="test-progress"
-                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
-                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
-                            role="progressbar" aria-label="Test progress"></progress>
-                    </div>
-                    <div id="test-stats" class="test-grid hidden">
-                        <article class="stat-card">
-                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
-                            <div class="stat-label">Passed</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
-                            <div class="stat-label">Failed</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
-                            <div class="stat-label">Total</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="duration" class="stat-number">0ms</div>
-                            <div class="stat-label">Duration</div>
-                        </article>
-                    </div>
-                    <div id="test-list" class="max-h-80 overflow-y-auto">
-                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
-                            load...</p>
-                    </div>
-                </div>
-            </details>
 
     </main>
 
