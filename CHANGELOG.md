@@ -1,5 +1,9 @@
 # MD-LD evolution
 
+## v1.3.1 subPropertyOf inheritance (2026-12-10)
+
+subClassOf was inheriting shapes, now subPropertyOf is also inheriting them. Also evaluate({text}) now returns ...parse({text}) so we only need to run one operation on the text to get everything from it.
+
 ## v1.3.0 Datatypes instead of JS constraints, better highlighting (2026-12-07) 
 
 ### Added
