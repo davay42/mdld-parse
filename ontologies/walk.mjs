@@ -316,7 +316,8 @@ for (const { name, file, ns } of LAYERS) {
 }
 
 // ── walk graph: iri -> { types:Set, labels:[] }, plus full quad set ──────────
-const { quads } = parse({ text: readFileSync(WALK, 'utf8') })
+const walkText = readFileSync(WALK, 'utf8')
+const { quads } = parse({ text: walkText })
 const declared = new Map()
 const walkQuads = new Set()
 for (const q of quads) {
@@ -386,6 +387,73 @@ console.log(`merged graph: ${ontologyQuads.size} ontology quads vs ${walkQuads.s
 if (missingByPred.size) {
   const top = [...missingByPred.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
   console.log('  next predicates to narrate: ' + top.map(([p, n]) => `${p} (${n})`).join(', '))
+}
+
+// ── shape lint: the walk's own shapes must be well-formed ────────────────────
+const SH = 'http://www.w3.org/ns/shacl#'
+const WALK_BASE = 'https://mdld.js.org/ontologies/walk/'
+const sh = l => `${SH}${l}`
+const subjSet = new Set(quads.map(q => q.subject.value))
+const predsOf = new Map()
+for (const q of quads) {
+  if (!predsOf.has(q.subject.value)) predsOf.set(q.subject.value, new Set())
+  predsOf.get(q.subject.value).add(q.predicate.value)
+}
+const isShape = s => quads.some(q => q.subject.value === s && q.predicate.value === RDF_TYPE &&
+  (q.object.value === sh('NodeShape') || q.object.value === sh('PropertyShape')))
+const shapeNodes = [...subjSet].filter(isShape)
+const propShapes = shapeNodes.filter(s => quads.some(q =>
+  q.subject.value === s && q.predicate.value === RDF_TYPE && q.object.value === sh('PropertyShape')))
+const local = iri => iri.split(/[#/]/).pop()
+
+// naming: walk-authored shapes should live under the walk/ path namespace
+for (const s of shapeNodes) {
+  if (!s.startsWith(WALK_BASE)) warnings.push(`shape ${local(s)} — IRI outside walk/ namespace: ${s}`)
+}
+
+// orphans: every PropertyShape must hang off a NodeShape via sh:property
+const attached = new Set(quads.filter(q => q.predicate.value === sh('property')).map(q => q.object.value))
+for (const s of propShapes) {
+  if (!attached.has(s)) warnings.push(`property shape ${local(s)} — not attached via sh:property`)
+}
+
+// structure: an attached PropertyShape needs sh:path; a constraint makes it
+// validate rather than merely extract
+const CONSTRAINT_PARAMS = new Set([
+  'class', 'datatype', 'nodeKind', 'minCount', 'maxCount', 'minLength',
+  'maxLength', 'pattern', 'in', 'hasValue', 'node', 'or', 'and', 'not',
+  'xone', 'equals', 'disjoint', 'lessThan', 'lessThanOrEquals',
+  'minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive',
+  'closed', 'languageIn', 'uniqueLang', 'fills',
+])
+for (const s of propShapes) {
+  if (!attached.has(s)) continue
+  const ps = [...(predsOf.get(s) ?? [])].map(local)
+  if (!ps.includes('path')) errors.push(`property shape ${local(s)} — missing sh:path`)
+  else if (!ps.some(p => CONSTRAINT_PARAMS.has(p)))
+    warnings.push(`property shape ${local(s)} — path but no constraint (extractive-only?)`)
+}
+
+// targets: targetClass/targetSubjectsOf/targetObjectsOf must resolve to nodes
+// the document actually declares
+const TARGET_PREDS = new Set([sh('targetClass'), sh('targetSubjectsOf'), sh('targetObjectsOf')])
+for (const q of quads) {
+  if (TARGET_PREDS.has(q.predicate.value) && !subjSet.has(q.object.value)) {
+    errors.push(`shape ${local(q.subject.value)} — ${local(q.predicate.value)} target ${local(q.object.value)} is not a declared node`)
+  }
+}
+
+// duplicate section headings (annotations stripped before comparing)
+{
+  const seen = new Map()
+  walkText.split('\n').forEach((line, i) => {
+    const m = line.match(/^#{1,6}\s+(.+?)\s*$/)
+    if (!m) return
+    const title = m[1].replace(/\{[^}]*\}/g, '').replace(/\*\*/g, '').trim().toLowerCase()
+    if (!title) return
+    if (seen.has(title)) warnings.push(`duplicate heading "${title}" (lines ${seen.get(title)} and ${i + 1})`)
+    else seen.set(title, i + 1)
+  })
 }
 
 // ── specimen pass: merge example instances into the walk graph and check that
@@ -491,6 +559,46 @@ for (const [component, focusSuffix, min] of [
 void badComponents
 
 console.log(`specimens: ${specimenOk}/${EXPECTED_RECORDS.length} records extracted across 5 namespaces; bad specimens rejected (${badReport.violations.length} violations)`)
+
+// ── doc-declared specimens: shapes name their examples via walk:specimen ────
+// A specimen node carries prov:value (its MD-LD source, self-contained with
+// prefix declarations), walk:expectedRecord (JSON subset of the POJO the
+// shape should extract) and/or walk:expectedViolation (message substring).
+const SPEC_LINK = `${WALK_BASE}specimen`
+const EXP_REC = `${WALK_BASE}expectedRecord`
+const EXP_VIO = `${WALK_BASE}expectedViolation`
+const PROV_VALUE = 'http://www.w3.org/ns/prov#value'
+const vals = (s, p) => quads.filter(q => q.subject.value === s && q.predicate.value === p).map(q => q.object.value)
+const specimenIRIs = [...new Set(quads.filter(q => q.predicate.value === SPEC_LINK).map(q => q.object.value))]
+let docSpecOK = 0, docSpecTotal = 0
+for (const iri of specimenIRIs) {
+  const shapes = quads.filter(q => q.predicate.value === SPEC_LINK && q.object.value === iri).map(q => q.subject.value)
+  const sources = vals(iri, PROV_VALUE)
+  const expRecs = vals(iri, EXP_REC)
+  const expVios = vals(iri, EXP_VIO)
+  if (!sources.length) { errors.push(`specimen ${local(iri)} — no prov:value source`); continue }
+  const specQuads = []
+  for (const src of sources) {
+    try { specQuads.push(...parse({ text: src }).quads) }
+    catch (e) { errors.push(`specimen ${local(iri)} — source does not parse: ${e.message}`) }
+  }
+  const rep = evaluate({ quads: [...quads, ...specQuads] })
+  for (const exp of expRecs) {
+    docSpecTotal++
+    let want
+    try { want = JSON.parse(exp) } catch { errors.push(`specimen ${local(iri)} — expectedRecord is not JSON: ${exp}`); continue }
+    const hit = shapes.some(shape => Object.values(rep.records[shape] ?? {})
+      .some(pojo => Object.entries(want).every(([k, v]) => JSON.stringify(pojo[k]) === JSON.stringify(v))))
+    if (hit) docSpecOK++
+    else errors.push(`specimen ${local(iri)} — expected record ${exp} not extracted under ${shapes.map(local).join('/')}`)
+  }
+  for (const exp of expVios) {
+    docSpecTotal++
+    if (rep.violations.some(v => (v.message ?? '').includes(exp))) docSpecOK++
+    else errors.push(`specimen ${local(iri)} — expected violation containing "${exp}" not reported`)
+  }
+}
+console.log(`doc specimens: ${docSpecOK}/${docSpecTotal} expectations met across ${specimenIRIs.length} specimen(s)`)
 
 for (const w of warnings) console.log(`warn: ${w}`)
 for (const e of errors) console.log(`FAIL: ${e}`)
