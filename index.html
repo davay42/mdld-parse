@@ -1510,6 +1510,131 @@
 
         </header>
 
+        <section class="section">
+            <section id="format">
+                <h3 class="section-title">📖 What is MD-LD?</h3>
+                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
+                    <code class="font-mono text-sm">{...}</code> annotation blocks — prose that is secretly a
+                    knowledge graph.
+                </p>
+
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📝</span>
+                        <h4 class="feature-title"> The surface is just Markdown</h4>
+                        <p class="feature-desc">Headings, lists, links, prose — everything you already know how to
+                            write. Tucked inside <code>{...}</code> blocks is a second document: statements about
+                            what things <em>are</em>, not just what they say.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Underneath, it's the W3C semantic web</h4>
+                        <p class="feature-desc">Annotations compile to standard RDF triples — the graph model
+                            behind schema.org and Wikidata. Any RDF-aware tool reads the output; knowledge stops
+                            being trapped in databases and becomes text you can read, diff, and email.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">The vision: a text file as a knowledge engine</h4>
+                        <p class="feature-desc">One ~65 kB dependency-free script parses, validates, renders, and
+                            edits live — offline or air-gapped. A folder of <code>.md</code> files is a knowledge
+                            base, an agent's memory, a spec, and a test suite at once.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">📄</span>
+                        <h4 class="feature-title">Text proposes, shapes dispose</h4>
+                        <p class="feature-desc">A document isn't truth — it's a proposal. Parsing turns carriers
+                            into triples; evaluation decides what counts as knowledge; serialization renders the
+                            graph back byte-identically.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🔁</span>
+                        <h4 class="feature-title"> Claims are loops, not promises</h4>
+                        <p class="feature-desc">Round-trip fidelity and canonical seals are invariants that fail
+                            loudly — not documentation that quietly drifts from the code.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🏝️</span>
+                        <h4 class="feature-title"> Isolation is the feature</h4>
+                        <p class="feature-desc">Self-minted namespaces mean your ontology never collides with
+                            anyone else's. Share the W3C floor and interoperate freely — or coexist in one graph,
+                            mutually invisible.</p>
+                    </article>
+                </div>
+
+                <h4 class="section-title" style="margin:1.5rem 0">How to use MD-LD?</h4>
+                <div class="feature-grid">
+                    <article class="feature-card">
+                        <span class="feature-icon">📦</span>
+                        <h4 class="feature-title">npm / Node</h4>
+                        <p class="feature-desc">Any WinterTC compatible environment can install and use it straight away
+                            as <a href="https://npmjs.com/package/mdld-parse" target="_blank"><b>mdld-parse</b></a>
+                            dependency
+                        </p>
+                        <pre class="feature-code"><code>pnpm add mdld-parse
+            import { parse } from 'mdld-parse'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🗂️</span>
+                        <h4 class="feature-title">Single file</h4>
+                        <p class="feature-desc"><a href="/mdld-parse.js" download>Download mdld-parse.js</a> —
+                            one ~242 kB file, zero dependencies - and use directly as a module.</p>
+                        <pre class="feature-code"><code>import { parse } from './mdld-parse.js'</code></pre>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon">🌐</span>
+                        <h4 class="feature-title">Browser importmap</h4>
+                        <p class="feature-desc">Import it directly in the browser from this site or preferred CDN.</p>
+                        <p class="feature-code">&lt;script type="importmap"&gt;
+                            {"imports": { "mdld-parse": "https://mdld.js.org/mdld-parse.js"}}
+                            &lt;/script&gt;
+                            import { parse } from 'mdld-parse'</p>
+                    </article>
+                </div>
+
+            </section>
+
+            <details class="details mx-auto w-full" id="tests">
+                <summary class="p-4 text-xl font-bold cursor-pointer">
+                    <span>Test Suite</span>
+                    <span style="flex:1"></span>
+                    <span id="test-status" class="stats"></span>
+                </summary>
+                <div class="p-2">
+                    <div class="flex gap-2 m-2 items-center">
+                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
+                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
+                    </div>
+                    <div id="test-progress"
+                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
+                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
+                            role="progressbar" aria-label="Test progress"></progress>
+                    </div>
+                    <div id="test-stats" class="test-grid hidden">
+                        <article class="stat-card">
+                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
+                            <div class="stat-label">Passed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
+                            <div class="stat-label">Failed</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
+                            <div class="stat-label">Total</div>
+                        </article>
+                        <article class="stat-card">
+                            <div id="duration" class="stat-number">0ms</div>
+                            <div class="stat-label">Duration</div>
+                        </article>
+                    </div>
+                    <div id="test-list" class="max-h-80 overflow-y-auto">
+                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
+                            load...</p>
+                    </div>
+                </div>
+            </details>
+
         </section>
         <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
             <button class="button" onclick="loadExample('minimal')">Minimal</button>
@@ -1528,7 +1653,7 @@
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
-            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;">
+            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;max-height:95svh">
                 <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
                 <article id="preview"></article>
                 <mdld-editor id="editor" height="100%"
@@ -1660,8 +1785,8 @@
                         </button>
                     </summary>
                     <div class="flex flex-col">
-                        <pre class="w-full p-4 min-h-32 max-h-72 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
-                            style="background: var(--bg-primary, transparent)">
+                        <pre class="w-full p-4 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
+                            style="background: var(--bg-primary, transparent);max-height:40svh">
                             <code id="md-output" class="language-markdown text-xs block">Markdown will appear here...</code>
                         </pre>
                     </div>
@@ -1670,130 +1795,7 @@
             </div>
         </section>
 
-        <section class="section">
-            <section id="format">
-                <h3 class="section-title">📖 What is MD-LD?</h3>
-                <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
-                    <code class="font-mono text-sm">{...}</code> annotation blocks — prose that is secretly a
-                    knowledge graph.
-                </p>
 
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <span class="feature-icon">📝</span>
-                        <h4 class="feature-title"> The surface is just Markdown</h4>
-                        <p class="feature-desc">Headings, lists, links, prose — everything you already know how to
-                            write. Tucked inside <code>{...}</code> blocks is a second document: statements about
-                            what things <em>are</em>, not just what they say.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🌐</span>
-                        <h4 class="feature-title">Underneath, it's the W3C semantic web</h4>
-                        <p class="feature-desc">Annotations compile to standard RDF triples — the graph model
-                            behind schema.org and Wikidata. Any RDF-aware tool reads the output; knowledge stops
-                            being trapped in databases and becomes text you can read, diff, and email.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">📦</span>
-                        <h4 class="feature-title">The vision: a text file as a knowledge engine</h4>
-                        <p class="feature-desc">One ~65 kB dependency-free script parses, validates, renders, and
-                            edits live — offline or air-gapped. A folder of <code>.md</code> files is a knowledge
-                            base, an agent's memory, a spec, and a test suite at once.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">📄</span>
-                        <h4 class="feature-title">Text proposes, shapes dispose</h4>
-                        <p class="feature-desc">A document isn't truth — it's a proposal. Parsing turns carriers
-                            into triples; evaluation decides what counts as knowledge; serialization renders the
-                            graph back byte-identically.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🔁</span>
-                        <h4 class="feature-title"> Claims are loops, not promises</h4>
-                        <p class="feature-desc">Round-trip fidelity and canonical seals are invariants that fail
-                            loudly — not documentation that quietly drifts from the code.</p>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🏝️</span>
-                        <h4 class="feature-title"> Isolation is the feature</h4>
-                        <p class="feature-desc">Self-minted namespaces mean your ontology never collides with
-                            anyone else's. Share the W3C floor and interoperate freely — or coexist in one graph,
-                            mutually invisible.</p>
-                    </article>
-                </div>
-
-                <h4 class="section-title" style="margin:1.5rem 0">How to use MD-LD?</h4>
-                <div class="feature-grid">
-                    <article class="feature-card">
-                        <span class="feature-icon">📦</span>
-                        <h4 class="feature-title">npm / Node</h4>
-                        <p class="feature-desc">Any WinterTC compatible environment can install and use it straight away
-                            as <a href="https://npmjs.com/package/mdld-parse" target="_blank"><b>mdld-parse</b></a>
-                            dependency
-                        </p>
-                        <pre class="feature-code"><code>pnpm add mdld-parse
-import { parse } from 'mdld-parse'</code></pre>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🗂️</span>
-                        <h4 class="feature-title">Single file</h4>
-                        <p class="feature-desc"><a href="/mdld-parse.js" download>Download mdld-parse.js</a> —
-                            one ~242 kB file, zero dependencies - and use directly as a module.</p>
-                        <pre class="feature-code"><code>import { parse } from './mdld-parse.js'</code></pre>
-                    </article>
-                    <article class="feature-card">
-                        <span class="feature-icon">🌐</span>
-                        <h4 class="feature-title">Browser importmap</h4>
-                        <p class="feature-desc">Import it directly in the browser from this site or preferred CDN.</p>
-                        <p class="feature-code">&lt;script type="importmap"&gt;
-                            {"imports": { "mdld-parse": "https://mdld.js.org/mdld-parse.js"}}
-                            &lt;/script&gt;
-                            import { parse } from 'mdld-parse'</p>
-                    </article>
-                </div>
-
-            </section>
-
-            <details class="details mx-auto w-full" id="tests">
-                <summary class="p-4 text-xl font-bold cursor-pointer">
-                    <span>Test Suite</span>
-                    <span style="flex:1"></span>
-                    <span id="test-status" class="stats"></span>
-                </summary>
-                <div class="p-2">
-                    <div class="flex gap-2 m-2 items-center">
-                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
-                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
-                    </div>
-                    <div id="test-progress"
-                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
-                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
-                            role="progressbar" aria-label="Test progress"></progress>
-                    </div>
-                    <div id="test-stats" class="test-grid hidden">
-                        <article class="stat-card">
-                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
-                            <div class="stat-label">Passed</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
-                            <div class="stat-label">Failed</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
-                            <div class="stat-label">Total</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="duration" class="stat-number">0ms</div>
-                            <div class="stat-label">Duration</div>
-                        </article>
-                    </div>
-                    <div id="test-list" class="max-h-80 overflow-y-auto">
-                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
-                            load...</p>
-                    </div>
-                </div>
-            </details>
 
     </main>
 
