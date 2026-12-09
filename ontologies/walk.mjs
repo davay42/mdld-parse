@@ -443,16 +443,16 @@ for (const q of quads) {
   }
 }
 
-// duplicate section headings (annotations stripped before comparing)
+// duplicate section headings at the same level (annotations stripped; ###
+// under ## Shapes is a different layer than ## under PROV-O, not a duplicate)
 {
   const seen = new Map()
   walkText.split('\n').forEach((line, i) => {
-    const m = line.match(/^#{1,6}\s+(.+?)\s*$/)
+    const m = line.match(/^(#{1,6})\s+(.+?)\s*$/)
     if (!m) return
-    const title = m[1].replace(/\{[^}]*\}/g, '').replace(/\*\*/g, '').trim().toLowerCase()
-    if (!title) return
-    if (seen.has(title)) warnings.push(`duplicate heading "${title}" (lines ${seen.get(title)} and ${i + 1})`)
-    else seen.set(title, i + 1)
+    const key = `${m[1].length}:${m[2].replace(/\{[^}]*\}/g, '').replace(/\*\*/g, '').trim().toLowerCase()}`
+    if (seen.has(key)) warnings.push(`duplicate heading "${key.split(':')[1]}" at level ${m[1].length} (lines ${seen.get(key)} and ${i + 1})`)
+    else seen.set(key, i + 1)
   })
 }
 
