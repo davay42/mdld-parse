@@ -49,6 +49,10 @@
         opacity: 0.95;
     }
 
+    #preview {
+        max-height: 95svh;
+    }
+
 
     /* Dark mode variables and base styles */
     :root {
