@@ -31,7 +31,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parse } from '../src/index.js'
+import { parse, evaluate } from '../src/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const WALK = join(here, 'walk.md')
@@ -381,15 +381,119 @@ for (const [k] of ontologyQuads) {
 }
 for (const k of walkQuads) if (!ontologyQuads.has(k)) extra++
 
-for (const w of warnings) console.log(`warn: ${w}`)
-for (const e of errors) console.log(`FAIL: ${e}`)
-
 console.log(`\n${stats.total} ontology terms — ${stats.typed} typed, ${stats.labeled} labeled, ${errors.length} errors, ${warnings.length} warnings`)
 console.log(`merged graph: ${ontologyQuads.size} ontology quads vs ${walkQuads.size} walk quads — ${missing} not yet narrated, ${extra} not in ontologies`)
 if (missingByPred.size) {
   const top = [...missingByPred.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
   console.log('  next predicates to narrate: ' + top.map(([p, n]) => `${p} (${n})`).join(', '))
 }
+
+// ── specimen pass: merge example instances into the walk graph and check that
+// the declared shapes extract records and validate them — one specimen per
+// foundation namespace (rdf, rdfs, xsd, shacl, prov-o) ──────────────────────
+const SPEC = 'https://mdld.js.org/ontologies/walk/spec/'
+const SPECIMEN = `[spec] <${SPEC}>
+
+[Robot class] {=spec:Robot .Class label}
+[machine] {+spec:Machine ?subClassOf}
+
+[Machine class] {=spec:Machine .Class label}
+
+[Maker property] {=spec:madeBy .rdf:Property label}
+[robot] {+spec:Robot ?domain}
+[agent] {+prov:Agent ?range}
+
+[Maker shape] {=spec:MakerShape .sh:NodeShape label}
+[robot] {+spec:Robot ?sh:targetClass}
+[Name rule] {+spec:NameRule ?sh:property}
+
+[Name rule shape] {=spec:NameRule .sh:PropertyShape label}
+[label path] {+label ?sh:path}
+
+[Park location] {=spec:Park .prov:Location label}
+
+[Claim statement] {=spec:claim1 .rdf:Statement label}
+[robot instance] {+spec:robot1 ?rdf:subject}
+[Maker property] {+spec:madeBy ?rdf:predicate}
+[agent instance] {+spec:agent1 ?rdf:object}
+[robot instance] {=spec:robot1 .spec:Robot label}
+
+[Robot list] {=spec:robotList .rdf:List label}
+[robot instance] {+spec:robot1 ?rdf:first}
+[the end] {+rdf:nil ?rdf:rest}
+
+[Spec agent] {=spec:agent1 .prov:Agent label}
+[park] {+spec:Park ?prov:atLocation}
+[Spec activity] {=spec:act1 .prov:Activity label}
+\`2024-05-01T10:00:00\` {prov:startedAtTime ^^xsd:dateTime}
+[Spec entity] {=spec:ent1 .prov:Entity label}
+\`2024-06-01T09:30:00\` {prov:generatedAtTime ^^xsd:dateTime}
+[Spec influence] {=spec:inf1 .prov:Influence label}
+[Spec agent] {+spec:agent1 ?prov:influencer}
+`
+
+// Deliberately broken specimens — the shapes must reject them.
+const SPECIMEN_BAD = `[spec] <${SPEC}>
+[Bad influence] {=spec:badInf .prov:Influence label}
+[Park] {+spec:Park ?prov:influencer}
+
+[Bad claim] {=spec:badClaim .rdf:Statement label}
+[robot instance] {+spec:robot1 ?rdf:subject}
+`
+
+const specQuads = parse({ text: SPECIMEN }).quads
+const badQuads = parse({ text: SPECIMEN_BAD }).quads
+const merged = [...quads, ...specQuads]
+const report = evaluate({ quads: merged })
+
+// shape IRI suffix → specimen node suffix → expected record fields (subset match)
+const EXPECTED_RECORDS = [
+  ['/Classes', '/Robot', { label: 'Robot class' }],
+  ['#Properties', '/madeBy', { label: 'Maker property' }],
+  ['/Statements', '/claim1', { subject: `${SPEC}robot1` }],
+  ['#ListShape', '/robotList', { item: `${SPEC}robot1` }],
+  ['/Agents', '/agent1', { location: `${SPEC}Park` }],
+  ['/Entities', '/ent1', { generatedAt: '2024-06-01T02:30:00.000Z' }],
+  ['/Activities', '/act1', { 'started at': '2024-05-01T03:00:00.000Z' }],
+  ['#InfluenceShape', '/inf1', { influencer: `${SPEC}agent1` }],
+  ['/spec/MakerShape', '/robot1', { label: 'robot instance' }],
+]
+
+const shapeRecords = suffix => {
+  const key = Object.keys(report.records).find(k => k.endsWith(suffix))
+  return key ? report.records[key] : null
+}
+let specimenOk = 0
+for (const [shapeSuffix, nodeSuffix, fields] of EXPECTED_RECORDS) {
+  const recs = shapeRecords(shapeSuffix)
+  const entry = recs && Object.entries(recs).find(([k]) => k.endsWith(nodeSuffix))
+  const pojo = entry?.[1]
+  const ok = pojo && Object.entries(fields).every(([f, v]) => JSON.stringify(pojo[f]) === JSON.stringify(v))
+  if (ok) specimenOk++
+  else errors.push(`specimen ${nodeSuffix} — no record under ${shapeSuffix} with ${JSON.stringify(fields)} (got ${JSON.stringify(pojo)})`)
+}
+if (report.conforms !== true || report.violations.length !== 0) {
+  errors.push(`specimens — expected clean merge, got ${report.violations.length} violation(s)`)
+}
+
+// bad specimens must violate: OrConstraint on the Location influencer, and
+// MinCount on the statement missing predicate + object
+const badReport = evaluate({ quads: [...merged, ...badQuads] })
+const badComponents = badReport.violations.map(v => v.component?.value?.split('#').pop())
+for (const [component, focusSuffix, min] of [
+  ['OrConstraintComponent', '/badInf', 1],
+  ['MinCountConstraintComponent', '/badClaim', 2],
+]) {
+  const n = badReport.violations.filter(v =>
+    v.component?.value?.endsWith(component) && v.focusNode?.value?.endsWith(focusSuffix)).length
+  if (n < min) errors.push(`bad specimen ${focusSuffix} — expected ≥${min} ${component}, got ${n}`)
+}
+void badComponents
+
+console.log(`specimens: ${specimenOk}/${EXPECTED_RECORDS.length} records extracted across 5 namespaces; bad specimens rejected (${badReport.violations.length} violations)`)
+
+for (const w of warnings) console.log(`warn: ${w}`)
+for (const e of errors) console.log(`FAIL: ${e}`)
 
 // ── narrative oracle: quad-set equality across condensation rewrites ─────────
 if (SNAPSHOT) {
