@@ -7130,7 +7130,7 @@ var EVAL_NODE_LEVEL_SKIP = [
 * @param {Object} [options.context] - Prefix context for messages/keys
 * @param {boolean}[options.byNode]  - Key records by focus IRI (default true)
 * @param {number} [options.maxDepth] - Projection recursion cap (default 32)
-* @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array }}
+* @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array, md?: string, quads?: Array }}
 */
 function evaluate(options = {}) {
 	const parsed = {};
