@@ -27,7 +27,7 @@ A [Note] {=my:Note .Class label} is a class of [entities] {+prov:Entity ?subClas
 
 ## Properties
 
-[Related To Project] {+my:relatedToProject .rdf:Property label} connects [notes] {+my:Note ?domain} to [projects] {+my:Project ?range}. [Related To Note] {+my:relatedToNote .rdf:Property label} is the inverse property that connects [projects] {+my:Project ?domain} to [notes] {+my:Note ?range}.
+We can define a *Related To Project* {=my:relatedToProject .rdf:Property label} property that connects [notes] {+my:Note ?domain} to [projects] {+my:Project ?range}. We can also go in the opposite direction with *Related To Note* {=my:relatedToNote .rdf:Property label} relation that connects [projects] {+my:Project ?domain} to [notes] {+my:Note ?range}.
 
 ## Links
 

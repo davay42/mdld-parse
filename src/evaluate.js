@@ -12,7 +12,7 @@
 
 import { DataFactory } from './utils.js'
 import { checkLiterals, DATATYPES } from './datatypes.js'
-import { parse as parseMDLD } from './parse.js'
+import { parse } from './parse.js'
 
 // ─── Namespaces ────────────────────────────────────────────────────────────────
 
@@ -320,8 +320,8 @@ function subParentsOf(ds, c) {
     c.subParents = new Map(); c.subChildren = new Map()
     for (const q of ds.matchArr(null, nn(RDFS + 'subClassOf'), null)) {
       const sk = termKey(q.subject), ok = termKey(q.object)
-      ;(c.subParents.get(sk) || c.subParents.set(sk, []).get(sk)).push(ok)
-      ;(c.subChildren.get(ok) || c.subChildren.set(ok, []).get(ok)).push(sk)
+        ; (c.subParents.get(sk) || c.subParents.set(sk, []).get(sk)).push(ok)
+        ; (c.subChildren.get(ok) || c.subChildren.set(ok, []).get(ok)).push(sk)
     }
   }
   return c.subParents
@@ -553,10 +553,12 @@ function extractConstraints(shapesDS, shapeTerm) {
     { param: 'node', component: 'NodeConstraintComponent' },
     { param: 'hasValue', component: 'HasValueConstraintComponent' },
     { param: 'in', component: 'InConstraintComponent', list: true },
-    { param: 'closed', component: 'ClosedConstraintComponent', build: (raw, p) => ({
-      closed: raw !== false && !(isLiteral(raw) && ['false', '0'].includes(raw.value.toLowerCase())),
-      ignoredProperties: p.ignoredProperties ? readListParam(p.ignoredProperties) : []
-    }) },
+    {
+      param: 'closed', component: 'ClosedConstraintComponent', build: (raw, p) => ({
+        closed: raw !== false && !(isLiteral(raw) && ['false', '0'].includes(raw.value.toLowerCase())),
+        ignoredProperties: p.ignoredProperties ? readListParam(p.ignoredProperties) : []
+      })
+    },
   ]
 
   for (const spec of specs) {
@@ -1196,15 +1198,9 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 //   extractGraph → the quads an entity is allowed to have
 //   extract     → plain JavaScript objects with typed values
 
-/** Split mixed quads into shape/data datasets, mirroring validate().
- *  `text` sugar: { text } parses MD-LD source when no explicit quad source
- *  (quads/shapes/data) is given — evaluate({ text }) is the one-call form. */
 function resolveDatasets(input) {
   const options = Array.isArray(input) ? { quads: input } : (input || {})
-  const quads = options.quads ??
-    (typeof options.text === 'string' && !options.shapes && !options.data
-      ? parseMDLD({ text: options.text }).quads
-      : undefined)
+  const quads = options.quads
   if (quads) {
     const detector = options.classify ? null : createShapeDetector()
     const sq = [], dq = []
@@ -1409,7 +1405,7 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
       const ok = options?.conforms?.get(gk)
       if (ok === undefined
         ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode,
-            { visited: new Set(), shapeCache }).length > 0
+          { visited: new Set(), shapeCache }).length > 0
         : !ok) continue
     }
     for (const pathTerm of entry.pathTerms) {
@@ -1480,7 +1476,8 @@ function quadKey(q) {
  * sh:node shapes or shapes targeting the object's rdf:type.
  * RDF list chains hanging off kept quads are included whole.
  */
-function extractGraph(input, shapeIRI, options = {}) {
+function extractGraph(input, shapeIRI) {
+  if (typeof input.text === 'string') { Object.assign(input, parse({ text: input.text })) }
   const { shapesDS, dataDS } = resolveDatasets(input)
   const shapeTerm = resolveShapeTerm(shapesDS, shapeIRI)
   const shapeCache = new Map()
@@ -1594,9 +1591,10 @@ function resolveShapeTermKey(input, shapeIRI) {
 }
 
 function extract(input, shapeIRI, options = {}) {
+  if (typeof input.text === 'string') { Object.assign(input, parse({ text: input.text })) }
   const report = evaluate({ ...input, shape: shapeIRI, ...options, byNode: options.byNode === true })
   const rec = report.records[resolveShapeTermKey(input, shapeIRI)] ??
-              Object.values(report.records)[0] ?? (options.byNode ? {} : [])
+    Object.values(report.records)[0] ?? (options.byNode ? {} : [])
   if (options.byNode) return rec
   if (Array.isArray(rec)) return rec.length === 1 ? rec[0] : rec
   return rec && Object.keys(rec).length ? rec : {}
@@ -1628,6 +1626,11 @@ const EVAL_NODE_LEVEL_SKIP = ['MinCountConstraintComponent', 'MaxCountConstraint
  * @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array }}
  */
 function evaluate(options = {}) {
+  const parsed = {}
+  if (typeof options.text === 'string') {
+    Object.assign(parsed, parse({ text: options.text }))
+    Object.assign(options, parsed)
+  }
   const { shapesDS, dataDS } = resolveDatasets(options)
   const illTyped = [...checkLiterals(dataDS), ...checkLiterals(shapesDS)]
   const prefixes = buildPrefixes(options.context)
@@ -1684,7 +1687,7 @@ function evaluate(options = {}) {
     if (!seen.has(k)) { seen.add(k); uniqueViolations.push(v) }
   }
 
-  return { conforms: uniqueViolations.length === 0, violations: uniqueViolations, records, illTyped }
+  return { conforms: uniqueViolations.length === 0, violations: uniqueViolations, records, illTyped, ...parsed }
 }
 
 // ─── Public API ────────────────────────────────────────────────────────────────
@@ -1723,4 +1726,4 @@ class Validator {
 }
 
 export { validate, Validator, createShapeDetector, Store, SUPPORTED_VOCABULARY, isSupportedTerm, extractGraph, extract, evaluate, recordTable }
-export default validate
+export default evaluate

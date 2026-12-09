@@ -9,6 +9,7 @@ import project from '../examples/demo/project.md?raw';
 import education from '../examples/demo/education.md?raw';
 import research from '../examples/demo/research.md?raw';
 import index from '../examples/demo/index.md?raw';
+import walk from '../ontologies/walk.md?raw';
 
 const examples = {
     minimal,
@@ -18,6 +19,7 @@ const examples = {
     project,
     education,
     research,
+    walk,
     index
 };
 
