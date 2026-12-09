@@ -113,7 +113,7 @@ node tests/shacl-selftest.mjs
 All 7 SHACL path types: `PredicatePath`, `InversePath`, `SequencePath`, `AlternativePath`, `ZeroOrMorePath`, `OneOrMorePath`, `ZeroOrOnePath`.
 
 ### Targets
-`sh:targetClass` (with `rdfs:subClassOf` traversal), `sh:targetNode`, `sh:targetSubjectsOf`, `sh:targetObjectsOf`, and implicit class targets.
+`sh:targetClass` (with `rdfs:subClassOf` traversal), `sh:targetNode`, `sh:targetSubjectsOf`, `sh:targetObjectsOf` (both with `rdfs:subPropertyOf` traversal), and implicit class targets.
 
 ## API
 
@@ -126,7 +126,7 @@ import { evaluate } from 'mdld-parse'
 
 const report = evaluate({ quads, context })
 // report.conforms  — true when violations is empty
-// report.violations — ValidationResult[] (same as validate().results)
+// report.violations — ValidationResult[] (canonical name; validate() exposes it too)
 // report.records    — { [shapeIRI]: { [nodeKey]: pojo } } (same as extract byNode)
 ```
 
@@ -138,9 +138,9 @@ const report = evaluate({ quads, context })
 | `byNode` | `boolean` | Key records by focus IRI — **default `true`** |
 | `maxDepth` | `number` | Projection recursion cap — default `32` |
 
-`validate()` and `extract()` are thin views over `evaluate()` — same evaluation, different projection, so violations and records can never disagree.
+`validate()`, `extract()`, and `extractGraph()` are convenience lenses over `evaluate()` — literally the same single pass with a narrower return shape, so violations and records can never disagree. **`evaluate()` is the canonical API**; prefer it in new code. `validate()` exists for call sites that only need conformance — it returns `{ conforms, violations, results, illTyped }` where `violations` is canonical and `results` is a back-compat alias.
 
-### `validate(options) → { conforms, results }`
+### `validate(options) → { conforms, violations, results, illTyped }`
 
 | Option | Type | Description |
 |--------|------|-------------|
@@ -149,7 +149,7 @@ const report = evaluate({ quads, context })
 | `data` | `Quad[]` | Data quads only (alternative to `quads`) |
 | `classify` | `Function` | Custom quad classifier `(quad) => boolean` |
 
-Returns `{ conforms: boolean, results: ValidationResult[] }`.
+Returns `{ conforms: boolean, violations: ValidationResult[], results: ValidationResult[], illTyped: Array }` — `results` aliases `violations` for backward compatibility.
 
 ### `ValidationResult`
 
@@ -216,7 +216,7 @@ This validator is intentionally scoped. Here's what it **doesn't** do, and why:
 | **SHACL-JS** (`sh:js` + `sh:script`) | ❌ Not supported | Executes arbitrary JS — deliberately out of scope: validation stays a pure text→verdict loop |
 | **SHACL-AF** (rules, inference, functions) | ❌ Not supported | Different use case; can be added as a separate package |
 | **SHACL-UI** | ❌ Not supported | Orthogonal concern |
-| **Full RDFS entailment** | ⚠️ Partial | Only `rdfs:subClassOf` for `sh:class`; no `rdfs:subPropertyOf`, no domain/range inference |
+| **Full RDFS entailment** | ⚠️ Partial | `rdfs:subClassOf` for `sh:class`/targeting and `rdfs:subPropertyOf` across all path forms (simple, inverse, alternative, sequence, transitive, zeroOrOne), `sh:closed`, `sh:targetSubjectsOf`/`targetObjectsOf`, and subgraph projection; no domain/range inference |
 | **`sh:targetWhere`** | ❌ Not supported | SPARQL-based target |
 | **Custom severity schemes** | ⚠️ Basic | Honors `sh:severity` on shapes but doesn't compute severity hierarchies |
 | **`sh:deactivated` propagation** | ⚠️ Basic | Honors `sh:deactivated` on individual shapes but not inherited |
@@ -469,7 +469,7 @@ mdld-parse validates RDF data against SHACL shapes on mdld-parse's own principle
 
 **Beyond SHACL — datatype soundness:** `evaluate()`/`validate()` also run `checkLiterals()`, a graph-wide sweep flagging ill-typed literals (RDF 1.1 Concepts §5.1) — `^^xsd:decimal` values like `"$25,000"` whose lexical form can't map to the declared type. Results land in `report.illTyped` (`{subject, predicate, value, datatype, reason}`), deliberately outside `violations`/`conforms` since they're data defects, not shape violations. Only registry datatypes are checked; unknown types pass through. `DATATYPES` exposes the shared lexical/cast table that `castLiteral` and comparison coercion also consume.
 
-**Out of scope:** SHACL-SPARQL (`sh:sparql`, `sh:targetWhere`, `sh:ask`/`select`/`construct`/`update`), SHACL-AF (rules, functions, entailment regimes), SHACL-UI, SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`, `jsLibrary*` — no code execution), full RDFS entailment (only `rdfs:subClassOf` for `sh:class`/targeting and `rdfs:subPropertyOf` for property-pair constraints), `qualifiedValueShapesDisjoint`.
+**Out of scope:** SHACL-SPARQL (`sh:sparql`, `sh:targetWhere`, `sh:ask`/`select`/`construct`/`update`), SHACL-AF (rules, functions, entailment regimes), SHACL-UI, SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`, `jsLibrary*` — no code execution), full RDFS entailment (only `rdfs:subClassOf` for `sh:class`/targeting and `rdfs:subPropertyOf` for paths/targets/closed/projection — no domain/range inference), `qualifiedValueShapesDisjoint`.
 
 ### Integration with mdld-parse
 
@@ -480,12 +480,12 @@ mdld-parse validates RDF data against SHACL shapes on mdld-parse's own principle
 ### Internal data model
 
 - **`Store`** — `Set<Quad>` with subject/predicate indexes; `match(s,p,o,g)` returns a sub-store.
-- **Graph helpers** — `valuesOf`, `subjectsOf`, `valuesOfWithSubProps` (rdfs:subPropertyOf entailment), `readList` (rdf:first/rest → `Term[]`, throws on cycles/malformed lists), `instancesOf` (rdf:type + rdfs:subClassOf closure).
+- **Graph helpers** — `valuesOf`, `subjectsOf`, `valuesOfWithSubProps`/`subjectsOfWithSubProps` (rdfs:subPropertyOf entailment via the cached `subPropertyInfo` closure), `readList` (rdf:first/rest → `Term[]`, throws on cycles/malformed lists), `instancesOf` (rdf:type + rdfs:subClassOf closure).
 - **Shape detector** — two-pass quad classification: `rdf:type sh:NodeShape|PropertyShape`, any `sh:*` predicate, known shape subjects, and shape-related rdf:List chains.
 
 ### Target resolution
 
-`sh:targetClass` (with subClassOf traversal), `sh:targetNode`, `sh:target` (generic, treated as targetNode), `sh:targetSubjectsOf`, `sh:targetObjectsOf`. Focus nodes are deduplicated per shape.
+`sh:targetClass` (with subClassOf traversal), `sh:targetNode`, `sh:target` (generic, treated as targetNode), `sh:targetSubjectsOf`, `sh:targetObjectsOf` (both closing over `rdfs:subPropertyOf` descendants of the given predicate). Focus nodes are deduplicated per shape.
 
 **Subclass-aware targeting & meta-modeling.** `instancesOf` closes over `rdfs:subClassOf` in the correct direction: `targetClass prov:Person` focuses every instance typed `prov:Person` *or* any class declared `rdfs:subClassOf prov:Person` (e.g. `edu:Teacher`, `edu:Student`) — see `cat:demo/subclass`. The same machinery makes shapes able to target `rdfs:Class` itself, validating class *declarations* (labels, comments) as first-class nodes — shapes describing shapes is just another graph.
 
@@ -496,6 +496,8 @@ All ~30 components are evaluated in `evalConstraint` by name (`ClassConstraintCo
 ### Property paths
 
 All path types resolve through `resolvePath`: predicate IRIs, and complex structures on **any term type** — `hasPathStructure()` detects `sh:inversePath`/`alternativePath`/`zeroOrMorePath`/`oneOrMorePath`/`zeroOrOnePath` or `rdf:first`/`rdf:rest` list heads. MD-LD expresses these with IRIs instead of blank nodes. Sequence paths are RDF lists of steps.
+
+**RDFS entailment on paths.** Every predicate position — simple paths, `inversePath` targets, `alternativePath`/sequence members, and each step of the transitive paths — resolves through the `rdfs:subPropertyOf` closure (`subPropertyInfo`, cached per data store): a triple whose predicate is a transitive sub-property of the path predicate satisfies the path, in both directions of traversal. The same closure feeds `sh:targetSubjectsOf`/`sh:targetObjectsOf`, the `sh:closed` whitelist, `extractGraph`'s predicate filter, and the `pathPresent` fast-path, so presence checks, records, and subgraph projection all agree. Direction is strict: a super-property triple never satisfies a sub-property path.
 
 ### Recursion & cycle detection
 

@@ -657,16 +657,16 @@
                     const shaclReport = validate({ quads: result.quads, context });
                     const vStats = document.getElementById('shacl-stats');
                     const vOut = document.getElementById('shacl-output');
-                    if (vStats) vStats.textContent = shaclReport.conforms ? 'conforms' : `${shaclReport.results.length} violations`;
+                    if (vStats) vStats.textContent = shaclReport.conforms ? 'conforms' : `${shaclReport.violations.length} violations`;
                     if (vOut) {
                         if (shaclReport.conforms) {
                             vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
                         } else {
                             const MAX_VIOLATIONS = 50;
-                            const cards = shaclReport.results.slice(0, MAX_VIOLATIONS)
+                            const cards = shaclReport.violations.slice(0, MAX_VIOLATIONS)
                                 .map(v => renderViolationCard(v, context)).join('');
-                            const more = shaclReport.results.length > MAX_VIOLATIONS
-                                ? `<div class="notice">…and ${shaclReport.results.length - MAX_VIOLATIONS} more violations</div>` : '';
+                            const more = shaclReport.violations.length > MAX_VIOLATIONS
+                                ? `<div class="notice">…and ${shaclReport.violations.length - MAX_VIOLATIONS} more violations</div>` : '';
                             vOut.innerHTML = cards + more;
                         }
                     }

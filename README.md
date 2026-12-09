@@ -594,11 +594,11 @@ The core SHACL operation — one traversal produces violations *and* conformance
 
 ### `validate(options)`
 
-Thin view over `evaluate()` for callers that only need the verdict.
+Thin view over `evaluate()` for callers that only need the verdict — `evaluate()` is the canonical API.
 
 **Parameters:** same as `evaluate()`.
 
-**Returns:** `{ conforms, results, illTyped }` where `results` is the violations array.
+**Returns:** `{ conforms, violations, results, illTyped }` — `violations` is the canonical field (same array as `evaluate().violations`); `results` is a back-compat alias.
 
 ### `extract(input, shapeIRI, options)` / `extractGraph(input, shapeIRI, options)`
 
@@ -621,7 +621,7 @@ Stateful validator for repeated checks against the same shapes — compiles once
 
 ```javascript
 const v = new Validator(shapeQuads, { context });
-v.validate(dataQuads);   // → { conforms, results }
+v.validate(dataQuads);   // → { conforms, violations, results, illTyped }
 ```
 
 ### `Store`
@@ -899,13 +899,14 @@ const report = evaluate({ quads });
 // violations and records are mutually exclusive by construction
 // recordTable(pojo) renders one record as a semantic HTML table (no CSS)
 
-// validate() / extract() are thin views over evaluate()
-const v = validate({ quads });                // → { conforms, results }
+// validate() / extract() are thin views over evaluate() (evaluate() is canonical)
+const v = validate({ quads });                // → { conforms, violations, results, illTyped }
 const pojos = extract({ quads }, 'tag:ex,PersonShape');
 // or: new Validator(shapeQuads).validate(dataQuads)
 ```
 
 - **Full SHACL 1.1 Core surface** — every constraint component (except  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target  types, all property path types (IRI structures — no blank nodes needed), logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified counts, closed shapes, `sh:message` templates (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`. SHACL 1.2 WD additions are documented future work.
+- **Partial RDFS entailment** — `rdfs:subClassOf` traversal for `sh:class` and `sh:targetClass`; `rdfs:subPropertyOf` traversal across every path form (simple, inverse, alternative, sequence, zero/one-or-more, zero-or-one), `sh:targetSubjectsOf`/`targetObjectsOf`, `sh:closed`, and `extractGraph` projection — a triple whose predicate sub-properties the declared path satisfies it. Domain/range inference remains out of scope.
 - **Out of scope by design** — SHACL-SPARQL, SHACL-AF, SHACL-JS (`sh:js` and friends — no code execution, validation stays a pure text→verdict loop)
 - **Shape-driven extraction (v1.2.1)** — `extract()` projects quads through  a shape into typed JS objects (`sh:name` keys, datatype casting, nested `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only fields that conform, so every key is a validated fact; `extractGraph()` returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero dependencies
 - **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()` record as a semantic HTML table: escaped text, `<time>` dates, nested POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface

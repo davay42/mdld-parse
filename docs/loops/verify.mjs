@@ -232,7 +232,7 @@ ${CORE}`
     if (!src || Number.isNaN(want)) return [false, `demo ${iri} missing source/expectedViolations`]
     const { quads: dq } = parse({ text: src })
     const rep = validate({ quads: dq })
-    const actual = rep.results?.length ?? rep.violations?.length
+    const actual = rep.violations.length
     return [actual === want, `${iri.split('/').pop()}: ${actual}/${want} violations as seeded`]
   },
 

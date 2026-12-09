@@ -14,6 +14,7 @@ import { renderTests } from './render.tests.js';
 import { normalizationTests } from './normalization.tests.js';
 import { datatypeTests } from './datatypes.tests.js';
 import { evaluateTextTests } from './evaluate-text.tests.js';
+import { entailmentTests } from './entailment.tests.js';
 
 const testGroups = [
     { name: 'Parse Tests', tests: parseTests },
@@ -31,6 +32,7 @@ const testGroups = [
     { name: 'Normalization Tests', tests: normalizationTests },
     { name: 'Datatype Tests', tests: datatypeTests },
     { name: 'Evaluate Text Tests', tests: evaluateTextTests },
+    { name: 'Entailment Tests', tests: entailmentTests },
 ];
 
 const allTests = testGroups.flatMap(g => g.tests);
