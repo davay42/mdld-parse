@@ -44,11 +44,48 @@ The serpent is now whole: meaning grounds itself, assertion rides on meaning, an
 
 But a knowledge system should do more than hold facts — it should *check* them. This is the SHACL stratum, a second ring hooked onto the first from outside. It borrows `sh:NodeShape` and `sh:PropertyShape` from the SHACL vocabulary — those classes are not re-proved here, they rest on the same seed through the SHACL specification — and it turns the naming principle into a rule. A name is not optional courtesy; it is what makes a node reachable. So the **Mandatory Label** {=walk:mandatoryLabel .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [label] {+label ?sh:path} on a node. It would render as *label* {sh:name} in the evaluated record or else it reports an [informational] {+sh:Info ?sh:severity} message: `Label is required for {$focusNode}` {sh:message}. The severity is informational rather than fatal because the bootstrap is forgiving — a missing name is a warning, not a collapse. Understanding may follow naming: the **Optional comment** {=walk:optionalComment .sh:PropertyShape label} rule reads an optional [comment] {+comment ?sh:path} if present, never demanding it. It would render as *comment* {sh:name} in the records. 
 
-To be listed as **Classes** {=walk:Classes .sh:NodeShape label} record a [class] {+Class ?sh:targetClass} must have a **label** {+walk:mandatoryLabel ?sh:property} and may carry a minimal contextual **comment** {+walk:optionalComment ?sh:property} — a class without a name is a category error waiting to happen. The same courtesy extends to the kinds of values: the [Datatypes] {=walk:rdfs/Datatypes .sh:NodeShape label} gathers every [datatype] {+Datatype ?sh:targetClass} that has a **label** {+walk:mandatoryLabel ?sh:property}, because a datatype without a name can't be documented for users.
+To be listed as **Classes** {=walk:Classes .sh:NodeShape label} record a [class] {+Class ?sh:targetClass} — specimens: a [labeled class] {+walk:specimen/labeledClass ?walk:specimen} and an [unlabeled class] {+walk:specimen/unlabeledClass ?walk:specimen} that should fail — must have a **label** {+walk:mandatoryLabel ?sh:property} and may carry a minimal contextual **comment** {+walk:optionalComment ?sh:property} — a class without a name is a category error waiting to happen. The same courtesy extends to the kinds of values: the [Datatypes] {=walk:rdfs/Datatypes .sh:NodeShape label} gathers every [datatype] {+Datatype ?sh:targetClass} — specimens: a [named datatype] {+walk:specimen/namedDatatype ?walk:specimen} and an [unnamed datatype] {+walk:specimen/unnamedDatatype ?walk:specimen} that should fail — that has a **label** {+walk:mandatoryLabel ?sh:property}, because a datatype without a name can't be documented for users.
 
-These rules are gathered into shapes that target whole kinds. **Properties** {=Properties .sh:NodeShape label} lists every [property] {+rdf:Property ?sh:targetClass} that has a mandatory *label* {+walk:mandatoryLabel ?sh:property} and may carry an optional *comment* {+walk:optionalComment ?sh:property} — for an unnamed predicate is a verb without a subject. Also we would check if *domain* {+walk:optionalDomain ?sh:property sh:name} and *range* {+walk:optionalRange ?sh:property sh:name} is present. **Optional domain** {=walk:optionalDomain .sh:PropertyShape label} rule reads an optional [domain] {+domain ?sh:path} if present, never demanding it — and when present its [value] {+Class ?sh:class} must be a class.  **Optional range** {=walk:optionalRange .sh:PropertyShape label} rule reads an optional [range] {+range ?sh:path} if present — and when present its [value] {+Class ?sh:class} must be a class.
+These rules are gathered into shapes that target whole kinds. **Properties** {=Properties .sh:NodeShape label} lists every [property] {+rdf:Property ?sh:targetClass} — specimens: a [labeled property] {+walk:specimen/labeledProperty ?walk:specimen} and an [unlabeled property] {+walk:specimen/unlabeledProperty ?walk:specimen} that should fail — that has a mandatory *label* {+walk:mandatoryLabel ?sh:property} and may carry an optional *comment* {+walk:optionalComment ?sh:property} — for an unnamed predicate is a verb without a subject. Also we would check if *domain* {+walk:optionalDomain ?sh:property sh:name} and *range* {+walk:optionalRange ?sh:property sh:name} is present. **Optional domain** {=walk:optionalDomain .sh:PropertyShape label} rule reads an optional [domain] {+domain ?sh:path} if present, never demanding it — and when present its [value] {+Class ?sh:class} must be a class.  **Optional range** {=walk:optionalRange .sh:PropertyShape label} rule reads an optional [range] {+range ?sh:path} if present — and when present its [value] {+Class ?sh:class} must be a class.
 
 Every shape may carry worked examples a reader — or the workbench — can replay. A [specimen] {=walk:Specimen .Class label} is a small dataset kept beside its shape. A [shape] {+sh:NodeShape ?domain} names its specimens through [specimen] {=walk:specimen .rdf:Property label}, a [shape] {+sh:NodeShape ?domain} pointing to a [specimen] {+walk:Specimen ?range}; and the specimen states its expectations through [expected record] {=walk:expectedRecord .rdf:Property label} — a [specimen] {+walk:Specimen ?domain} whose extracted [record] {+xsd:string ?range} should appear — and through [expected violation] {=walk:expectedViolation .rdf:Property label} — a [specimen] {+walk:Specimen ?domain} whose [message] {+xsd:string ?range} should be reported.
+
+**Labeled class** {=walk:specimen/labeledClass .walk:Specimen label}
+The specimen extracts `{"label":"Labeled class"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[Labeled class] {=https://mdld.js.org/ontologies/walk/spec/ .Class label}
+~~~
+
+**Unlabeled class** {=walk:specimen/unlabeledClass .walk:Specimen label}
+The specimen reports `Label is required for` {walk:expectedViolation}.
+~~~md {prov:value}
+[Spec class] {=https://mdld.js.org/ontologies/walk/spec/clsBad .Class}
+~~~
+
+**Named datatype** {=walk:specimen/namedDatatype .walk:Specimen label}
+The specimen extracts `{"label":"Spec datatype"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[Spec datatype] {=https://mdld.js.org/ontologies/walk/spec/dtDoc1 .Datatype label}
+~~~
+
+**Unnamed datatype** {=walk:specimen/unnamedDatatype .walk:Specimen label}
+The specimen reports `Label is required for` {walk:expectedViolation}.
+~~~md {prov:value}
+[Spec datatype] {=https://mdld.js.org/ontologies/walk/spec/dtBad .Datatype}
+~~~
+
+**Labeled property** {=walk:specimen/labeledProperty .walk:Specimen label}
+The specimen extracts `{"label":"Spec property"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[Spec property] {=https://mdld.js.org/ontologies/walk/spec/pDoc1 .rdf:Property label}
+~~~
+
+**Unlabeled property** {=walk:specimen/unlabeledProperty .walk:Specimen label}
+The specimen reports `Label is required for` {walk:expectedViolation}.
+~~~md {prov:value}
+[Spec property] {=https://mdld.js.org/ontologies/walk/spec/pBad .rdf:Property}
+~~~
+
 
 ## Containers
 
@@ -58,7 +95,46 @@ A bag of triples has no sequence, yet thought does: a list of steps, a ranked se
 
 Sometimes we must speak *about* an assertion rather than merely make it: who claimed it, when, whether it is trusted. To do that, a triple must become a thing we can annotate. A reified [Statement] {=rdf:Statement .Class label} is a subclass of a [resource] {+Resource ?subClassOf} that reifies a fact through three facets. The [subject] {=rdf:subject .rdf:Property label} names what the fact is about — a [statement] {+rdf:Statement ?domain} facet pointing to a [resource] {+Resource ?range}; the [predicate] {=rdf:predicate .rdf:Property label} names the relation — a [statement] {+rdf:Statement ?domain} to a [resource] {+Resource ?range}; the [object] {=rdf:object .rdf:Property label} names the target — a [statement] {+rdf:Statement ?domain} to a [resource] {+Resource ?range}. It is as simple as "I like bananas" — "I" is the subject, "like" is the predicate, "bananas" is the object — but now the whole sentence is itself a resource the graph can talk about.
 
-A reified claim must have all three legs, or it is not a claim at all. To be listed in reified **Statements** {=walk:Statements .sh:NodeShape label} list a [statement] {+rdf:Statement ?sh:targetClass} — a reified claim — carries exactly one *subject* {+walk:rdf/StatementSubject ?sh:property sh:name}, exactly one *predicate* {+walk:rdf/StatementPredicate ?sh:property sh:name}, and exactly one *object* {+walk:rdf/StatementObject ?sh:property sh:name}. A statement missing any leg isn't a statement — it's a rumor. The **Statement Subject** {=walk:rdf/StatementSubject .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path} or it reports `Statement "{$focusNode}" is missing subject` {sh:message}. The **Statement Predicate** {=walk:rdf/StatementPredicate .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path} or it reports `Statement "{$focusNode}" is missing predicate` {sh:message}. The **Statement Object** {=walk:rdf/StatementObject .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [object] {+rdf:object ?sh:path} or it reports `Statement "{$focusNode}" is missing object` {sh:message}. And a list-cell must be a proper cell: the [RDF List Shape] {=rdf:ListShape .sh:NodeShape label} targets every [list cell] {+rdf:first ?sh:targetSubjectsOf} — a node that *is* the subject of `rdf:first` — which holds exactly one **item** {+walk:rdf/ListItem ?sh:property sh:name} and exactly one **rest** {+walk:rdf/ListRest ?sh:property sh:name} pointing onward. `rdf:nil` terminates the chain and is never a subject of `rdf:first`, so it is correctly never targeted — the base case is exempt from the rule that governs the steps. `List item — {$focusNode}` {=walk:rdf/ListItem .sh:PropertyShape sh:name} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [first] {+rdf:first ?sh:path}. `List rest — {$focusNode} missing {$path}` {=walk:rdf/ListRest .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [rest] {+rdf:rest ?sh:path}.
+A reified claim must have all three legs, or it is not a claim at all. To be listed in reified **Statements** {=walk:Statements .sh:NodeShape label} list a [statement] {+rdf:Statement ?sh:targetClass} — a reified claim, with specimens a [whole claim] {+walk:specimen/wholeClaim ?walk:specimen} and a [one-legged claim] {+walk:specimen/oneLeggedClaim ?walk:specimen} that should fail — carries exactly one *subject* {+walk:rdf/StatementSubject ?sh:property sh:name}, exactly one *predicate* {+walk:rdf/StatementPredicate ?sh:property sh:name}, and exactly one *object* {+walk:rdf/StatementObject ?sh:property sh:name}. A statement missing any leg isn't a statement — it's a rumor. The **Statement Subject** {=walk:rdf/StatementSubject .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [subject] {+rdf:subject ?sh:path} or it reports `Statement "{$focusNode}" is missing subject` {sh:message}. The **Statement Predicate** {=walk:rdf/StatementPredicate .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [predicate] {+rdf:predicate ?sh:path} or it reports `Statement "{$focusNode}" is missing predicate` {sh:message}. The **Statement Object** {=walk:rdf/StatementObject .sh:PropertyShape label} rule expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [object] {+rdf:object ?sh:path} or it reports `Statement "{$focusNode}" is missing object` {sh:message}. And a list-cell must be a proper cell: the [RDF List Shape] {=rdf:ListShape .sh:NodeShape label} targets every [list cell] {+rdf:first ?sh:targetSubjectsOf} — a node that *is* the subject of `rdf:first`, with specimens a [proper list] {+walk:specimen/properList ?walk:specimen} and a [restless cell] {+walk:specimen/restlessCell ?walk:specimen} that should fail — which holds exactly one **item** {+walk:rdf/ListItem ?sh:property sh:name} and exactly one **rest** {+walk:rdf/ListRest ?sh:property sh:name} pointing onward. `rdf:nil` terminates the chain and is never a subject of `rdf:first`, so it is correctly never targeted — the base case is exempt from the rule that governs the steps. `List item — {$focusNode}` {=walk:rdf/ListItem .sh:PropertyShape sh:name} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [first] {+rdf:first ?sh:path}. `List rest — {$focusNode} missing {$path}` {=walk:rdf/ListRest .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [rest] {+rdf:rest ?sh:path}.
+
+**Whole claim** {=walk:specimen/wholeClaim .walk:Specimen label}
+The specimen extracts `{"subject":"https://mdld.js.org/ontologies/walk/spec/agDoc3"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec agent] {=spec:agDoc3 .prov:Agent label}
+[Spec claim] {=spec:claimDoc1 .rdf:Statement label}
+[agent] {+spec:agDoc3 ?rdf:subject}
+[used] {+prov:used ?rdf:predicate}
+[agent] {+spec:agDoc3 ?rdf:object}
+~~~
+
+**One-legged claim** {=walk:specimen/oneLeggedClaim .walk:Specimen label}
+The specimen reports `is missing predicate` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec agent] {=spec:agDoc4 .prov:Agent label}
+[Spec claim] {=spec:claimBad .rdf:Statement label}
+[agent] {+spec:agDoc4 ?rdf:subject}
+~~~
+
+**Proper list** {=walk:specimen/properList .walk:Specimen label}
+The specimen extracts `{"item":"https://mdld.js.org/ontologies/walk/spec/itemDoc1"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec item] {=spec:itemDoc1 .prov:Entity label}
+[List cell] {=spec:cellDoc1 .rdf:List label}
+[item] {+spec:itemDoc1 ?rdf:first}
+[end] {+rdf:nil ?rdf:rest}
+~~~
+
+**Restless cell** {=walk:specimen/restlessCell .walk:Specimen label}
+The specimen reports `List rest` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec item] {=spec:itemDoc2 .prov:Entity label}
+[List cell] {=spec:cellBad .rdf:List label}
+[item] {+spec:itemDoc2 ?rdf:first}
+~~~
 
 You have now walked the whole serpent, from a single self-grounding bite to a graph that checks its own facts. And you have everything you need to author one: pick an IRI for your subject, declare its kind with `.Class` or any class you have defined, give it a `label` so a reader can find it and a `comment` so they can understand it, and connect it to other things with `?predicate`. Write a shape when you want the graph to enforce a rule, and `evaluate()` will tell you, in one pass, both what failed and what passed. The annotations disappear into `parse().md`, leaving only the story you wrote — but the story *is* the graph, and the graph is yours. That is the walk: meaning, grounded in itself, growing one justified triple at a time, until the prose you write is knowledge a machine can read.
 
@@ -115,7 +191,7 @@ Three classes are the starting points. [Entity] {=prov:Entity .Class label} is a
 
 ## Entities {=walk:prov/Entities .sh:NodeShape label}
 
-Every [entity] {+prov:Entity ?sh:targetClass} may carry a generic **value** {+walk:prov/EntityValue ?sh:property sh:name}, a **generatedAt** {+walk:prov/EntityGeneratedAt ?sh:property sh:name} time it was created, **invalidatedAt** {+walk:prov/EntityInvalidatedAt ?sh:property sh:name} time it was removed/destroyed/invalidated, **derivedFrom** {+walk:prov/EntityDerivedFrom ?sh:property sh:name} source entity, **revisionOf** {+walk:prov/EntityRevisionOf ?sh:property sh:name} previous version, **quotedFrom** {+walk:prov/EntityQuotedFrom ?sh:property sh:name} original source, **primarySource** {+walk:prov/EntityPrimarySource ?sh:property sh:name} original source, **alternateOf** {+walk:prov/EntityAlternateOf ?sh:property sh:name} alternative version, **specializationOf** {+walk:prov/EntitySpecializationOf ?sh:property sh:name} more specific version, **attributedTo** {+walk:prov/EntityAttributedTo ?sh:property sh:name} agent, **generatedBy** {+walk:prov/EntityGeneratedBy ?sh:property sh:name} activity, **invalidatedBy** {+walk:prov/EntityInvalidatedBy ?sh:property sh:name} activity, **influencedBy** {+walk:prov/EntityInfluencedBy ?sh:property sh:name} activity, or **location** {+walk:prov/EntityLocation ?sh:property sh:name} it may be found.
+Every [entity] {+prov:Entity ?sh:targetClass} may carry a generic **value** {+walk:prov/EntityValue ?sh:property sh:name}, a **generatedAt** {+walk:prov/EntityGeneratedAt ?sh:property sh:name} time it was created, **invalidatedAt** {+walk:prov/EntityInvalidatedAt ?sh:property sh:name} time it was removed/destroyed/invalidated, **derivedFrom** {+walk:prov/EntityDerivedFrom ?sh:property sh:name} source entity, **revisionOf** {+walk:prov/EntityRevisionOf ?sh:property sh:name} previous version, **quotedFrom** {+walk:prov/EntityQuotedFrom ?sh:property sh:name} original source, **primarySource** {+walk:prov/EntityPrimarySource ?sh:property sh:name} original source, **alternateOf** {+walk:prov/EntityAlternateOf ?sh:property sh:name} alternative version, **specializationOf** {+walk:prov/EntitySpecializationOf ?sh:property sh:name} more specific version, **attributedTo** {+walk:prov/EntityAttributedTo ?sh:property sh:name} agent, **generatedBy** {+walk:prov/EntityGeneratedBy ?sh:property sh:name} activity, **invalidatedBy** {+walk:prov/EntityInvalidatedBy ?sh:property sh:name} activity, **influencedBy** {+walk:prov/EntityInfluencedBy ?sh:property sh:name} activity, or **location** {+walk:prov/EntityLocation ?sh:property sh:name} it may be found. Its specimens — worked examples the workbench replays — are a [dated entity] {+walk:specimen/datedEntity ?walk:specimen} and a [mis-derived entity] {+walk:specimen/misDerivedEntity ?walk:specimen} that should fail.
 
 **Entity value** {=walk:prov/EntityValue .sh:PropertyShape label} shape reads a [value] {=prov:value .rdf:Property label ?sh:path} of an [entity] {+prov:Entity ?domain} - the plain slot carrying a literal worth quoting.
 **Generated At** {=walk:prov/EntityGeneratedAt .sh:PropertyShape label} rule states that [generated at] {+prov:generatedAtTime ?sh:path} must be [dateTime] {+xsd:dateTime ?sh:datatype} and would *warn* {+sh:Warning ?sh:severity} if violated: `Generated at on "{$focusNode}" entity is not dateTime` {sh:message}. 
@@ -132,6 +208,22 @@ Every [entity] {+prov:Entity ?sh:targetClass} may carry a generic **value** {+wa
 **Was Influenced By** {=walk:prov/EntityInfluencedBy .sh:PropertyShape label} rule expects the object of [influenced by] {+prov:wasInfluencedBy ?sh:path} relation to be an [agent] or an [activity], as listed in the agent-or-activity [options] {+walk:prov/agentOrActivity ?sh:or}. Reports `Was Influenced By on "{$focusNode}" entity is not an agent or activity` {sh:message} if violated.
 **At Location** {=walk:prov/EntityLocation .sh:PropertyShape label} Our [location] {+prov:atLocation ?sh:path} must be a [location] {+prov:Location ?sh:class}. Reports `Location of the entity "{$focusNode}" is not a location` {sh:message} if violated.
 
+**Dated entity** {=walk:specimen/datedEntity .walk:Specimen label}
+The specimen extracts `{"generatedAt":"2024-06-01T02:30:00.000Z"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec entity] {=spec:entDoc1 .prov:Entity label}
+`2024-06-01T09:30:00` {prov:generatedAtTime ^^xsd:dateTime}
+~~~
+
+**Mis-derived entity** {=walk:specimen/misDerivedEntity .walk:Specimen label}
+The specimen reports `Derived from not an entity` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec agent] {=spec:agentDoc1 .prov:Agent label}
+[Spec entity] {=spec:entBad1 .prov:Entity label}
+[agent] {+spec:agentDoc1 ?prov:wasDerivedFrom}
+~~~
 
 ## Agents
 
@@ -148,7 +240,7 @@ Every [agent] {+prov:Agent ?sh:targetClass} may carry **actedOnBehalfOf** {+walk
 **Location** {=walk:prov/AgentLocation .sh:PropertyShape label} rule expects the [location] {+prov:atLocation ?sh:path} relation object to be a [location] {+prov:Location ?sh:class}. `Agent {$focusNode} location is not a location` {sh:message}
 
 **Park-side agent** {=walk:specimen/parkAgent .walk:Specimen label}
-
+The specimen extracts `{"location":"https://mdld.js.org/ontologies/walk/spec/park"}` {walk:expectedRecord}.
 ~~~md {prov:value}
 [spec] <https://mdld.js.org/ontologies/walk/spec/>
 [Spec park] {=spec:park .prov:Location label}
@@ -156,26 +248,17 @@ Every [agent] {+prov:Agent ?sh:targetClass} may carry **actedOnBehalfOf** {+walk
 [park] {+spec:park ?prov:atLocation}
 ~~~
 
-{=walk:specimen/parkAgent}
-
-The specimen extracts `{"location":"https://mdld.js.org/ontologies/walk/spec/park"}` {walk:expectedRecord}.
-
 **Misplaced agent** {=walk:specimen/misplacedAgent .walk:Specimen label}
-
+The specimen reports `location is not a location` {walk:expectedViolation}.
 ~~~md {prov:value}
 [spec] <https://mdld.js.org/ontologies/walk/spec/>
 [Bad agent] {=spec:badAgent1 .prov:Agent label}
 [Spec agent] {+spec:agent1 ?prov:atLocation}
 ~~~
 
-{=walk:specimen/misplacedAgent}
-
-The specimen reports `location is not a location` {walk:expectedViolation}.
-
-
 # Activities {=walk:prov/Activities .sh:NodeShape label}
 
-Every [activity] {+prov:Activity ?sh:targetClass} may carry **started at** {+walk:ActivityStartedAt ?sh:property sh:name}, **ended at** {+walk:ActivityEndedAt ?sh:property sh:name}, **used** {+walk:ActivityUsed ?sh:property sh:name}, **generated** {+walk:ActivityGenerated ?sh:property sh:name}, **invalidated** {+walk:ActivityInvalidated ?sh:property sh:name}, **informed by** {+walk:ActivityInformedBy ?sh:property sh:name}, **associated with** {+walk:ActivityAssociatedWith ?sh:property sh:name}, **started by** {+walk:ActivityStartedBy ?sh:property sh:name}, **ended by** {+walk:ActivityEndedBy ?sh:property sh:name}, **influenced by** {+walk:ActivityInfluencedBy ?sh:property sh:name}, or **location** {+walk:ActivityLocation ?sh:property sh:name}.
+Every [activity] {+prov:Activity ?sh:targetClass} may carry **started at** {+walk:ActivityStartedAt ?sh:property sh:name}, **ended at** {+walk:ActivityEndedAt ?sh:property sh:name}, **used** {+walk:ActivityUsed ?sh:property sh:name}, **generated** {+walk:ActivityGenerated ?sh:property sh:name}, **invalidated** {+walk:ActivityInvalidated ?sh:property sh:name}, **informed by** {+walk:ActivityInformedBy ?sh:property sh:name}, **associated with** {+walk:ActivityAssociatedWith ?sh:property sh:name}, **started by** {+walk:ActivityStartedBy ?sh:property sh:name}, **ended by** {+walk:ActivityEndedBy ?sh:property sh:name}, **influenced by** {+walk:ActivityInfluencedBy ?sh:property sh:name}, or **location** {+walk:ActivityLocation ?sh:property sh:name}. Its specimens — worked examples the workbench replays — are a [started activity] {+walk:specimen/startedActivity ?walk:specimen} and a [mis-used activity] {+walk:specimen/misUsedActivity ?walk:specimen} that should fail.
 
 **Started At** {=walk:ActivityStartedAt .sh:PropertyShape label} rule expects [started at] {+prov:startedAtTime ?sh:path} to be of [dateTime] {+xsd:dateTime ?sh:datatype} datatype. `"{$focusNode}" activity started at is not dateTime` {sh:message}
 
@@ -199,6 +282,22 @@ Every [activity] {+prov:Activity ?sh:targetClass} may carry **started at** {+wal
 
 **Location** {=walk:ActivityLocation .sh:PropertyShape label} rule expects [location] {+prov:atLocation ?sh:path} to be a [location] {+prov:Location ?sh:class}. `"{$focusNode}" activity location is not a location` {sh:message}
 
+**Started activity** {=walk:specimen/startedActivity .walk:Specimen label}
+The specimen extracts `{"started at":"2024-05-01T03:00:00.000Z"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec activity] {=spec:actDoc1 .prov:Activity label}
+`2024-05-01T10:00:00` {prov:startedAtTime ^^xsd:dateTime}
+~~~
+
+**Mis-used activity** {=walk:specimen/misUsedActivity .walk:Specimen label}
+The specimen reports `activity used is not an entity` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec agent] {=spec:agentDoc2 .prov:Agent label}
+[Spec activity] {=spec:actBad1 .prov:Activity label}
+[agent] {+spec:agentDoc2 ?prov:used}
+~~~
 
 ## Relations
 
@@ -220,13 +319,31 @@ Two relations handle identity across descriptions. [alternateOf] {=prov:alternat
 
 # Association Shape {=prov:AssociationShape .sh:NodeShape label}
 
-Every [association] {+prov:Association ?sh:targetClass} may carry **plan** {+walk:prov/AssociationPlan ?sh:property sh:name}.
+Every [association] {+prov:Association ?sh:targetClass} may carry **plan** {+walk:prov/AssociationPlan ?sh:property sh:name}. Its specimens are a [planned association] {+walk:specimen/plannedAssociation ?walk:specimen} and a [mis-planned association] {+walk:specimen/misPlannedAssociation ?walk:specimen} that should fail.
 
 `Association plan — {$focusNode} wrong type` {=walk:prov/AssociationPlan .sh:PropertyShape sh:message} Our [plan] {+prov:hadPlan ?sh:path} must be a [plan] {+prov:Plan ?sh:class}.
 
+**Planned association** {=walk:specimen/plannedAssociation .walk:Specimen label}
+The specimen extracts `{"plan":"https://mdld.js.org/ontologies/walk/spec/planDoc1"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec plan] {=spec:planDoc1 .prov:Plan label}
+[Spec association] {=spec:assocDoc1 .prov:Association label}
+[plan] {+spec:planDoc1 ?prov:hadPlan}
+~~~
+
+**Mis-planned association** {=walk:specimen/misPlannedAssociation .walk:Specimen label}
+The specimen reports `Association plan` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec entity] {=spec:entDoc2 .prov:Entity label}
+[Spec association] {=spec:assocBad .prov:Association label}
+[entity] {+spec:entDoc2 ?prov:hadPlan}
+~~~
+
 # Influence Shape {=prov:InfluenceShape .sh:NodeShape label}
 
-Every [influence] {+prov:Influence ?sh:targetClass} — a qualified relation record — may carry **influencer** {+walk:prov/Influencer ?sh:property sh:name}, **at time** {+walk:prov/atTime ?sh:property sh:name}, **had activity** {+walk:prov/hadActivity ?sh:property sh:name}, or **role** {+walk:prov/hadRole ?sh:property sh:name}.
+Every [influence] {+prov:Influence ?sh:targetClass} — a qualified relation record — may carry **influencer** {+walk:prov/Influencer ?sh:property sh:name}, **at time** {+walk:prov/atTime ?sh:property sh:name}, **had activity** {+walk:prov/hadActivity ?sh:property sh:name}, or **role** {+walk:prov/hadRole ?sh:property sh:name}. Its specimens are a [full influence] {+walk:specimen/fullInfluence ?walk:specimen} and a [misdirected influence] {+walk:specimen/misdirectedInfluence ?walk:specimen} that should fail.
 
 **Influence influencer** {=walk:prov/Influencer .sh:PropertyShape label} reads the [influencer] {+prov:influencer ?sh:path} path — every target must be an entity, an activity, or an agent, the three core kinds an influence can move.
 
@@ -248,14 +365,62 @@ Its **options** {=walk:prov/influencerOr ?sh:or .rdf:List} are an [entity kind] 
 
 `Influence role — {$focusNode} wrong type` {=walk:prov/hadRole .sh:PropertyShape sh:message} Our [role] {+prov:hadRole ?sh:path} must be a [role] {+prov:Role ?sh:class}.
 
+**Full influence** {=walk:specimen/fullInfluence .walk:Specimen label}
+The specimen extracts `{"influencer":"https://mdld.js.org/ontologies/walk/spec/agInf"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec agent] {=spec:agInf .prov:Agent label}
+[Spec activity] {=spec:actInf .prov:Activity label}
+[Spec role] {=spec:roleDoc1 .prov:Role label}
+[Spec influence] {=spec:infDoc1 .prov:Influence label}
+[agent] {+spec:agInf ?prov:influencer}
+[activity] {+spec:actInf ?prov:hadActivity}
+[role] {+spec:roleDoc1 ?prov:hadRole}
+`2024-05-01T10:00:00` {prov:atTime ^^xsd:dateTime}
+~~~
+
+**Misdirected influence** {=walk:specimen/misdirectedInfluence .walk:Specimen label}
+The specimen reports `Influence target must be` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec park] {=spec:parkInf .prov:Location label}
+[Spec influence] {=spec:infBad .prov:Influence label}
+[park] {+spec:parkInf ?prov:influencer}
+~~~
 
 ### Collections
 
 Collections gather, plans guide, roles explain. [Collection] {=prov:Collection .Class label} is an [entity] {+prov:Entity ?subClassOf} with members. [hadMember] {=prov:hadMember .rdf:Property !prov:sharesDefinitionWith label} ties a [collection] {+prov:Collection ?domain} to an [entity] {+prov:Entity ?range}, a [subproperty] {+prov:wasInfluencedBy ?subPropertyOf}, [wasMemberOf] {prov:inverse}. 
 
-**Collections** {=walk:prov/Collections .sh:NodeShape label} shape applies to every [collection] {+prov:Collection ?sh:targetClass} and expects it to have **Collection members** {=walk:prov/hadMember .sh:PropertyShape ?sh:property label}. This rule expects all [member] {+prov:hadMember ?sh:path} relations to point to an [entity] {+prov:Entity ?sh:class}. Extracts as *member* {sh:name} record or shows a [warning] {+sh:Warning ?sh:severity} with message `Collection member {$focusNode} is not an entity` {sh:message} if violated.
+**Collections** {=walk:prov/Collections .sh:NodeShape label} shape applies to every [collection] {+prov:Collection ?sh:targetClass} — its specimens are a [membered collection] {+walk:specimen/memberedCollection ?walk:specimen} and a [mis-membered collection] {+walk:specimen/misMemberedCollection ?walk:specimen} that should fail — and expects it to have **Collection members** {=walk:prov/hadMember .sh:PropertyShape ?sh:property label}. This rule expects all [member] {+prov:hadMember ?sh:path} relations to point to an [entity] {+prov:Entity ?sh:class}. Extracts as *member* {sh:name} record or shows a [warning] {+sh:Warning ?sh:severity} with message `Collection member {$focusNode} is not an entity` {sh:message} if violated.
 
-[EmptyCollection] {=prov:EmptyCollection .Class label @en} is a [collection] {+prov:Collection ?subClassOf} with none. **Empty Collections** {=walk:prov/EmptyCollections .sh:NodeShape label} shape applies to every [empty collection] {+prov:EmptyCollection ?sh:targetClass} — a `prov:Collection` without members — and expects them to have **No members** {=walk:prov/noMembers .sh:PropertyShape ?sh:property label}. This rule expects exactly [0] {sh:maxCount ^^xsd:integer} [member] {+prov:hadMember ?sh:path} relations or i would report a message: `Empty collection has members` {sh:message}.
+[EmptyCollection] {=prov:EmptyCollection .Class label @en} is a [collection] {+prov:Collection ?subClassOf} with none. **Empty Collections** {=walk:prov/EmptyCollections .sh:NodeShape label} shape applies to every [empty collection] {+prov:EmptyCollection ?sh:targetClass} — a `prov:Collection` without members, with one specimen: a [membered empty collection] {+walk:specimen/memberedEmptyCollection ?walk:specimen} that should fail — and expects them to have **No members** {=walk:prov/noMembers .sh:PropertyShape ?sh:property label}. This rule expects exactly [0] {sh:maxCount ^^xsd:integer} [member] {+prov:hadMember ?sh:path} relations or i would report a message: `Empty collection has members` {sh:message}.
+
+**Membered collection** {=walk:specimen/memberedCollection .walk:Specimen label}
+The specimen extracts `{"member":"https://mdld.js.org/ontologies/walk/spec/m1"}` {walk:expectedRecord}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec member] {=spec:m1 .prov:Entity label}
+[Spec collection] {=spec:coll1 .prov:Collection label}
+[member] {+spec:m1 ?prov:hadMember}
+~~~
+
+**Mis-membered collection** {=walk:specimen/misMemberedCollection .walk:Specimen label}
+The specimen reports `Collection member` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec agent] {=spec:ag1 .prov:Agent label}
+[Spec collection] {=spec:collBad .prov:Collection label}
+[agent] {+spec:ag1 ?prov:hadMember}
+~~~
+
+**Membered empty collection** {=walk:specimen/memberedEmptyCollection .walk:Specimen label}
+The specimen reports `Empty collection has members` {walk:expectedViolation}.
+~~~md {prov:value}
+[spec] <https://mdld.js.org/ontologies/walk/spec/>
+[Spec member] {=spec:m2 .prov:Entity label}
+[Spec collection] {=spec:collE .prov:EmptyCollection label}
+[member] {+spec:m2 ?prov:hadMember}
+~~~
 
 [Bundle] {=prov:Bundle .Class label} is an [entity] {+prov:Entity ?subClassOf} that bundles provenance descriptions — provenance of provenance;  [Plan] {=prov:Plan .Class label} is an [entity] {+prov:Entity ?subClassOf} describing intended steps; [Role] {=prov:Role .Class label} is the function an entity or agent plays; [Location] {=prov:Location .Class label} is anywhere a thing can be — coordinates, addresses, rows. [hadPlan] {=prov:hadPlan .rdf:Property label} ties an [association] {+prov:Association ?domain} to its [plan] {+prov:Plan ?range}, [wasPlanOf] {prov:inverse}, [sharing] {+prov:Plan ?prov:sharesDefinitionWith}.
-
