@@ -517,13 +517,13 @@ const report = evaluate({ quads: merged })
 // shape IRI suffix → specimen node suffix → expected record fields (subset match)
 const EXPECTED_RECORDS = [
   ['/Classes', '/Robot', { label: 'Robot class' }],
-  ['#Properties', '/madeBy', { label: 'Maker property' }],
+  ['/rdf/Properties', '/madeBy', { label: 'Maker property' }],
   ['/Statements', '/claim1', { subject: `${SPEC}robot1` }],
-  ['#ListShape', '/robotList', { item: `${SPEC}robot1` }],
+  ['/rdf/ListShape', '/robotList', { item: `${SPEC}robot1` }],
   ['/Agents', '/agent1', { location: `${SPEC}Park` }],
   ['/Entities', '/ent1', { generatedAt: '2024-06-01T02:30:00.000Z' }],
   ['/Activities', '/act1', { 'started at': '2024-05-01T03:00:00.000Z' }],
-  ['#InfluenceShape', '/inf1', { influencer: `${SPEC}agent1` }],
+  ['/prov/InfluenceShape', '/inf1', { influencer: `${SPEC}agent1` }],
   ['/spec/MakerShape', '/robot1', { label: 'robot instance' }],
 ]
 
