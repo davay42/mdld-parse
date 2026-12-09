@@ -215,7 +215,17 @@ Every [association] {+prov:Association ?sh:targetClass} may carry **plan** {+#as
 
 Every [influence] {+prov:Influence ?sh:targetClass} — a qualified relation record — may carry **influencer** {+walk:prov/Influencer ?sh:property sh:name}, **at time** {+walk:prov/atTime ?sh:property sh:name}, **had activity** {+walk:prov/hadActivity ?sh:property sh:name}, or **role** {+walk:prov/hadRole ?sh:property sh:name}.
 
-**Influence influencer** {=walk:prov/Influencer .sh:PropertyShape label} reads the [influencer] {+prov:influencer ?sh:path} path.
+**Influence influencer** {=walk:prov/Influencer .sh:PropertyShape label} reads the [influencer] {+prov:influencer ?sh:path} path — every target must be an entity, an activity, or an agent, the three core kinds an influence can move.
+
+`Influence target must be an entity, activity or agent — {$value}` {=walk:prov/Influencer .sh:PropertyShape sh:message}
+
+Its **options** {=walk:prov/influencerOr ?sh:or .rdf:List} are an [entity kind] {+walk:prov/EntityKind ?rdf:first}, [followed by] {=walk:prov/influencerOrRest1 ?rdf:rest} an [activity kind] {+walk:prov/ActivityKind ?rdf:first}, [followed by] {=walk:prov/influencerOrRest2 ?rdf:rest} an [agent kind] {+walk:prov/AgentKind ?rdf:first}, and [the end] {+rdf:nil ?rdf:rest}. {=}
+
+**Entity kind** {=walk:prov/EntityKind .sh:NodeShape label} accepts any value [typed] {+prov:Entity ?sh:class} as an entity.
+
+**Activity kind** {=walk:prov/ActivityKind .sh:NodeShape label} accepts any value [typed] {+prov:Activity ?sh:class} as an activity.
+
+**Agent kind** {=walk:prov/AgentKind .sh:NodeShape label} accepts any value [typed] {+prov:Agent ?sh:class} as an agent.
 
 **Influence At Time** {=walk:prov/atTime .sh:PropertyShape label} expects exact moment [at time] {+prov:atTime ?sh:path} to be [dateTime] {+xsd:dateTime ?sh:datatype} or it would report `Influence at time is not dateTime` {sh:message} as a [warning] {+sh:Warning ?sh:severity}.
 
