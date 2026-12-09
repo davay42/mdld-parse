@@ -576,7 +576,7 @@ Locate quad origin entry for UI navigation.
 The core SHACL operation — one traversal produces violations *and* conformance-gated records.
 
 **Parameters:**
-- `text` (string, optional) — MD-LD source; parsed in place when no `quads`/`shapes`/`data` is given — `evaluate({ text })` is the one-call form
+- `text` (string, optional) — MD-LD source; parsed in place and merged with any quads provided — `evaluate({ text })` is the one-call form to get everything needed from the text - quads, retractions, violations, records and cleaned up md text with no annotations to check meaning against.
 - `quads` (array) — All quads; auto-classified into shapes + data via `createShapeDetector()`
 - `shapes` + `data` (arrays) — Pre-separated partitions (required for meta-shapes that validate shape documents themselves)
 - `shape` (string, optional) — Restrict evaluation to one shape IRI
@@ -708,8 +708,7 @@ Visualize your RDF quads as an interactive force-directed graph with the zero-de
 
 ### Quick Start
 
-`<quad-graph>` ships **inside** `mdld-parse.js` — importing the library in a
-browser registers the custom element automatically. No second import, no
+`<quad-graph>` ships **inside** `mdld-parse.js` — importing the library in a browser registers the custom element automatically. No second import, no
 sub-path, no extra file:
 
 ```html

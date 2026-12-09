@@ -6756,12 +6756,9 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 	parentCtx.visited.delete(key);
 	return violations;
 }
-/** Split mixed quads into shape/data datasets, mirroring validate().
-*  `text` sugar: { text } parses MD-LD source when no explicit quad source
-*  (quads/shapes/data) is given — evaluate({ text }) is the one-call form. */
 function resolveDatasets(input) {
 	const options = Array.isArray(input) ? { quads: input } : input || {};
-	const quads = options.quads ?? (typeof options.text === "string" && !options.shapes && !options.data ? parse({ text: options.text }).quads : void 0);
+	const quads = options.quads;
 	if (quads) {
 		const detector = options.classify ? null : createShapeDetector();
 		const sq = [], dq = [];
@@ -7002,7 +6999,8 @@ function quadKey(q) {
 * sh:node shapes or shapes targeting the object's rdf:type.
 * RDF list chains hanging off kept quads are included whole.
 */
-function extractGraph(input, shapeIRI, options = {}) {
+function extractGraph(input, shapeIRI) {
+	if (typeof input.text === "string") Object.assign(input, parse({ text: input.text }));
 	const { shapesDS, dataDS } = resolveDatasets(input);
 	const shapeTerm = resolveShapeTerm(shapesDS, shapeIRI);
 	const shapeCache = /* @__PURE__ */ new Map();
@@ -7096,6 +7094,7 @@ function resolveShapeTermKey(input, shapeIRI) {
 	return t ? t.value : shapeIRI;
 }
 function extract(input, shapeIRI, options = {}) {
+	if (typeof input.text === "string") Object.assign(input, parse({ text: input.text }));
 	const report = evaluate({
 		...input,
 		shape: shapeIRI,
@@ -7134,6 +7133,11 @@ var EVAL_NODE_LEVEL_SKIP = [
 * @returns {{ conforms: boolean, violations: Array, records: Object, illTyped: Array }}
 */
 function evaluate(options = {}) {
+	const parsed = {};
+	if (typeof options.text === "string") {
+		Object.assign(parsed, parse({ text: options.text }));
+		Object.assign(options, parsed);
+	}
 	const { shapesDS, dataDS } = resolveDatasets(options);
 	const illTyped = [...checkLiterals(dataDS), ...checkLiterals(shapesDS)];
 	const prefixes = buildPrefixes(options.context);
@@ -7194,7 +7198,8 @@ function evaluate(options = {}) {
 		conforms: uniqueViolations.length === 0,
 		violations: uniqueViolations,
 		records,
-		illTyped
+		illTyped,
+		...parsed
 	};
 }
 /**
