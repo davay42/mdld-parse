@@ -31,7 +31,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parse } from '../src/index.js'
+import { parse, evaluate } from '../src/index.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const WALK = join(here, 'walk.md')
@@ -316,7 +316,8 @@ for (const { name, file, ns } of LAYERS) {
 }
 
 // ── walk graph: iri -> { types:Set, labels:[] }, plus full quad set ──────────
-const { quads } = parse({ text: readFileSync(WALK, 'utf8') })
+const walkText = readFileSync(WALK, 'utf8')
+const { quads } = parse({ text: walkText })
 const declared = new Map()
 const walkQuads = new Set()
 for (const q of quads) {
@@ -381,15 +382,226 @@ for (const [k] of ontologyQuads) {
 }
 for (const k of walkQuads) if (!ontologyQuads.has(k)) extra++
 
-for (const w of warnings) console.log(`warn: ${w}`)
-for (const e of errors) console.log(`FAIL: ${e}`)
-
 console.log(`\n${stats.total} ontology terms — ${stats.typed} typed, ${stats.labeled} labeled, ${errors.length} errors, ${warnings.length} warnings`)
 console.log(`merged graph: ${ontologyQuads.size} ontology quads vs ${walkQuads.size} walk quads — ${missing} not yet narrated, ${extra} not in ontologies`)
 if (missingByPred.size) {
   const top = [...missingByPred.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
   console.log('  next predicates to narrate: ' + top.map(([p, n]) => `${p} (${n})`).join(', '))
 }
+
+// ── shape lint: the walk's own shapes must be well-formed ────────────────────
+const SH = 'http://www.w3.org/ns/shacl#'
+const WALK_BASE = 'https://mdld.js.org/ontologies/walk/'
+const sh = l => `${SH}${l}`
+const subjSet = new Set(quads.map(q => q.subject.value))
+const predsOf = new Map()
+for (const q of quads) {
+  if (!predsOf.has(q.subject.value)) predsOf.set(q.subject.value, new Set())
+  predsOf.get(q.subject.value).add(q.predicate.value)
+}
+const isShape = s => quads.some(q => q.subject.value === s && q.predicate.value === RDF_TYPE &&
+  (q.object.value === sh('NodeShape') || q.object.value === sh('PropertyShape')))
+const shapeNodes = [...subjSet].filter(isShape)
+const propShapes = shapeNodes.filter(s => quads.some(q =>
+  q.subject.value === s && q.predicate.value === RDF_TYPE && q.object.value === sh('PropertyShape')))
+const local = iri => iri.split(/[#/]/).pop()
+
+// naming: walk-authored shapes should live under the walk/ path namespace
+for (const s of shapeNodes) {
+  if (!s.startsWith(WALK_BASE)) warnings.push(`shape ${local(s)} — IRI outside walk/ namespace: ${s}`)
+}
+
+// orphans: every PropertyShape must hang off a NodeShape via sh:property
+const attached = new Set(quads.filter(q => q.predicate.value === sh('property')).map(q => q.object.value))
+for (const s of propShapes) {
+  if (!attached.has(s)) warnings.push(`property shape ${local(s)} — not attached via sh:property`)
+}
+
+// structure: an attached PropertyShape needs sh:path; a constraint makes it
+// validate rather than merely extract
+const CONSTRAINT_PARAMS = new Set([
+  'class', 'datatype', 'nodeKind', 'minCount', 'maxCount', 'minLength',
+  'maxLength', 'pattern', 'in', 'hasValue', 'node', 'or', 'and', 'not',
+  'xone', 'equals', 'disjoint', 'lessThan', 'lessThanOrEquals',
+  'minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive',
+  'closed', 'languageIn', 'uniqueLang', 'fills',
+])
+for (const s of propShapes) {
+  if (!attached.has(s)) continue
+  const ps = [...(predsOf.get(s) ?? [])].map(local)
+  if (!ps.includes('path')) errors.push(`property shape ${local(s)} — missing sh:path`)
+  else if (!ps.some(p => CONSTRAINT_PARAMS.has(p)))
+    warnings.push(`property shape ${local(s)} — path but no constraint (extractive-only?)`)
+}
+
+// targets: targetClass/targetSubjectsOf/targetObjectsOf must resolve to nodes
+// the document actually declares
+const TARGET_PREDS = new Set([sh('targetClass'), sh('targetSubjectsOf'), sh('targetObjectsOf')])
+for (const q of quads) {
+  if (TARGET_PREDS.has(q.predicate.value) && !subjSet.has(q.object.value)) {
+    errors.push(`shape ${local(q.subject.value)} — ${local(q.predicate.value)} target ${local(q.object.value)} is not a declared node`)
+  }
+}
+
+// duplicate section headings at the same level (annotations stripped; ###
+// under ## Shapes is a different layer than ## under PROV-O, not a duplicate)
+{
+  const seen = new Map()
+  walkText.split('\n').forEach((line, i) => {
+    const m = line.match(/^(#{1,6})\s+(.+?)\s*$/)
+    if (!m) return
+    const key = `${m[1].length}:${m[2].replace(/\{[^}]*\}/g, '').replace(/\*\*/g, '').trim().toLowerCase()}`
+    if (seen.has(key)) warnings.push(`duplicate heading "${key.split(':')[1]}" at level ${m[1].length} (lines ${seen.get(key)} and ${i + 1})`)
+    else seen.set(key, i + 1)
+  })
+}
+
+// ── specimen pass: merge example instances into the walk graph and check that
+// the declared shapes extract records and validate them — one specimen per
+// foundation namespace (rdf, rdfs, xsd, shacl, prov-o) ──────────────────────
+const SPEC = 'https://mdld.js.org/ontologies/walk/spec/'
+const SPECIMEN = `[spec] <${SPEC}>
+
+[Robot class] {=spec:Robot .Class label}
+[machine] {+spec:Machine ?subClassOf}
+
+[Machine class] {=spec:Machine .Class label}
+
+[Maker property] {=spec:madeBy .rdf:Property label}
+[robot] {+spec:Robot ?domain}
+[agent] {+prov:Agent ?range}
+
+[Maker shape] {=spec:MakerShape .sh:NodeShape label}
+[robot] {+spec:Robot ?sh:targetClass}
+[Name rule] {+spec:NameRule ?sh:property}
+
+[Name rule shape] {=spec:NameRule .sh:PropertyShape label}
+[label path] {+label ?sh:path}
+
+[Park location] {=spec:Park .prov:Location label}
+
+[Claim statement] {=spec:claim1 .rdf:Statement label}
+[robot instance] {+spec:robot1 ?rdf:subject}
+[Maker property] {+spec:madeBy ?rdf:predicate}
+[agent instance] {+spec:agent1 ?rdf:object}
+[robot instance] {=spec:robot1 .spec:Robot label}
+
+[Robot list] {=spec:robotList .rdf:List label}
+[robot instance] {+spec:robot1 ?rdf:first}
+[the end] {+rdf:nil ?rdf:rest}
+
+[Spec agent] {=spec:agent1 .prov:Agent label}
+[park] {+spec:Park ?prov:atLocation}
+[Spec activity] {=spec:act1 .prov:Activity label}
+\`2024-05-01T10:00:00\` {prov:startedAtTime ^^xsd:dateTime}
+[Spec entity] {=spec:ent1 .prov:Entity label}
+\`2024-06-01T09:30:00\` {prov:generatedAtTime ^^xsd:dateTime}
+[Spec influence] {=spec:inf1 .prov:Influence label}
+[Spec agent] {+spec:agent1 ?prov:influencer}
+`
+
+// Deliberately broken specimens — the shapes must reject them.
+const SPECIMEN_BAD = `[spec] <${SPEC}>
+[Bad influence] {=spec:badInf .prov:Influence label}
+[Park] {+spec:Park ?prov:influencer}
+
+[Bad claim] {=spec:badClaim .rdf:Statement label}
+[robot instance] {+spec:robot1 ?rdf:subject}
+`
+
+const specQuads = parse({ text: SPECIMEN }).quads
+const badQuads = parse({ text: SPECIMEN_BAD }).quads
+const merged = [...quads, ...specQuads]
+const report = evaluate({ quads: merged })
+
+// shape IRI suffix → specimen node suffix → expected record fields (subset match)
+const EXPECTED_RECORDS = [
+  ['/Classes', '/Robot', { label: 'Robot class' }],
+  ['/rdf/Properties', '/madeBy', { label: 'Maker property' }],
+  ['/Statements', '/claim1', { subject: `${SPEC}robot1` }],
+  ['/rdf/ListShape', '/robotList', { item: `${SPEC}robot1` }],
+  ['/Agents', '/agent1', { location: `${SPEC}Park` }],
+  ['/Entities', '/ent1', { generatedAt: '2024-06-01T02:30:00.000Z' }],
+  ['/Activities', '/act1', { 'started at': '2024-05-01T03:00:00.000Z' }],
+  ['/prov/InfluenceShape', '/inf1', { influencer: `${SPEC}agent1` }],
+  ['/spec/MakerShape', '/robot1', { label: 'robot instance' }],
+]
+
+const shapeRecords = suffix => {
+  const key = Object.keys(report.records).find(k => k.endsWith(suffix))
+  return key ? report.records[key] : null
+}
+let specimenOk = 0
+for (const [shapeSuffix, nodeSuffix, fields] of EXPECTED_RECORDS) {
+  const recs = shapeRecords(shapeSuffix)
+  const entry = recs && Object.entries(recs).find(([k]) => k.endsWith(nodeSuffix))
+  const pojo = entry?.[1]
+  const ok = pojo && Object.entries(fields).every(([f, v]) => JSON.stringify(pojo[f]) === JSON.stringify(v))
+  if (ok) specimenOk++
+  else errors.push(`specimen ${nodeSuffix} — no record under ${shapeSuffix} with ${JSON.stringify(fields)} (got ${JSON.stringify(pojo)})`)
+}
+if (report.conforms !== true || report.violations.length !== 0) {
+  errors.push(`specimens — expected clean merge, got ${report.violations.length} violation(s)`)
+}
+
+// bad specimens must violate: OrConstraint on the Location influencer, and
+// MinCount on the statement missing predicate + object
+const badReport = evaluate({ quads: [...merged, ...badQuads] })
+const badComponents = badReport.violations.map(v => v.component?.value?.split('#').pop())
+for (const [component, focusSuffix, min] of [
+  ['OrConstraintComponent', '/badInf', 1],
+  ['MinCountConstraintComponent', '/badClaim', 2],
+]) {
+  const n = badReport.violations.filter(v =>
+    v.component?.value?.endsWith(component) && v.focusNode?.value?.endsWith(focusSuffix)).length
+  if (n < min) errors.push(`bad specimen ${focusSuffix} — expected ≥${min} ${component}, got ${n}`)
+}
+void badComponents
+
+console.log(`specimens: ${specimenOk}/${EXPECTED_RECORDS.length} records extracted across 5 namespaces; bad specimens rejected (${badReport.violations.length} violations)`)
+
+// ── doc-declared specimens: shapes name their examples via walk:specimen ────
+// A specimen node carries prov:value (its MD-LD source, self-contained with
+// prefix declarations), walk:expectedRecord (JSON subset of the POJO the
+// shape should extract) and/or walk:expectedViolation (message substring).
+const SPEC_LINK = `${WALK_BASE}specimen`
+const EXP_REC = `${WALK_BASE}expectedRecord`
+const EXP_VIO = `${WALK_BASE}expectedViolation`
+const PROV_VALUE = 'http://www.w3.org/ns/prov#value'
+const vals = (s, p) => quads.filter(q => q.subject.value === s && q.predicate.value === p).map(q => q.object.value)
+const specimenIRIs = [...new Set(quads.filter(q => q.predicate.value === SPEC_LINK).map(q => q.object.value))]
+let docSpecOK = 0, docSpecTotal = 0
+for (const iri of specimenIRIs) {
+  const shapes = quads.filter(q => q.predicate.value === SPEC_LINK && q.object.value === iri).map(q => q.subject.value)
+  const sources = vals(iri, PROV_VALUE)
+  const expRecs = vals(iri, EXP_REC)
+  const expVios = vals(iri, EXP_VIO)
+  if (!sources.length) { errors.push(`specimen ${local(iri)} — no prov:value source`); continue }
+  const specQuads = []
+  for (const src of sources) {
+    try { specQuads.push(...parse({ text: src }).quads) }
+    catch (e) { errors.push(`specimen ${local(iri)} — source does not parse: ${e.message}`) }
+  }
+  const rep = evaluate({ quads: [...quads, ...specQuads] })
+  for (const exp of expRecs) {
+    docSpecTotal++
+    let want
+    try { want = JSON.parse(exp) } catch { errors.push(`specimen ${local(iri)} — expectedRecord is not JSON: ${exp}`); continue }
+    const hit = shapes.some(shape => Object.values(rep.records[shape] ?? {})
+      .some(pojo => Object.entries(want).every(([k, v]) => JSON.stringify(pojo[k]) === JSON.stringify(v))))
+    if (hit) docSpecOK++
+    else errors.push(`specimen ${local(iri)} — expected record ${exp} not extracted under ${shapes.map(local).join('/')}`)
+  }
+  for (const exp of expVios) {
+    docSpecTotal++
+    if (rep.violations.some(v => (v.message ?? '').includes(exp))) docSpecOK++
+    else errors.push(`specimen ${local(iri)} — expected violation containing "${exp}" not reported`)
+  }
+}
+console.log(`doc specimens: ${docSpecOK}/${docSpecTotal} expectations met across ${specimenIRIs.length} specimen(s)`)
+
+for (const w of warnings) console.log(`warn: ${w}`)
+for (const e of errors) console.log(`FAIL: ${e}`)
 
 // ── narrative oracle: quad-set equality across condensation rewrites ─────────
 if (SNAPSHOT) {

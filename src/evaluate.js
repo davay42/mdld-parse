@@ -268,21 +268,24 @@ const RDFS_SUB_PROPERTY_OF = nn(RDFS + 'subPropertyOf')
 /** Values of predicate p on subject s, including rdfs:subPropertyOf descendants (data-side entailment). */
 function valuesOfWithSubProps(ds, subject, predicate) {
   const out = valuesOf(ds, subject, predicate).slice()  // may push below; valuesOf result is shared/frozen
-  // collect all predicates that are sub-properties of `predicate` (transitive)
-  const supers = new Set([termKey(predicate)])
-  const queue = [predicate]
-  for (let i = 0; i < queue.length; i++) {
-    for (const q of ds.matchArr(null, RDFS_SUB_PROPERTY_OF, queue[i])) {
-      const k = termKey(q.subject)
-      if (!supers.has(k)) { supers.add(k); queue.push(q.subject) }
+  const { keys: supers } = subPropertyInfo(ds, termKey(predicate))
+  if (supers.size > 1 && subject) {
+    const props = ds.propsOf(subject)
+    for (const [pk, arr] of props) {
+      if (!supers.has(pk)) continue
+      for (const v of arr) if (!out.some(x => termEquals(x, v))) out.push(v)
     }
   }
-  if (supers.size > 1) {
-    for (const q of ds.matchArr(subject, null, null)) {
-      if (supers.has(termKey(q.predicate)) && !out.some(v => termEquals(v, q.object))) {
-        out.push(q.object)
-      }
-    }
+  return out
+}
+
+/** Subjects pointing at `object` via predicate p or any rdfs:subPropertyOf descendant. */
+function subjectsOfWithSubProps(ds, object, predicate) {
+  const { keys } = subPropertyInfo(ds, termKey(predicate))
+  if (keys.size === 1) return subjectsOf(ds, predicate, object)
+  const out = []
+  for (const q of ds.matchArr(null, null, object)) {
+    if (keys.has(termKey(q.predicate))) out.push(q.subject)
   }
   return out
 }
@@ -312,7 +315,7 @@ function readList(ds, head) {
 const storeCaches = new WeakMap()
 function graphCache(ds) {
   let c = storeCaches.get(ds)
-  if (!c) { c = { subParents: null, subChildren: null, typeIdx: null, closure: new Map(), instances: new Map() }; storeCaches.set(ds, c) }
+  if (!c) { c = { subParents: null, subChildren: null, typeIdx: null, closure: new Map(), instances: new Map(), subPropChildren: null, subPropInfo: new Map() }; storeCaches.set(ds, c) }
   return c
 }
 function subParentsOf(ds, c) {
@@ -384,6 +387,47 @@ function instancesOf(ds, classIRI) {
   }
   c.instances.set(ck, out)
   return out
+}
+
+function subPropChildrenOf(ds, c) {
+  if (!c.subPropChildren) {
+    c.subPropChildren = new Map()
+    for (const q of ds.matchArr(null, RDFS_SUB_PROPERTY_OF, null)) {
+      const pk = termKey(q.object)
+      let arr = c.subPropChildren.get(pk)
+      if (!arr) c.subPropChildren.set(pk, arr = [])
+      arr.push(q.subject)
+    }
+  }
+  return c.subPropChildren
+}
+
+/**
+ * rdfs:subPropertyOf entailment closure for a predicate termKey: the key
+ * itself plus every transitive sub-property key — the set of predicates
+ * whose triples also satisfy a path declared on the super-property.
+ * `terms` holds the real subject terms seen in subPropertyOf quads (the
+ * seed term is not included — callers holding it prepend it themselves).
+ */
+function subPropertyInfo(ds, key) {
+  const c = graphCache(ds)
+  let info = c.subPropInfo.get(key)
+  if (info) return info
+  const keys = new Set([key])
+  const terms = []
+  const seen = new Set([key])
+  const queue = [key]
+  const children = subPropChildrenOf(ds, c)
+  while (queue.length) {
+    for (const child of children.get(queue.pop()) || []) {
+      const ck = termKey(child)
+      if (seen.has(ck)) continue
+      seen.add(ck); keys.add(ck); terms.push(child); queue.push(ck)
+    }
+  }
+  info = { keys, terms }
+  c.subPropInfo.set(key, info)
+  return info
 }
 
 // ─── Shape detector ────────────────────────────────────────────────────────────
@@ -630,10 +674,14 @@ function resolveTargets(dataDS, shapesDS, shapeTerm) {
     targets.push(node)
   }
   for (const pred of valuesOf(shapesDS, shapeTerm, sh('targetSubjectsOf'))) {
-    for (const q of dataDS.matchArr(null, pred, null)) targets.push(q.subject)
+    const { keys, terms } = subPropertyInfo(dataDS, termKey(pred))
+    const preds = keys.size === 1 ? [pred] : [pred, ...terms]
+    for (const p of preds) for (const q of dataDS.matchArr(null, p, null)) targets.push(q.subject)
   }
   for (const pred of valuesOf(shapesDS, shapeTerm, sh('targetObjectsOf'))) {
-    for (const q of dataDS.matchArr(null, pred, null)) targets.push(q.object)
+    const { keys, terms } = subPropertyInfo(dataDS, termKey(pred))
+    const preds = keys.size === 1 ? [pred] : [pred, ...terms]
+    for (const p of preds) for (const q of dataDS.matchArr(null, p, null)) targets.push(q.object)
   }
 
   // Deduplicate
@@ -655,18 +703,14 @@ function resolvePath(dataDS, shapesDS, focusNode, pathTerm) {
   // MD-LD expresses complex paths with IRIs instead of blank nodes, so an IRI
   // with sh:*Path predicates (or rdf:first/rest) is a structure, not a predicate.
   if (isNamedNode(pathTerm) && !hasPathStructure(shapesDS, pathTerm)) {
-    return valuesOf(dataDS, focusNode, pathTerm)
+    return valuesOfWithSubProps(dataDS, focusNode, pathTerm)
   }
   // Complex path (blank node or IRI structure with sh:inversePath, etc.)
   if (isBlankNode(pathTerm) || isNamedNode(pathTerm)) {
     const [inverse] = valuesOf(shapesDS, pathTerm, sh('inversePath'))
     if (inverse) {
       const pred = isBlankNode(inverse) ? null : inverse
-      if (pred) {
-        const out = []
-        for (const q of dataDS.matchArr(null, pred, focusNode)) out.push(q.subject)
-        return out
-      }
+      if (pred) return subjectsOfWithSubProps(dataDS, focusNode, pred)
     }
     const [alt] = valuesOf(shapesDS, pathTerm, sh('alternativePath'))
     if (alt) {
@@ -680,7 +724,7 @@ function resolvePath(dataDS, shapesDS, focusNode, pathTerm) {
     const [oneOrMore] = valuesOf(shapesDS, pathTerm, sh('oneOrMorePath'))
     if (oneOrMore) return transitive(dataDS, focusNode, oneOrMore, false)
     const [zeroOrOne] = valuesOf(shapesDS, pathTerm, sh('zeroOrOnePath'))
-    if (zeroOrOne) return [focusNode, ...valuesOf(dataDS, focusNode, zeroOrOne)]
+    if (zeroOrOne) return [focusNode, ...valuesOfWithSubProps(dataDS, focusNode, zeroOrOne)]
     // Sequence path: the term itself is an rdf:List of predicates
     try {
       const steps = readList(shapesDS, pathTerm)
@@ -716,6 +760,20 @@ function isSimplePathTerm(shapesDS, term) {
   let v = m.get(k)
   if (v === undefined) { v = !hasPathStructure(shapesDS, term); m.set(k, v) }
   return v
+}
+
+/**
+ * Does `fprops` (a Store.propsOf map for one focus node) hold pathTerm or
+ * any rdfs:subPropertyOf descendant of it? Mirrors the entailment
+ * resolvePath applies, so "path absent" never skips present sub-values.
+ */
+function simplePathPresent(dataDS, fprops, pathTerm) {
+  const pk = termKey(pathTerm)
+  if (fprops.has(pk)) return true
+  const { keys } = subPropertyInfo(dataDS, pk)
+  if (keys.size === 1) return false
+  for (const k of fprops.keys()) if (keys.has(k)) return true
+  return false
 }
 
 /**
@@ -756,14 +814,16 @@ function transitive(ds, start, pred, includeStart) {
   const hit = c.trans.get(ck)
   if (hit) return hit
   const results = includeStart ? [start] : []
-  const visited = new Set()
+  const visited = new Set()   // expanded nodes
+  const enqueued = new Set([termKey(start)])
   const queue = [start]
   for (let cursor = 0; cursor < queue.length; cursor++) {
     const cur = queue[cursor]
     if (visited.has(termKey(cur))) continue
     visited.add(termKey(cur))
-    for (const next of valuesOf(ds, cur, pred)) {
-      if (!visited.has(termKey(next))) { visited.add(termKey(next)); results.push(next); queue.push(next) }
+    for (const next of valuesOfWithSubProps(ds, cur, pred)) {
+      const nk = termKey(next)
+      if (!enqueued.has(nk)) { enqueued.add(nk); results.push(next); queue.push(next) }
     }
   }
   c.trans.set(ck, results)
@@ -1053,6 +1113,13 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
       // Always allow rdf:type in closed shapes according to SHACL spec
       allowedPreds.add(termKey(RDF_TYPE))
 
+      // rdfs:subPropertyOf entailment: a predicate is permitted when it is
+      // a sub-property of an allowed path predicate — the entailed
+      // super-property triple is what the shape actually permits.
+      for (const k of [...allowedPreds]) {
+        for (const sk of subPropertyInfo(dataDS, k).keys) allowedPreds.add(sk)
+      }
+
       // Check all predicates of focus node
       for (const q of dataDS.matchArr(focusNode, null, null)) {
         if (!allowedPreds.has(termKey(q.predicate))) {
@@ -1126,7 +1193,7 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
   const pathPresent = (pathTerm) => {
     if (!isSimplePathTerm(shapesDS, pathTerm)) return true
     if (!fprops) fprops = dataDS.propsOf(focusNode)
-    return fprops.has(termKey(pathTerm))
+    return simplePathPresent(dataDS, fprops, pathTerm)
   }
 
   if (isPropertyShape) {
@@ -1393,7 +1460,7 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
   const pathPresent = (pathTerm) => {
     if (!isSimplePathTerm(shapesDS, pathTerm)) return true
     if (!fprops) fprops = dataDS.propsOf(focusNode)
-    return fprops.has(termKey(pathTerm))
+    return simplePathPresent(dataDS, fprops, pathTerm)
   }
 
   for (const entry of projectionPlanFor(shapesDS, shapeTerm, shapeCache)) {
@@ -1546,7 +1613,11 @@ function extractGraph(input, shapeIRI) {
 
     for (const entry of plan) {
       for (const pathTerm of entry.pathTerms) {
-        if (allowed) for (const k of pathPredicates(shapesDS, pathTerm)) allowed.add(k)
+        if (allowed) for (const k of pathPredicates(shapesDS, pathTerm)) {
+          allowed.add(k)
+          // rdfs:subPropertyOf entailment: sub-property triples satisfy the path too
+          for (const sk of subPropertyInfo(dataDS, k).keys) allowed.add(sk)
+        }
         for (const v of resolvePath(dataDS, shapesDS, node, pathTerm)) {
           if (entry.nested && (isNamedNode(v) || isBlankNode(v))) childShapes.set(termKey(v), entry.nested)
         }
@@ -1701,11 +1772,15 @@ function evaluate(options = {}) {
  * @param {Array}  [options.data]    - Data quads only
  * @param {string} [options.text]    - MD-LD source; parsed when no quad source is given
  * @param {Function} [options.classify] - Custom quad classifier
- * @returns {{ conforms: boolean, results: Array, illTyped: Array }}
+ * Convenience lens over evaluate() — same single pass, violations-only view.
+ * `violations` is the canonical field name (matching evaluate()); `results`
+ * is kept as a back-compat alias for older callers.
+ *
+ * @returns {{ conforms: boolean, violations: Array, results: Array, illTyped: Array }}
  */
 function validate(options) {
   const report = evaluate(options)
-  return { conforms: report.conforms, results: report.violations, illTyped: report.illTyped }
+  return { conforms: report.conforms, violations: report.violations, results: report.violations, illTyped: report.illTyped }
 }
 
 /**
