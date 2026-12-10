@@ -103,7 +103,7 @@ function draw(frameT) {
   const at = (x, y) => [x * ts + ts / 2, y * ts + ts / 2], on = $('#names').checked
   if (on) { ctx.globalAlpha = .4; for (const r of sim.regions || []) label(partsLabel(sim, r.parts).toUpperCase(), ...at(r.cx, r.cy), ts * .42, '#fff'); ctx.globalAlpha = 1 }
   ctx.font = `${ts * .7}px ${EMOJI}`; ctx.fillStyle = '#fff'
-  for (const f of sim.world.feats) if (S.known[f.y * W + f.x] && !f.dead) { ctx.font = `${ts * (f.kind === 'Settlement' ? .95 : .7)}px ${EMOJI}`; ctx.fillText(glyph[f.kind] || '•', ...at(f.x, f.y)); if (on && (f.kind === 'Settlement' || cam.z > 1.9) && f.place) label(placeLabel(sim, f), f.x * ts + ts / 2, (f.y + 1.2) * ts, ts * .5, f.kind === 'Settlement' ? '#ffd479' : '#dfe6f2') }
+  for (const f of sim.world.feats) if (S.known[f.y * W + f.x]) { ctx.globalAlpha = f.dead ? .5 : 1; ctx.font = `${ts * (f.dead ? .5 : f.kind === 'Settlement' ? .95 : .7)}px ${EMOJI}`; ctx.fillText(f.dead ? '🏚️' : glyph[f.kind] || '•', ...at(f.x, f.y)); ctx.globalAlpha = 1; if (on && (f.kind === 'Settlement' || cam.z > 1.9) && f.place) label(placeLabel(sim, f), f.x * ts + ts / 2, (f.y + 1.2) * ts, ts * .5, f.kind === 'Settlement' ? '#ffd479' : '#dfe6f2') }
   if (sim.camp != null) { const [x, y] = [sim.camp % W, (sim.camp / W) | 0]; ctx.font = `${ts * .8}px ${EMOJI}`; ctx.fillText('🏕️', ...at(x, y)) }
   for (const e of sim.exchanges.slice(-10)) { const age = sim.tick - e.tick; if (age > 8) continue; const A = sim.agents.find(g => g.id === e.a), B = sim.agents.find(g => g.id === e.b)
     ctx.strokeStyle = `rgba(255,224,130,${1 - age / 8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...at(A.x, A.y)); ctx.lineTo(...at(B.x, B.y)); ctx.stroke() }
