@@ -227,7 +227,7 @@ export function makeWorld(spec, bands = []) {
 }
 
 // ───────── workbench: the ladder of dormant stage modules ─────────
-const RULES = { foodPerPop: 30, orePerPop: 80, growthPct: 8, shrinkPct: 10, load: 6, range: 4, roadAt: 8, fadePct: 85, roadKeep: 3, swing: 3, assemblyAt: 14, assemblyFor: 6, driftPct: 3, halfLifeTerrain: 20, halfLifeFeature: 6, tolerance: 1, staleAfterDays: 6, seasonDays: 10, seasonPct: 50, settlementLayers: 2, roadLayers: 4, roadMin: 4, regionMin: 14, beds: 1, roughHunger: 3, feastEvery: 7, legs: 1, leadRank: 5, bandAdjacent: 3, bandNear: 8, bandFar: 16 }
+const RULES = { foodPerPop: 30, orePerPop: 80, growthPct: 8, shrinkPct: 10, load: 6, range: 4, roadAt: 8, fadePct: 85, roadKeep: 3, swing: 3, assemblyAt: 14, assemblyFor: 6, driftPct: 3, halfLifeTerrain: 20, halfLifeFeature: 6, tolerance: 1, staleAfterDays: 6, seasonDays: 10, seasonPct: 50, settlementLayers: 2, roadLayers: 4, roadMin: 4, regionMin: 14, beds: 1, roughHunger: 3, feastEvery: 7, legs: 1, forget: 1, forgetDays: 8, keepNear: 16, reflect: 1, patternBlock: 6, patternMin: 12, patternCap: 10, pacts: 1, ruinDays: 14, revivePct: 75, reviveAfter: 28, moveAfter: 8, moveEvery: 12, pactFar: 20, pactChain: 3, leadRank: 5, bandAdjacent: 3, bandNear: 8, bandFar: 16 }
 export function loadWorkbench(text) {
   const r = parse({ text }), by = new Map()
   for (const q of r.quads) { if (!by.has(q.subject.value)) by.set(q.subject.value, []); by.get(q.subject.value).push(q) }
@@ -235,12 +235,13 @@ export function loadWorkbench(text) {
   const lab = qs => qs.find(q => q.predicate.value === LABEL)?.object.value
   const isA = (qs, c) => qs.some(q => q.predicate.value === TYPE && q.object.value === w(c))
   const steps = [], roles = new Map(), agents = []
-  let charter = null, rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}, terms = [], hours = [], appointment = '', epithets = [], quests = [], species = {}, animals = []
+  let charter = null, night = '', rules = { ...RULES }, narration = {}, episodes = [], chronicle = '', language = {}, bands = [], goods = {}, terms = [], hours = [], appointment = '', epithets = [], quests = [], species = {}, animals = []
   const pay = qs => (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim()
   const own = qs => qs.filter(q => q.predicate.value.startsWith(NS) && q.object.termType === 'Literal').map(q => [q.predicate.value.slice(NS.length), q.object.value])
   for (const [s, qs] of [...by].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
     if (isA(qs, 'Step')) steps.push({ iri: s, label: lab(qs), rank: +get(qs, 'rank'), forRole: get(qs, 'forRole') || null, gate: get(qs, 'gate'), gateRecords: +(get(qs, 'gateRecords') || 1),
       text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim() })
+    if (isA(qs, 'Night')) night = pay(qs)
     if (isA(qs, 'Charter')) charter = { text: (get(qs, 'payload') || '').split('\n').filter(l => !l.startsWith('[w] <')).join('\n').trim(), spacing: +(get(qs, 'spacing') || 8), quorum: +(get(qs, 'quorum') || 3), max: +(get(qs, 'maxSettlements') || 3), horizon: +(get(qs, 'horizonDays') || 16), maxLoss: +(get(qs, 'maxLossPercent') || 20) }
     if (isA(qs, 'Rules')) for (const [k, v] of own(qs)) rules[k] = +v
     if (isA(qs, 'Language')) for (const [k, v] of own(qs)) language[k] = v
@@ -269,7 +270,7 @@ export function loadWorkbench(text) {
     for (const q of p.quads) if (q.predicate.value === SH + 'path') pathRank.set(q.object.value, Math.min(pathRank.get(q.object.value) ?? 99, s.rank))
   }
   const shell = evaluate({ quads: r.quads })
-  return { text, stages, roles, agents, charter, rules, narration, language, quests, species, animals, terms: terms.sort((a, b) => a.order - b.order), epithets, hours: hours.sort((a, b) => a.max - b.max), appointment, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
+  return { text, stages, roles, agents, charter, night, rules, narration, language, quests, species, animals, terms: terms.sort((a, b) => a.order - b.order), epithets, hours: hours.sort((a, b) => a.max - b.max), appointment, bands: bands.sort((a, b) => a.max - b.max), goods, episodes: episodes.sort((a, b) => a.day - b.day), chronicle, pathRank, shellViolations: shell.violations, quads: r.quads }
 }
 const HEADER = `[w] <${NS}>`
 const stageFor = (wb, k, roleIri) => { const mods = (wb.stages[k] || []).filter(m => !m.forRole || m.forRole === roleIri); const lead = mods.find(m => m.forRole) || mods[0]; return lead ? { text: mods.map(m => m.text).join('\n\n'), gate: lead.gate, gateRecords: lead.gateRecords, label: (lead.label || '').replace(/^Stage \d+ — /, '') } : null }
@@ -304,7 +305,7 @@ const quadOf = f => f.q || (f.q = DF.quad(DF.namedNode(f.s), DF.namedNode(f.p), 
 function newAgent(sim, def, i) {
   const wb = sim.wb, st0 = stageFor(wb, 0, def.role)
   const a = { id: def.id, name: def.name, color: def.color, role: def.role, roleName: wb.roles.get(def.role) || '', order: i,
-    x: 0, y: 0, know: new Int8Array(sim.world.N).fill(-1), seenAt: new Map(),
+    x: 0, y: 0, know: new Int8Array(sim.world.N).fill(-1), seenAt: new Map(), pat: new Map(), rep: 0,
     mem: [], keys: new Set(), types: new Map(), instances: new Map(), atOf: new Map(),
     stage: 0, stageGate: st0, worldview: HEADER + '\n\n' + (st0?.text || ''), sh: null, shError: null,
     report: null, dirty: true, blocked: new Set(), task: null, path: [], claims: null, lastExchange: new Map(), edited: false, body: { thirst: 0, hunger: 0, exposed: 0 }, quests: {}, bed: undefined, doing: '', story: [], recent: [], lex: new Set(), held: new Map(), stamp: new Map(), src: new Map(), leg: new Map(), search: new Map(), seenT: new Int32Array(sim.world.N).fill(-1), met: new Set(), bio: null, request: null, reqDone: new Set() }
@@ -325,6 +326,7 @@ const accepts = (a, s, kinds, p) => {
 }
 const HEARSAY = 0.8, CONFIRMED = 0.95                                 // told by a witness: 0.8 · each retelling thins it · a witness who answers later lifts it to 0.95
 const AT = w('at'), BEARING = w('bearing')
+const MOIST = w('moisture')
 const VOLATILE = new Set(['moisture', 'stock', 'population'].map(w))      // the facts that drift; shapes ask whether they are known, never what they are
 function addFact(a, f, force) {
   if (!force && !accepts(a, f.s, f.kinds, f.p)) return false
@@ -344,6 +346,124 @@ function addFact(a, f, force) {
   return true
 }
 
+// Night is for consolidation. The walked map (know[]) is body memory and never goes; what a mind *holds* about a far tile — its terrain
+// class and moisture — is let go once it is old and nothing asks about it. Seeing the place again restores it.
+function consolidate(sim, a) {
+  const R = sim.rules, cut = sim.tick - R.forgetDays * DAY, bad = new Set((a.report?.violations || []).map(v => v.focusNode)), keep = []; let gone = 0
+  const keyOf = q => q.subject.value + '|' + q.predicate.value + '|' + (q.object.termType === 'NamedNode' ? q.object.value : q.object.value + '^' + (q.object.datatype?.value || ''))
+  for (const q of a.mem) { const p = q.predicate.value, t = (p === TYPE || p === MOIST) ? tileFromIri(q.subject.value) : null
+    if (t && Math.max(Math.abs(t[0] - a.x), Math.abs(t[1] - a.y)) > R.keepNear && !bad.has(q.subject.value) && (a.stamp.get(keyOf(q)) ?? -1) < cut) {
+      const k = keyOf(q); a.keys.delete(k); a.stamp.delete(k); gone++
+      if (p === TYPE) { a.types.get(q.subject.value)?.delete(q.object.value); a.instances.get(q.object.value)?.delete(q.subject.value) } }
+    else keep.push(q) }
+  if (!gone) return 0
+  a.mem = keep; a.slot = new Map(); keep.forEach((q, i) => { if (VOLATILE.has(q.predicate.value)) a.slot.set(q.subject.value + '|' + q.predicate.value, { k: keyOf(q), i }) })
+  a.dirty = true; sim.forgotten = (sim.forgotten || 0) + gone; return gone
+}
+// night: the day's walking becomes a second, smaller graph of PATTERNS (stretches of one kind of ground);
+// the night shape (MD-LD, workbench.md) asks every solid pattern for a name. That violation is a meta-task: coin a word.
+const PAT = w('Pattern'), SOLID = w('Solid'), PNAME = w('name')
+function reflect(sim, a) {
+  const R = sim.rules, B = R.patternBlock, { W, H } = sim.world, bw = Math.ceil(W / B), hub = hubOf(sim), blocks = new Map()
+  for (let i = 0; i < a.know.length; i++) { const t = a.know[i]; if (t <= 0) continue          // the sea is not a stretch of ground
+    const x = i % W, y = (i / W) | 0, id = ((y / B) | 0) * bw + ((x / B) | 0), b = blocks.get(id) || blocks.set(id, { id, n: 0, h: new Array(TERRAINS.length).fill(0), sx: 0, sy: 0, st: 0 }).get(id)
+    b.n++; b.st += Math.max(0, a.seenT[i]); b.h[t]++; b.sx += x; b.sy += y }
+  const q = [], solid = []
+  for (const b of [...blocks.values()].sort((p, r) => p.id - r.id)) {
+    if (b.n < R.patternMin) continue
+    let k = 0; for (let t = 1; t < b.h.length; t++) if (b.h[t] > b.h[k]) k = t
+    if (b.h[k] < 0.6 * b.n) continue                                                   // mixed ground is no pattern
+    const iri = w('pat-' + b.id), old = a.pat.get(iri); b.k = k; b.iri = iri; solid.push(b)
+    b.age = Math.max(0, Math.floor((sim.tick - b.st / b.n) / DAY))
+    q.push(mk(iri, TYPE, nodeO(PAT), 0, []), mk(iri, TYPE, nodeO(SOLID), 0, []), mk(iri, w('age'), litO(b.age, XSD + 'integer'), 0, []))
+    if (old && !old.heard && old.kind === TERRAINS[k].id) q.push(mk(iri, PNAME, litO(old.name), 0, []))
+  }
+  if (!solid.length) return
+  solid.sort((p, r) => r.n - p.n || p.id - r.id).splice(R.patternCap)                     // bounded: only the most solid ground is held
+  const keepIds = new Set(solid.map(b => b.iri)); for (let i = q.length; i--;) if (!keepIds.has(q[i].s)) q.splice(i, 1)
+  const rep = normalize(evaluate({ quads: [...sim.night.quads, ...q.map(quadOf)] })), todo = new Set(rep.violations.filter(v => v.path === PNAME).map(v => v.focusNode)), old6 = new Set(rep.violations.filter(v => v.path === w('age')).map(v => v.focusNode)), named = [], used = new Set([...a.pat.values()].map(p => p.name))
+  for (const b of solid) {
+    const cx = Math.round(b.sx / b.n), cy = Math.round(b.sy / b.n), old = a.pat.get(b.iri)
+    if (todo.has(b.iri)) {                                                             // the meta-task: coin the word, the same word for everyone who walks that ground
+      const bt = blockTable(sim).get(b.id), label = TERRAINS[b.k].label.toLowerCase(), name = bt.kind === TERRAINS[b.k].id ? bt.name : `the ${label} of ${bt.name.replace(/^the /, '')}`
+      named.push(name); a.pat.set(b.iri, { id: b.iri, name, kind: TERRAINS[b.k].id, cx, cy, n: b.n, blk: b.id })
+    } else { old.n = b.n; old.cx = cx; old.cy = cy }
+    const p = a.pat.get(b.iri); p.age = b.age; p.stale = old6.has(b.iri) && !pactHolds(sim, a, b.iri)                // the second meta-task: ground not seen for days must be seen again
+  }
+  for (const p of [...a.pat.values()]) if (!keepIds.has(p.id)) a.pat.delete(p.id)       // ground that is no longer solid is let go
+  if (named.length) { sim.named = (sim.named || 0) + named.length; record(sim, a, 'reflected', { who: a.name, what: named.slice(0, 2).join(' and ') }, { mood: 'good' }) }
+}
+// the same ground gets the same word for everyone: names come from the block, not from who is looking
+function blockTable(sim) {
+  if (sim.blockNames) return sim.blockNames
+  const R = sim.rules, B = R.patternBlock, { W, H, terr } = sim.world, bw = Math.ceil(W / B), bh = Math.ceil(H / B), out = new Map(), seen = new Map()
+  for (let id = 0; id < bw * bh; id++) {
+    const h = new Array(TERRAINS.length).fill(0), x0 = (id % bw) * B, y0 = ((id / bw) | 0) * B
+    for (let y = y0; y < Math.min(H, y0 + B); y++) for (let x = x0; x < Math.min(W, x0 + B); x++) h[terr[y * W + x]]++
+    let k = 1; for (let t = 2; t < h.length; t++) if (h[t] > h[k]) k = t
+    const dx = x0 + B / 2 - W / 2, dy = y0 + B / 2 - H / 2, d = Math.max(Math.abs(dx), Math.abs(dy)), base = `the ${d > R.bandNear ? BAND_WORD[bandOf(R, d)] + ' ' : ''}${WIND_WORD[windOf(dx, dy)]} ${TERRAINS[k].label.toLowerCase()}`, n = seen.get(base) || 0
+    seen.set(base, n + 1); out.set(id, { kind: TERRAINS[k].id, name: n ? base + ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n % 8] : base })
+  }
+  return sim.blockNames = out
+}
+const nameOf = (sim, id) => sim.agents.find(o => o.id === id)?.name || 'someone'
+// a pact switches some of the explorers' behaviours off for its length: the traveller does not mind the village, the keeper does not roam
+const holdsGiver = (sim, id) => sim.pacts.some(k => k.giver === id && (k.state === 'open' || (k.state === 'kept' && !k.told)))
+const offOf = (sim, a) => ({ care: sim.pacts.some(k => k.state === 'open' && k.taker === a.id), explore: holdsGiver(sim, a.id) })
+const pactHolds = (sim, a, pat) => sim.pacts.some(k => k.giver === a.id && k.pat === pat && (k.state === 'open' || (k.state === 'kept' && !k.told)))
+function nearTo(a, dist, W, cx, cy) {                                                // the known tile closest to a place not yet reachable
+  let bi = cy * W + cx; if (dist[bi] < Infinity) return bi
+  bi = -1; let bd = 1e9
+  for (let i = 0; i < a.know.length; i++) if (dist[i] < Infinity) { const d = Math.max(Math.abs((i % W) - cx), Math.abs(((i / W) | 0) - cy)); if (d < bd) { bd = d; bi = i } }
+  return bi
+}
+function seekCand(sim, a, dist, claimed) {                                           // a meta-task becomes a walk: the night said this ground is stale
+  const W = sim.world.W; let p = null
+  const d = q => dist[q.cy * W + q.cx] ?? Infinity
+  for (const q of a.pat.values()) if (q.stale && d(q) < Infinity && !claimed('s:' + q.id) && (!p || d(q) < d(p) || (d(q) === d(p) && q.id < p.id))) p = q     // the nearest stale ground first: short trips that finish
+  if (!p) return []
+  const bi = nearTo(a, dist, W, p.cx, p.cy)
+  if (bi >= 0 && late(sim.tick) && dist[bi] + 2 > NIGHT_AT - sim.tick % DAY) return []     // the evening walk must end before dark
+  return bi < 0 ? [] : [{ key: 'seek|' + p.id, rank: -0.35, cost: dist[bi], target: bi, act: 'seek', seek: p, doing: '🗺️', claim: 's:' + p.id, focus: null, path: null, message: `Go back to ${p.name}: not seen for ${p.age} days` }]
+}
+function pactCand(sim, a, dist) {                                                    // a signed promise outranks everything for the one who gave it
+  const W = sim.world.W, k = sim.pacts.filter(k => k.state === 'open' && k.taker === a.id).sort((p, q) => Math.max(Math.abs(a.x - p.cx), Math.abs(a.y - p.cy)) - Math.max(Math.abs(a.x - q.cx), Math.abs(a.y - q.cy)) || p.made - q.made)[0]; if (!k) return []
+  const bi = nearTo(a, dist, W, k.cx, k.cy); if (bi < 0 || (late(sim.tick) && dist[bi] + 2 > NIGHT_AT - sim.tick % DAY)) return []
+  return [{ key: 'pact|' + k.id, rank: sim.tick % DAY >= 3 ? -1.1 : -0.5, cost: dist[bi], target: bi, act: 'keep', pact: k, doing: '🤝', claim: 's:' + k.pat, focus: null, path: null, message: `Keep the promise to ${nameOf(sim, k.giver)}: see ${k.name}` }]
+}
+// at dusk the Night shape asks every duty for a taker; the answer is a pact, a dated promise that binds both sides
+function negotiate(sim, here) {                                                      // whoever meets at dusk, wherever the evening finds them
+  if (here.length < 2) return
+  const duties = [], seen = new Set(), q = []
+  for (const a of here) for (const p of [...a.pat.values()].sort((x, y) => y.age - x.age || (x.id < y.id ? -1 : 1)))
+    if (p.stale && !seen.has(p.id) && !sim.pacts.some(k => k.pat === p.id && k.state === 'open')) { seen.add(p.id); const iri = w('duty-' + p.blk); duties.push({ iri, a, p }); q.push(mk(iri, TYPE, nodeO(w('Duty')), 0, [])) }
+  if (!duties.length) return
+  const takes = o => sim.pacts.filter(k => k.state === 'open' && k.taker === o.id).length, FAR = sim.rules.pactFar, CHAIN = sim.rules.pactChain
+  const todo = new Set(normalize(evaluate({ quads: [...sim.night.quads, ...q.map(quadOf)] })).violations.filter(v => v.path === w('taker')).map(v => v.focusNode))
+  for (const d of duties) {
+    if (!todo.has(d.iri) || takes(d.a)) continue                                         // a traveller does not hand work on: roles keep apart
+    const dd = (o, p) => Math.max(Math.abs(o.x - p.cx), Math.abs(o.y - p.cy))
+    const taker = here.filter(o => o !== d.a && !holdsGiver(sim, o.id) && takes(o) < CHAIN && dd(o, d.p) <= FAR)
+      .sort((x, y) => y.rep - x.rep || dd(x, d.p) - dd(y, d.p) || x.order - y.order)[0]
+    if (!taker) continue
+    sim.pactsMade = (sim.pactsMade || 0) + 1
+    sim.pacts.push({ id: 'pact-' + sim.pactsMade, giver: d.a.id, taker: taker.id, pat: d.p.id, blk: d.p.blk, name: d.p.name, cx: d.p.cx, cy: d.p.cy, made: sim.tick, due: (sim.day + 1 + takes(taker)) * DAY + NIGHT_AT - 2, state: 'open', tries: 0 })
+    record(sim, taker, 'pact', { who: taker.name, other: d.a.name, what: d.p.name }, { mood: 'good' }); record(sim, d.a, 'handed', { who: d.a.name, other: taker.name, what: d.p.name })
+  }
+}
+function expirePacts(sim) {
+  for (const k of sim.pacts) if (k.state === 'open' && sim.tick >= k.due) { const a = sim.agents.find(o => o.id === k.taker); k.state = 'broken'; a.rep = Math.max(-3, a.rep - 1); sim.broken = (sim.broken || 0) + 1; record(sim, a, 'broken', { who: a.name, other: nameOf(sim, k.giver), what: k.name }) }
+  while (sim.pacts.length > 40) { const i = sim.pacts.findIndex(k => k.state === 'broken' || k.told); if (i < 0) break; sim.pacts.splice(i, 1) }
+}
+function tellPacts(sim, a, b) {                                                      // the report is only worth something when it is heard
+  const B = sim.rules.patternBlock, { W } = sim.world, bw = Math.ceil(W / B)
+  for (const [x, y] of [[a, b], [b, a]]) for (const k of sim.pacts) if (k.state === 'kept' && !k.told && k.taker === x.id && k.giver === y.id) {
+    k.told = true; const x0 = (k.blk % bw) * B, y0 = ((k.blk / bw) | 0) * B
+    for (let yy = y0; yy < y0 + B; yy++) for (let xx = x0; xx < x0 + B; xx++) { const i = yy * W + xx; if (xx < W && y.know[i] >= 0 && y.seenT[i] < k.news) y.seenT[i] = k.news }
+    const p = y.pat.get(k.pat); if (p) { p.age = 0; p.stale = false }
+    record(sim, y, 'told', { who: y.name, other: x.name, what: k.name }, { mood: 'good' })
+  }
+}
 function perceive(sim, a) {
   const { world } = sim, { W, H } = world
   for (let dy = -SIGHT; dy <= SIGHT; dy++) for (let dx = -SIGHT; dx <= SIGHT; dx++) {
@@ -401,6 +521,8 @@ function exchange(sim, a, b) {
     return { n, words, confirmed, answers }
   }
   const agreed = agree(sim, a, b), ab = give(a, b), ba = give(b, a)
+  if (sim.pacts.length) tellPacts(sim, a, b)
+  if (sim.rules.pacts && sim.night && late(sim.tick) && !isNight(sim.tick) && bodyOn(a) && bodyOn(b)) negotiate(sim, [a, b])
   return { agreed, toB: ab.n, toA: ba.n, wordsB: ab.words, wordsA: ba.words, confirmed: ab.confirmed + ba.confirmed, answered: [[a, b, ba.answers], [b, a, ab.answers]] }
 }
 
@@ -417,7 +539,8 @@ export function why(sim, x, y) {
     const bare = x => String(x).replace(/^.*[:#/]/, ''), routes = [...a.leg.entries()].filter(([, L]) => subjects.includes(L.to) && L.wind && L.band).slice(0, 4).map(([id, L]) => { const e = a.src.get(id + '|' + w('to') + '|' + L.to)    // "far north-east of the Spring", and how the explorer came by it
       return { text: `${BAND_WORD[bare(L.band)]} ${WIND_WORD[bare(L.wind)]} of ${describeIri(sim, L.from)}`, c: e ? e.c : 1, firsthand: !e, chain: e ? e.chain.map(name) : [] } })
     const open = (a.report?.violations || []).filter(v => subjects.includes(v.focusNode)).map(v => ({ message: String(v.message || '').replace(/ — .*$/, ''), shape: short(v.shape) }))
-    return { name: a.name, color: a.color, knows: a.know[i] >= 0, seen: a.seenT[i] >= 0 ? whenText(a.seenT[i]) : null, facts: facts.slice(0, 10), routes, open: open.slice(0, 4) }
+    const B = sim.rules.patternBlock, pp = a.pat.get(w('pat-' + (Math.floor(y / B) * Math.ceil(sim.world.W / B) + Math.floor(x / B)))), pk = pp && sim.pacts.find(k => k.pat === pp.id && (k.state === 'open' || (k.state === 'kept' && !k.told)) && (k.giver === a.id || k.taker === a.id)), pat = pp && { name: pp.name, age: pp.age, stale: !!pp.stale, pact: pk ? (pk.taker === a.id ? 'promised to see it for ' + nameOf(sim, pk.giver) : 'left it to ' + nameOf(sim, pk.taker)) + (pk.state === 'kept' ? ' (done, news not yet heard)' : '') : null }
+    return { name: a.name, color: a.color, pat, knows: a.know[i] >= 0, seen: a.seenT[i] >= 0 ? whenText(a.seenT[i]) : null, facts: facts.slice(0, 10), routes, open: open.slice(0, 4) }
   })
   return { x, y, title: f ? describeIri(sim, f) : `tile ${x},${y}`, terrain: TERRAINS[sim.world.terr[i]].label, minds }
 }
@@ -550,7 +673,9 @@ function decide(sim, a, log) {
   const ph = sim.tick % DAY, today = sim.day * DAY    // a daily hello: whoever it has not seen today is worth a walk, and the news travels with it
   if (bodyOn(a) && ph >= 4 && !late(sim.tick)) { const hi = others.filter(o => Math.max(sim.lastEx?.[a.id + '|' + o.id] ?? -99, sim.lastEx?.[o.id + '|' + a.id] ?? -99) < today && cheb([o.x, o.y], [a.x, a.y]) > 2 && dist[o.y * W + o.x] <= 18).sort((p, q) => dist[p.y * W + p.x] - dist[q.y * W + q.x])[0]
     if (hi) cands.push({ key: 'greet|' + hi.id, rank: -0.1, cost: dist[hi.y * W + hi.x], target: hi.y * W + hi.x, act: 'greet', doing: '👋', claim: null, focus: null, path: null, message: `Say hello to ${hi.name} and swap news` }) }
-  cands.push(...needCands(sim, a, dist), ...feastCand(sim, a, dist), ...jobCands(sim, a, dist, claimed))
+  cands.push(...needCands(sim, a, dist), ...feastCand(sim, a, dist), ...(a.carry || !offOf(sim, a).care ? jobCands(sim, a, dist, claimed) : []))
+  if (sim.rules.reflect && a.pat.size && bodyOn(a) && !isNight(sim.tick)) cands.push(...seekCand(sim, a, dist, claimed))
+  if (sim.rules.pacts && sim.night && !isNight(sim.tick)) cands.push(...pactCand(sim, a, dist))
   const pr = sim.commons?.proposal
   if (pr && sim.tick >= pr.meet - dist[pr.at[1] * W + pr.at[0]] - 2) { const t = pr.at[1] * W + pr.at[0]; if (dist[t] < Infinity) cands.push({ key: 'found|' + pr.site.id, rank: -0.95, cost: dist[t], target: t, claim: null, focus: pr.site.water.id, path: null, message: 'Gather to found a settlement', found: true }) }   // leave in time to be there at the appointed tick; nothing else outranks it
   // frontier fallback: unanchored obligations (and idleness) mean "go and see"
@@ -571,6 +696,7 @@ function decide(sim, a, log) {
   { const ageMax = sim.rules.staleAfterDays * DAY; let best = null     // memory fades: ground not seen for days is worth seeing again
     for (let i = 0; i < sim.world.N; i++) { const age = sim.tick - a.seenT[i]; if (a.seenT[i] < 0 || age < ageMax || dist[i] === Infinity || claimed('r:' + i)) continue; const sc = dist[i] - age / DAY; if (!best || sc < best.sc) best = { i, sc } }
     if (best) cands.push({ key: 'refresh', rank: 0.5, cost: dist[best.i], target: best.i, act: 'refresh', doing: '🔄', claim: 'r:' + best.i, focus: null, path: null, message: 'Re-survey ground not seen for days' }) }
+  if (sim.pacts.length && offOf(sim, a).explore) for (let k = cands.length; k--;) if (cands[k].explore || cands[k].key === 'refresh' || cands[k].key.startsWith('seek|')) cands.splice(k, 1)
   if (bodyOn(a) && isNight(sim.tick)) for (let k = cands.length; k--;) if (cands[k].rank >= 0) cands.splice(k, 1)   // the night belongs to sleep
   if (!cands.length) cands.push(idleCand(sim, a, dist))
   cands.sort((p, q) => p.rank - q.rank || p.cost - q.cost || (p.key < q.key ? -1 : 1))
@@ -655,16 +781,26 @@ function councilTick(sim, lg) {
     else if (sim.tick - pr.since > 150) { cm.rejected.add(pr.site.id); lg(`Council gives up waiting at ${short(pr.site.id)}`, 'council'); cm.proposal = null }
     else pr.site = cur
   }
-  if (!cm.proposal && cm.settlements.length < cm.max) {
+  const live = settlements(sim), ruinAt = x => sim.world.feats.find(s => s.kind === 'Settlement' && s.ruin && sim.tick - s.deadAt >= sim.rules.reviveAfter * DAY && cheb([s.x, s.y], x.at) <= 3)
+  let mover = null                                                          // the ring is full, but one settlement has gone hungry for days: it may be left for better ground
+  if (!cm.proposal && live.length >= cm.max && sim.tick - (sim.lastMove ?? -1e9) >= sim.rules.moveEvery * DAY) mover = live.filter(s => (s.hungry || 0) >= sim.rules.moveAfter).sort((p, q) => q.hungry - p.hungry || (p.id < q.id ? -1 : 1))[0] || null
+  if (!cm.proposal && (live.length < cm.max || mover)) {                       // the cap is a ring: a settlement that died, or was left, has left it
+
     const camp = anchor(sim)
-    const ok = sites.filter(x => x.status === 'viable' && !cm.rejected.has(x.id) && cm.settlements.every(t => cheb(t.at, x.at) >= cm.spacing))
-      .sort((p, q) => cheb(p.at, camp) - cheb(q.at, camp) || (p.id < q.id ? -1 : 1))[0]
+    const clear = x => sim.world.feats.every(f => f.kind !== 'Settlement' || cheb([f.x, f.y], x.at) >= cm.spacing || (f.ruin && sim.tick - f.deadAt >= sim.rules.reviveAfter * DAY && cheb([f.x, f.y], x.at) <= 3))   // beside a ruin means on it: no neighbouring heaps
+    const ok = sites.filter(x => x.status === 'viable' && !cm.rejected.has(x.id) && clear(x) && !sim.world.feats.some(f => f.moved && f.dead && sim.tick - f.deadAt < 20 * DAY && cheb([f.x, f.y], x.at) <= cm.spacing) && (!mover || cheb([mover.x, mover.y], x.at) >= cm.spacing))
+      .sort((p, q) => !ruinAt(p) - !ruinAt(q) || cheb(p.at, camp) - cheb(q.at, camp) || (p.id < q.id ? -1 : 1))[0]
     if (ok) {
       const far = Math.max(...sim.agents.map(a => cheb([a.x, a.y], ok.at))), t0 = sim.tick + Math.ceil(far * 1.6) + 6      // an appointment: late enough for everyone to arrive, and in daylight
-      cm.proposal = { site: ok, at: ok.at, since: sim.tick, meet: t0 % DAY >= NIGHT_AT - 12 || t0 % DAY < 3 ? (Math.floor(t0 / DAY) + 1) * DAY + 6 : t0 }
+      cm.proposal = { site: ok, at: ok.at, replace: mover?.id, since: sim.tick, meet: t0 % DAY >= NIGHT_AT - 12 || t0 % DAY < 3 ? (Math.floor(t0 / DAY) + 1) * DAY + 6 : t0 }
       lg(`Council: ${short(ok.water.id)} satisfies every viewpoint — vitality ${ok.water.vals.vitality}, grade ${ok.ore.vals.grade}, age ${ok.relic.vals.age}, ${ok.water.links.size} trails. All explorers are called to found a settlement at day ${Math.floor(cm.proposal.meet / DAY)}, tick ${cm.proposal.meet % DAY}.`, 'council')
     }
   }
+}
+function leave(sim, cm, lg) {                                              // a settlement left on purpose: a ruin with a legend, and no collapse on the books
+  const o = cm.proposal?.replace && sim.world.byId.get(cm.proposal.replace); if (!o || o.dead) return
+  o.dead = true; o.deadAt = sim.tick; o.moved = true; sim.lastMove = sim.tick; toast(sim, 'ruin', `${placeLabel(sim, o)} was left behind`); sim.moved = (sim.moved || 0) + 1
+  for (const a of sim.agents) record(sim, a, 'migrated', { who: a.name, where: placeLabel(sim, o) }); lg(`${placeLabel(sim, o)} was left: its people moved on to better ground.`, 'council')
 }
 function found(sim, here, lg) {
   const cm = sim.commons, { world } = sim, { W, H } = world, x = cm.proposal.site; let spot = null
@@ -675,11 +811,17 @@ function found(sim, here, lg) {
   }
   if (!spot) { cm.rejected.add(x.id); cm.proposal = null; return }
   const v = x.water.vals.vitality, g = x.ore.vals.grade, t = x.water.links.size
+  const old = world.feats.find(s => s.kind === 'Settlement' && s.ruin && sim.tick - s.deadAt >= sim.rules.reviveAfter * DAY && cheb([s.x, s.y], x.at) <= 3), pct = sim.rules.revivePct / 100
+  if (old) {                                                              // a ruin is raised again, at three quarters of a fresh start (the vines must be cleared first): same ground, same name, new people
+    old.dead = false; old.ruin = false; old.population = Math.round(pct * (20 * v + 15 * g + 10 * t)); old.store = { water: Math.round(pct * 4), food: Math.round(pct * 4), ore: Math.round(pct * 2), lore: Math.round(pct * 2) }; old.hungry = 0; old.deficit = 0; old.revived = (old.revived || 0) + 1
+    cm.settlements.push({ id: old.id, at: [old.x, old.y], tick: sim.tick, founders: here.map(a => a.name), water: x.water.id }); toast(sim, 'found', `${placeLabel(sim, old)} is raised from its ruins`, true)
+    for (const a of sim.agents) record(sim, a, 'revived', { who: a.name, where: placeLabel(sim, old) }); leave(sim, cm, lg); cm.proposal = null; lg(`${here.map(a => a.name).join(', ')} raised ${placeLabel(sim, old)} from its ruins.`, 'council'); return
+  }
   const f = { id: w(`f-${spot[0]}-${spot[1]}`), kind: 'Settlement', group: 'Civic', x: spot[0], y: spot[1], richness: Math.min(5, Math.max(1, Math.round((v + g) / 2))), population: 20 * v + 15 * g + 10 * t, links: [x.water.id, x.ore.id, x.relic.id].sort() }
   world.addFeature(f); nameSettlement(sim, f, world.byId.get(x.water.id), here)
   cm.settlements.push({ id: f.id, at: spot, tick: sim.tick, founders: here.map(a => a.name), water: x.water.id })
   for (const a of here) record(sim, a, 'founded', { who: a.name, where: placeLabel(sim, f), water: short(x.water.id) }, { detail: detailOf(f) })
-  cm.proposal = null
+  toast(sim, 'found', `${placeLabel(sim, f)} was founded`, true); leave(sim, cm, lg); cm.proposal = null
   lg(`${here.map(a => a.name).join(', ')} founded ${placeLabel(sim, f)} at ${spot[0]},${spot[1]} beside ${short(x.water.id)} (population ${f.population}). The world has new words to define: Settlement, Civic.`, 'council')
 }
 
@@ -695,6 +837,7 @@ const late = t => t % DAY >= NIGHT_AT - 8                            // dusk: no
 const NAMED = w('Named'), BODY = w('Body'), selfIri = a => w('self-' + a.id)
 const bodyOn = a => a.sh.targetClasses.has(BODY)                      // only a worldview that names Body has one
 const bodyQuads = a => !bodyOn(a) ? [] : [mk(selfIri(a), TYPE, nodeO(BODY), 0, []), ...['thirst', 'hunger', 'exposed'].map(k => mk(selfIri(a), w(k), litO(a.body[k], XSD + 'integer'), 0, []))].map(quadOf)
+const toast = (sim, kind, text, ok) => { (sim.toasts ||= []).push({ tick: sim.tick, kind, text, ok }); if (sim.toasts.length > 60) sim.toasts.shift() }
 const settlements = sim => sim.world.feats.filter(f => f.kind === 'Settlement' && !f.dead)
 const xy = (sim, i) => [i % sim.world.W, (i / sim.world.W) | 0]
 const anchor = sim => xy(sim, sim.camp ?? sim.world.heart)          // where bearings are measured from: the camp once the explorers have made one, the island's heart until then
@@ -778,6 +921,10 @@ function act(sim, a, lg) {                                             // verbs,
     if (t.dest) a.carry = { good: t.good, n, to: t.dest.id }; else { a.body[t.good === 'water' ? 'thirst' : 'hunger'] = 0; a.dirty = true }
   } else if (t.act === 'feast' && f?.kind === 'Settlement' && (f.store?.food ?? 0) >= 1 && a.fed !== sim.day) {
     f.store.food -= 1; a.fed = sim.day; a.body.hunger = 0; a.body.thirst = Math.max(0, a.body.thirst - 3); a.dirty = true; record(sim, a, 'feast', { who: a.name, where: placeLabel(sim, f) }, { mood: 'good' })
+  } else if (t.act === 'seek') { const p = t.seek; record(sim, a, 'sought', { who: a.name, what: p.name, days: p.age }, { mood: 'good' }); p.stale = false; p.age = 0; sim.sought = (sim.sought || 0) + 1
+  } else if (t.act === 'keep') { const k = t.pact, W = sim.world.W
+    if (Math.max(Math.abs(a.x - k.cx), Math.abs(a.y - k.cy)) <= sim.rules.patternBlock) { k.state = 'kept'; k.news = sim.tick; a.rep = Math.min(3, a.rep + 1); sim.kept = (sim.kept || 0) + 1; record(sim, a, 'kept', { who: a.name, other: nameOf(sim, k.giver), what: k.name }, { mood: 'good' }) }
+    else if (++k.tries >= 3) { k.state = 'broken'; a.rep = Math.max(-3, a.rep - 1); sim.broken = (sim.broken || 0) + 1; record(sim, a, 'broken', { who: a.name, other: nameOf(sim, k.giver), what: k.name }) }
   } else if (t.act === 'deliver' && a.carry) { const s = sim.world.byId.get(a.carry.to); s.store[a.carry.good] = Math.min(12, (s.store[a.carry.good] || 0) + a.carry.n); a.recent.push({ kind: 'carried', who: a.name, n: a.carry.n, good: a.carry.good, where: placeLabel(sim, s), s }); a.carry = null }
 }
 // roads: the ground remembers who walked on it
@@ -855,6 +1002,9 @@ export function audit(sim) {
     if (!(WATCH.has(f.p) || (f.p === TYPE && f.o.n === w(id)))) continue
     seen.add(f.k)
     const c = cls[id] ||= { id, group: own ? 'Feature' : 'Terrain', n: 0, held: 0, right: 0, fresh: 0 }; c.n++
+    if (f.p === TYPE && !own) {                                          // terrain is walked, so it is body memory: held as long as someone has been there
+      let best = -1, ter = -1; for (const a of sim.agents) if (a.know[i] >= 0 && a.seenT[i] > best) { best = a.seenT[i]; ter = a.know[i] }
+      if (best >= 0) { c.held++; if (ter === world.terr[i]) c.right++; c.fresh += Math.exp(-(T - best) / DAY / R.halfLifeTerrain); continue } }
     const m = mem.get(mkey(f.k)); if (!m) continue
     c.held++; const a = num(m.k), b = num(f.k); if (m.k === f.k || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= R.tolerance)) c.right++
     c.fresh += Math.exp(-(T - m.t) / DAY / (own ? R.halfLifeFeature : R.halfLifeTerrain))
@@ -894,9 +1044,9 @@ function dawn(sim, lg) {
       need += nd[g]; if (s.store[g] < nd[g]) { lack += nd[g] - s.store[g]; s.missing.push(g) }
       s.store[g] = Math.max(0, s.store[g] - nd[g])
     }
-    s.deficit = s.missing.length
+    s.deficit = s.missing.length; s.hungry = s.deficit ? (s.hungry || 0) + 1 : 0
     s.population = s.missing.includes('water') || s.missing.includes('food') ? Math.floor(s.population * (1 - R.shrinkPct / 100)) : s.deficit ? s.population : Math.ceil(s.population * (1 + R.growthPct / 100))
-    if (s.population < 20) { s.dead = true; cm.collapses++; lg(`The settlement at ${s.x},${s.y} has collapsed.`, 'council'); for (const a of sim.agents) record(sim, a, 'collapsed', { who: a.name, where: placeLabel(sim, s) }, { mood: 'setback', detail: detailOf(s) }) }
+    if (s.population < 20) { s.dead = true; s.deadAt = sim.tick; cm.collapses++; toast(sim, 'ruin', `${placeLabel(sim, s)} has been abandoned`); lg(`The settlement at ${s.x},${s.y} has collapsed.`, 'council'); for (const a of sim.agents) record(sim, a, 'collapsed', { who: a.name, where: placeLabel(sim, s) }, { mood: 'setback', detail: detailOf(s) }) }
   }
   cm.ledger.push({ day, need, short: lack })
   sim.audit = audit(sim)
@@ -911,11 +1061,15 @@ function dawn(sim, lg) {
   }
   if (S.length) cm.seen = true
   for (const a of sim.agents) a.recent = []
+  for (const s of world.feats) if (s.kind === 'Settlement' && s.dead && !s.ruin && sim.tick - s.deadAt >= R.ruinDays * DAY) {      // abandoned long enough: a ruin, which keeps its name and its place in every explorer's orientation
+    s.ruin = true; toast(sim, 'ruin', `${placeLabel(sim, s)} is now a ruin`); for (const a of sim.agents) record(sim, a, 'ruined', { who: a.name, where: placeLabel(sim, s) }) }
+  if (S.length) { (cm.hist ||= []).push(cm.loss); if (cm.hist.length > cm.horizon) cm.hist.shift(); cm.avg = Math.round(cm.hist.reduce((n, x) => n + x, 0) / cm.hist.length) }     // one day's loss is a mood; a month's is the island
   if (S.length) lg(`Day ${day}: pop ${S.reduce((n, s) => n + s.population, 0)}, short ${lack}/${need}, roads ${world.road.reduce((n, r) => n + r, 0)} — loss ${cm.loss}%`, 'day')
-  if (!cm.verdict && day >= cm.horizon) {
-    const ok = cm.loss <= cm.maxLoss && live.length >= 2
-    cm.verdict = { ok, day, loss: cm.loss, parts: cm.parts }
-    lg(`Verdict on day ${day}: ${ok ? 'the network is SUSTAINED' : 'the network FAILED'} — loss ${cm.loss}% (limit ${cm.maxLoss}%).`, 'council')
+  if (S.length && day > 0 && (day % cm.horizon === 0 || day === 365)) {      // a mark is a reading, not a verdict on the match: the average over the last span
+    const ok = cm.avg <= cm.maxLoss && live.length >= 2, year = day === 365, m = { day, loss: cm.loss, avg: cm.avg, ok, year }
+    ;(cm.marks ||= []).push(m); if (!cm.verdict) cm.verdict = { ok, day, loss: cm.avg, now: cm.loss, parts: cm.parts }
+    lg(`${year ? 'Year 1' : 'Day ' + day} mark: ${ok ? 'sustained' : 'failing'} — loss ${cm.avg}% on average, ${cm.loss}% today (limit ${cm.maxLoss}%).`, 'council')
+    toast(sim, year ? 'year' : 'mark', `${year ? 'One year' : 'Day ' + day} · ${live.length} settlement${live.length === 1 ? '' : 's'} · loss ${cm.avg}% on average (${cm.loss}% today) · ${ok ? 'sustained' : 'failing'}`, ok)
   }
   // the Charter reads each settlement; every violation becomes work for whoever has a Living worldview
   const rep = normalize(evaluate({ quads: [...cm.sh.quads, ...live.flatMap(s => settlementQuads(sim, s, cm.comp))] })); cm.status = []; cm.wants = []
@@ -1055,9 +1209,13 @@ function nameSettlement(sim, f, water, founders) {
 // ───────── the chronicle: every life is a chain of md-ld events, told from the same quads ─────────
 const say = (sim, k, v) => String(sim.wb.narration[k] ?? k).replace(/%(\w+)%/g, (_, n) => v[n] ?? '').replace(/%%/g, '%').replace(/[{}\[\]]/g, '')
 const detailOf = s => `[w] <${NS}>\n\n# Settlement at ${s.x},${s.y} {=w:${s.id.slice(NS.length)} .w:Settlement label}\n[${s.population}] {w:population ^^xsd:integer}\n` + GOODS.map(g => `[${s.store?.[g] ?? 0}] {w:${g} ^^xsd:integer}`).join('\n')
+const QUIET = { answered: 3 * DAY, worded: DAY, reflected: 3 * DAY }   // chatter that would drown a biography: at most one line per span and kind
 function record(sim, a, kind, v, x = {}) {
-  const prev = a.story.at(-1), n = a.story.length
+  const gap = QUIET[kind]; if (gap && (a.lastAt ||= {})[kind] > sim.tick - gap) return
+  if (gap) a.lastAt[kind] = sim.tick
+  const prev = a.story.at(-1), n = a.evN = (a.evN || 0) + 1
   a.story.push({ id: `ev-${a.id}-${n}`, kind, day: sim.day, tick: sim.tick, text: say(sim, kind, v) + (x.tail ? ' ' + x.tail : ''), swing: x.swing || 0, mood: x.mood || 'plain', prev: prev?.id, detail: x.detail })
+  if (a.story.length > 160) a.story.shift()                                  // a biography is bounded too: the oldest lines go first
   a.bio = null
 }
 // a dormant block, released: parse its text and let its quads (factor, good, days) act
@@ -1110,7 +1268,8 @@ export function createSim({ workbench, seed = 7, W = 62, H = 42, world: text = '
   const wb = loadWorkbench(workbench), spec = text ? worldFrom(text) : genesis(seed, W, H), start = text || worldText(spec), world = makeWorld(spec, wb.bands); seed = spec.seed
   for (const k of Object.keys(GOOD)) delete GOOD[k]; Object.assign(GOOD, wb.goods)
   world.ctl.rules = wb.rules
-  const sim = { wb, world, start, camp: null, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], audit: { rows: [], overall: 0 }, sleeps: {}, nights: [], lastRough: [], contracts: new Map(), claims: new Map(), fresh: 0, growth: [], chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
+  const sim = { wb, world, start, pacts: [], camp: null, tick: 0, day: 0, rules: wb.rules, effects: [], released: [], lessons: [], audit: { rows: [], overall: 0 }, sleeps: {}, nights: [], lastRough: [], contracts: new Map(), claims: new Map(), fresh: 0, growth: [], chronicle: null, agents: [], events: [], exchanges: [], seedUsed: seed, workbench, commons: null }
+  if (wb.night) sim.night = compileWorldview(HEADER + '\n\n' + wb.night)
   if (wb.charter) sim.commons = { sh: compileWorldview(HEADER + '\n\n' + wb.charter.text), worldview: HEADER + '\n\n' + wb.charter.text, error: null, sites: [], proposal: null, settlements: [], rejected: new Set(), spacing: wb.charter.spacing, quorum: wb.charter.quorum, max: wb.charter.max, horizon: wb.charter.horizon, maxLoss: wb.charter.maxLoss, wants: [], ledger: [], comp: new Map(), collapses: 0, loss: 100, parts: null, verdict: null, status: [] }
   for (const f of world.feats) if (GOOD[f.kind]) f.stock = f.cap = 3 * f.richness
   // the explorers wake in seeded random places, far apart: they must find each other to agree on a first word
@@ -1198,6 +1357,9 @@ export function step(sim) {
   }
   animalTick(sim)
   if (sim.tick % DAY === NIGHT_AT - 8) allocateBeds(sim)
+  if (sim.rules.pacts && sim.tick % DAY === NIGHT_AT) expirePacts(sim)
+  if (sim.rules.forget && sim.tick % DAY === NIGHT_AT) for (const a of sim.agents) consolidate(sim, a)
+  if (sim.rules.reflect && sim.night && sim.tick % DAY === NIGHT_AT) for (const a of sim.agents) reflect(sim, a)
   if (sim.tick % DAY === 0 && sim.tick > 0) wakeUp(sim, lg)
   const cm = sim.commons
   if (cm && sim.tick % DAY === 0) dawn(sim, lg)

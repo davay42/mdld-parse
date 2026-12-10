@@ -450,10 +450,35 @@ Every [Shrine] {+w:Shrine ?sh:targetClass} needs its **linkedTo** {+#qpi ?sh:pro
 
 ---
 
+## The Night {=w:night .w:Night label}
+
+~~~~~~md {=w:night w:payload}
+# The Night — what a day's walking must become by morning
+
+By night every explorer reads a second, smaller graph: not tiles but **patterns**, stretches of ground walked often enough to count as *solid*. The night shape asks that each solid pattern be given a name before morning. A violation here is a **meta-task**: the answer is not a place to walk to but a word to coin. Named patterns are what the explorers tell each other at dusk, and what a listener who has never been there sets out to see.
+
+## Patterns {=w:PatternShape .sh:NodeShape label}
+Every [Solid] {+w:Solid ?sh:targetClass} stretch of ground needs a **name** {+#paN ?sh:property sh:name} before the morning, and must have been seen lately: its **age** {+#paA ?sh:property sh:name} in days may not pass six.
+[Name the ground that was walked today — {$focusNode}] {=#paN .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[name] {+w:name ?sh:path}
+[Walk back and see it again — {$focusNode}] {=#paA .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[6] {sh:maxInclusive ^^xsd:integer}
+[xsd:integer] {+xsd:integer ?sh:datatype}
+[age] {+w:age ?sh:path}
+
+## Dusk {=w:DuskShape .sh:NodeShape label}
+At the circle, every [Duty] {+w:Duty ?sh:targetClass} that someone has not found time for needs a **taker** {+#duT ?sh:property sh:name} before the circle breaks. Taking it is a *pact*, and a pact is reciprocal: the taker travels and is excused the village; the giver keeps the village and does not roam. Each side has switched a behaviour off for the length of the promise, as if `sh:deactivated true` were set on it.
+[Someone must take this on — {$focusNode}] {=#duT .sh:PropertyShape sh:message}
+[1] {sh:minCount ^^xsd:integer}
+[taker] {+w:taker ?sh:path}
+~~~~~~
+
 ## The Charter {=w:charter .w:Charter label}
 [6] {w:spacing ^^xsd:integer}
 [3] {w:quorum ^^xsd:integer}
-[6] {w:maxSettlements ^^xsd:integer}
+[4] {w:maxSettlements ^^xsd:integer}
 [36] {w:horizonDays ^^xsd:integer}
 [30] {w:maxLossPercent ^^xsd:integer}
 
@@ -529,6 +554,21 @@ The numbers the world runs on are data, not code. Each is a literal on this node
 [3] {w:roughHunger ^^xsd:integer}
 [7] {w:feastEvery ^^xsd:integer}
 [1] {w:legs ^^xsd:integer}
+[1] {w:forget ^^xsd:integer}
+[8] {w:forgetDays ^^xsd:integer}
+[16] {w:keepNear ^^xsd:integer}
+[1] {w:reflect ^^xsd:integer}
+[6] {w:patternBlock ^^xsd:integer}
+[12] {w:patternMin ^^xsd:integer}
+[10] {w:patternCap ^^xsd:integer}
+[1] {w:pacts ^^xsd:integer}
+[14] {w:ruinDays ^^xsd:integer}
+[75] {w:revivePct ^^xsd:integer}
+[28] {w:reviveAfter ^^xsd:integer}
+[8] {w:moveAfter ^^xsd:integer}
+[12] {w:moveEvery ^^xsd:integer}
+[20] {w:pactFar ^^xsd:integer}
+[3] {w:pactChain ^^xsd:integer}
 [5] {w:leadRank ^^xsd:integer}
 [3] {w:bandAdjacent ^^xsd:integer}
 [8] {w:bandNear ^^xsd:integer}
@@ -714,6 +754,16 @@ How events are told. Each line is a template: `%name%` is filled from the event.
 [%other%, a forest cat, slipped out of the trees and took a share of %who%'s food.] {w:snatched}
 [%who% slept rough with no bed in reach, and woke stiff and hungry.] {w:rough}
 [%who% shared the feast at %where%.] {w:feast}
+[%who% named the ground walked that day: %what%.] {w:reflected}
+[%who% walked back out to %what%, which nobody had seen for %days% days.] {w:sought}
+[%who% saw the settlement at %where% fall to ruin; its name stays on the map.] {w:ruined}
+[%who% helped raise %where% from its ruins.] {w:revived}
+[%who% left %where% with the others, and went looking for better ground.] {w:migrated}
+[%who% promised %other% to go and see %what% before dusk, and not to think about the village while away: %other% will mind it.] {w:pact}
+[%who% handed %what% over to %other%, and stayed to mind the village instead of roaming.] {w:handed}
+[%who% kept the promise to %other%: %what% seen, and the news carried back.] {w:kept}
+[%who% heard from %other% how %what% stood, and struck it from the list.] {w:told}
+[%who% did not get to %what% in time, and %other% was left waiting.] {w:broken}
 [%who% finished a quest: %what%.] {w:questDone}
 [%who% carried %n% %good% to the settlement at %where%.] {w:carried}
 [%who% helped found the settlement at %where% beside %water%.] {w:founded}
