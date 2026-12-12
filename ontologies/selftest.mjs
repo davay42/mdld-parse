@@ -93,7 +93,7 @@ for (const file of packs) {
         }
         const same = JSON.stringify(sortKeys(actual)) === JSON.stringify(sortKeys(expected))
         if (same) ok(`${name} POJO matches graph contract`)
-        else fail(`${name} POJO mismatch — graph contract drifted`)
+        else fail(`${name} POJO mismatch — graph contract drifted: ${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`)
       } catch (e) { fail(`${name} extractedPOJO check error: ${e.message}`) }
     }
   }
@@ -137,7 +137,7 @@ for (const file of catalogs) {
     else if (p === 'extractedPOJO') d.pojo = q.object.value
     else if (p === 'withOntology') d.withOntology = q.object.value === 'true'
   }
-  if (demos.size === 0) { console.log('  no */Demo contracts') ; continue }
+  if (demos.size === 0) { console.log('  no */Demo contracts'); continue }
   for (const d of demos.values()) {
     if (!d.source) { fail(`${file} ${d.name}: no demo source`); continue }
     let parsed
@@ -158,7 +158,7 @@ for (const file of catalogs) {
           actual[key] = report.records[si] ?? {}
         }
         if (JSON.stringify(sortKeys(actual)) === JSON.stringify(sortKeys(expected))) ok(`${d.name} POJO matches graph contract`)
-        else fail(`${file} ${d.name} POJO mismatch — graph contract drifted`)
+        else fail(`${file} ${d.name} POJO mismatch — graph contract drifted: ${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`)
       } catch (e) { fail(`${file} ${d.name} extractedPOJO check error: ${e.message}`) }
     }
   }

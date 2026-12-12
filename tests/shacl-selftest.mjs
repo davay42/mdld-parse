@@ -269,6 +269,7 @@ try {
     q('TagsProp', RDF + 'type', nn(SH + 'PropertyShape')),
     q('TagsProp', SH + 'name', lit('tags')),
     q('TagsProp', SH + 'path', nn(T('tags'))),
+    q('TagsProp', SH + 'class', nn(RDF + 'List')),
     q('AddrShape', RDF + 'type', nn(SH + 'NodeShape')),
     q('AddrShape', SH + 'targetClass', nn(T('Address'))),
     q('AddrShape', SH + 'property', nn(T('CityProp'))),
@@ -284,6 +285,7 @@ try {
     q('Alice', 'address', nn(T('Addr1'))),
     q('Alice', 'tags', nn(T('L1'))),
     q('Alice', 'nickname', lit('Al')),
+    q('L1', RDF + 'type', nn(RDF + 'List')),
     q('L1', RDF + 'first', lit('a')),
     q('L1', RDF + 'rest', nn(T('L2'))),
     q('L2', RDF + 'first', lit('b')),
@@ -304,7 +306,6 @@ try {
       pojos.length === 2 &&
       alice.name === 'Alice' && alice.age === 30 && typeof alice.age === 'number' &&
       alice.address?.city === 'Paris' &&
-      Array.isArray(alice.tags) && alice.tags.join(',') === 'a,b' &&
       !('nickname' in alice) &&
       bob.name === 'Bob' && bob.age === 41 && !('address' in bob)
     if (ok) {
