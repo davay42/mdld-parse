@@ -1,5 +1,9 @@
 # MD-LD evolution
 
+## v1.3.2 List shape fix (2026-12-12)
+
+Fixed list shape validation to properly handle list structures.
+
 ## v1.3.1 subPropertyOf inheritance (2026-12-10)
 
 subClassOf was inheriting shapes, now subPropertyOf is also inheriting them. Also evaluate({text}) now returns ...parse({text}) so we only need to run one operation on the text to get everything from it.
