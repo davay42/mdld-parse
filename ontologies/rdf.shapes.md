@@ -33,7 +33,7 @@ Each `pack:Demo` node carries its own contract in the graph: the source lives in
 ## Conforming claim and list {=pack:example .pack:Demo label}
 
 [0] {pack:expectedViolations ^^xsd:integer}
-`{"StatementShape":{"ex:claim-1":{"subject":"ex:paper","predicate":"ex:accuracy","object":"ex:metrics"}},"ListShape":{"ex:cell-1":{"item":"ex:dune","rest":["ex:hyperion"]},"ex:cell-2":{"item":"ex:hyperion","rest":"rdf:nil"}}}` {pack:extractedPOJO}
+`{"StatementShape":{"ex:claim-1":{"subject":"ex:paper","predicate":"ex:accuracy","object":"ex:metrics"}},"ListShape":{"ex:cell-1":{"item":"ex:dune","rest":"ex:cell-2"},"ex:cell-2":{"item":"ex:hyperion","rest":"rdf:nil"}}}` {pack:extractedPOJO}
 
 ~~~~~~md {pack:demo}
 [ex] <tag:example,2026:rdf-pack/>

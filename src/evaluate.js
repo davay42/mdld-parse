@@ -12,20 +12,22 @@
 
 import { DataFactory } from './utils.js'
 import { checkLiterals, DATATYPES } from './datatypes.js'
+import { DEFAULT_CONTEXT } from './constants.js'
 import { parse } from './parse.js'
 
 // ─── Namespaces ────────────────────────────────────────────────────────────────
 
-const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
-const RDFS = 'http://www.w3.org/2000/01/rdf-schema#'
-const SH = 'http://www.w3.org/ns/shacl#'
-const XSD = 'http://www.w3.org/2001/XMLSchema#'
+const RDF = DEFAULT_CONTEXT.rdf
+const RDFS = DEFAULT_CONTEXT.rdfs
+const SH = DEFAULT_CONTEXT.sh
+
 
 // Canonical named nodes via the interning factory — identity (===) is
 // equality, and termKey below memoizes on the shared instance.
 const nn = (v) => DataFactory.namedNode(v)
 
 const RDF_TYPE = nn(RDF + 'type')
+const RDF_LIST = nn(RDF + 'List')
 const RDF_FIRST = nn(RDF + 'first')
 const RDF_REST = nn(RDF + 'rest')
 const RDF_NIL = nn(RDF + 'nil')
@@ -745,8 +747,8 @@ function hasPathStructure(shapesDS, term) {
   for (const p of ['inversePath', 'alternativePath', 'zeroOrMorePath', 'oneOrMorePath', 'zeroOrOnePath']) {
     if (valuesOf(shapesDS, term, sh(p)).length > 0) return true
   }
-  return valuesOf(shapesDS, term, RDF_FIRST).length > 0 ||
-    valuesOf(shapesDS, term, RDF_REST).length > 0
+  // Sequence path: must be explicitly typed as rdf:List
+  return isListHead(shapesDS, term)
 }
 
 // shapesDS → termKey → isSimplePredicatePath. Path structure is fixed per
@@ -1422,11 +1424,10 @@ function isEmptyPOJO(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && Object.keys(v).length === 0
 }
 
-/** Is this term the head of an rdf:first/rdf:rest chain? */
 function isListHead(ds, term) {
-  return isNamedNode(term) || isBlankNode(term)
-    ? valuesOf(ds, term, RDF_FIRST).length > 0 && valuesOf(ds, term, RDF_REST).length > 0
-    : false
+  if (!isNamedNode(term) && !isBlankNode(term)) return false
+  const types = valuesOf(ds, term, RDF_TYPE)
+  return types.some(t => termEquals(t, RDF_LIST))
 }
 
 /**
@@ -1444,11 +1445,6 @@ function projectTerm(dataDS, shapesDS, term, nodeShape, shapeCache, stack, maxDe
     } finally {
       stack.delete(key)
     }
-  }
-  if (isListHead(dataDS, term)) {
-    try {
-      return readList(dataDS, term).map(m => projectTerm(dataDS, shapesDS, m, null, shapeCache, stack, maxDepth, options))
-    } catch { /* malformed list — fall through to bare value */ }
   }
   return termToPOJO(term, options?.prefixes)
 }

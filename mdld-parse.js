@@ -5578,11 +5578,12 @@ function checkLiterals(quads) {
 *   const report = validate({ quads })           // auto-classify shapes + data
 *   const report = validate({ shapes, data })     // pre-separated
 */
-var RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
-var RDFS = "http://www.w3.org/2000/01/rdf-schema#";
-var SH = "http://www.w3.org/ns/shacl#";
+var RDF = DEFAULT_CONTEXT.rdf;
+var RDFS = DEFAULT_CONTEXT.rdfs;
+var SH = DEFAULT_CONTEXT.sh;
 var nn = (v) => DataFactory.namedNode(v);
 var RDF_TYPE = nn(RDF + "type");
+var RDF_LIST = nn(RDF + "List");
 var RDF_FIRST = nn(RDF + "first");
 var RDF_REST = nn(RDF + "rest");
 var RDF_NIL = nn(RDF + "nil");
@@ -6338,7 +6339,7 @@ function hasPathStructure(shapesDS, term) {
 		"oneOrMorePath",
 		"zeroOrOnePath"
 	]) if (valuesOf(shapesDS, term, sh(p)).length > 0) return true;
-	return valuesOf(shapesDS, term, RDF_FIRST).length > 0 || valuesOf(shapesDS, term, RDF_REST).length > 0;
+	return isListHead(shapesDS, term);
 }
 var simplePathCache = /* @__PURE__ */ new WeakMap();
 function isSimplePathTerm(shapesDS, term) {
@@ -6975,9 +6976,9 @@ function projectionPlanFor(shapesDS, shapeTerm, shapeCache) {
 function isEmptyPOJO(v) {
 	return v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date) && Object.keys(v).length === 0;
 }
-/** Is this term the head of an rdf:first/rdf:rest chain? */
 function isListHead(ds, term) {
-	return isNamedNode(term) || isBlankNode(term) ? valuesOf(ds, term, RDF_FIRST).length > 0 && valuesOf(ds, term, RDF_REST).length > 0 : false;
+	if (!isNamedNode(term) && !isBlankNode(term)) return false;
+	return valuesOf(ds, term, RDF_TYPE).some((t) => termEquals(t, RDF_LIST));
 }
 /**
 * Project a single term: literals are cast, nodes with a declared sh:node
@@ -6995,9 +6996,6 @@ function projectTerm(dataDS, shapesDS, term, nodeShape, shapeCache, stack, maxDe
 			stack.delete(key);
 		}
 	}
-	if (isListHead(dataDS, term)) try {
-		return readList(dataDS, term).map((m) => projectTerm(dataDS, shapesDS, m, null, shapeCache, stack, maxDepth, options));
-	} catch {}
 	return termToPOJO(term, options?.prefixes);
 }
 function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, maxDepth, options) {
