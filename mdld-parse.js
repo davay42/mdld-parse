@@ -3702,6 +3702,16 @@ function tokenKey(token) {
 function rebuildHighlights() {
 	rebuildScheduled = false;
 	if (typeof CSS === "undefined" || typeof Highlight === "undefined" || !CSS.highlights) return;
+	if (typeof navigator !== "undefined" && /AppleWebKit/.test(navigator.userAgent)) {
+		const versionMatch = navigator.userAgent.match(/Version\/(\d+)\.(\d+)/);
+		if (versionMatch) {
+			const major = Number(versionMatch[1]);
+			const minor = Number(versionMatch[2]);
+			if (major > 27 || major === 27 && minor >= 3) return false;
+		}
+		CSS.highlights.clear();
+		return;
+	}
 	installEditorStyle();
 	for (const highlight of signatureHighlights.values()) highlight.clear();
 	const rangesByKey = /* @__PURE__ */ new Map();
