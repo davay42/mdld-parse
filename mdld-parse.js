@@ -3707,10 +3707,11 @@ function rebuildHighlights() {
 		if (versionMatch) {
 			const major = Number(versionMatch[1]);
 			const minor = Number(versionMatch[2]);
-			if (major > 27 || major === 27 && minor >= 3) return false;
+			if (major < 27 || major === 27 && minor < 3) {
+				CSS.highlights.clear();
+				return;
+			}
 		}
-		CSS.highlights.clear();
-		return;
 	}
 	installEditorStyle();
 	for (const highlight of signatureHighlights.values()) highlight.clear();
