@@ -162,6 +162,22 @@
             outline-offset: 2px;
             border-radius: 4px;
         }
+
+        /* Off-screen highlighted text must not be repainted on every frame */
+        mdld-editor,
+        #mdld,
+        #md-output,
+        #ttl {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 400px;
+        }
+
+        /* Let a one-finger vertical swipe scroll the page over the graphs */
+        @media (pointer: coarse) {
+            quad-graph {
+                touch-action: pan-y;
+            }
+        }
     </style>
 
     <script type="module">
@@ -1168,9 +1184,6 @@
                 loadExample('recipe');
             }
 
-            setTimeout(() => {
-                runAllTests();
-            }, 500);
         });
 
 
