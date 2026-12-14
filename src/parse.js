@@ -145,7 +145,7 @@ function getCarriers(token) {
     return token._carriers || (token._carriers = extractInlineCarriers(token.text, baseOffset));
 }
 
-function scanTokens(text) {
+export function scanTokens(text) {
     const tokens = [];
     const mdLines = [];
     const lines = text.split('\n');
