@@ -183,7 +183,6 @@
     <script type="module">
         import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash } from './src/index.js';
         import { render } from './src/render.js'
-        import { runTests, tests } from './tests/index.js';
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import { loadExample as loadExampleData } from './web/examples.js';
         import { highlightElement, getIRIColor, TOKEN_COLORS } from './src/highlight.js';
@@ -191,8 +190,6 @@
         import { crawl } from './web/crawl.js';
 
         // import 'virtual:uno.css'
-
-        let currentTestResults = [];
         let jar = null;
         const PLAYGROUND_STORAGE_KEY = 'mdld-playground-code';
 
@@ -945,125 +942,6 @@
             lastQuads = null;
         };
 
-        // Run all tests
-        window.runAllTests = async function () {
-            currentTestResults = [];
-
-            const progress = document.getElementById('test-progress');
-            const progressBar = document.getElementById('test-progress-bar');
-            const stats = document.getElementById('test-stats');
-            const testList = document.getElementById('test-list');
-            const status = document.getElementById('test-status');
-
-            progress.style.display = 'block';
-            stats.style.display = 'grid';
-            testList.innerHTML = '';
-            status.textContent = 'Running tests...';
-
-            let passed = 0;
-            let failed = 0;
-            let totalTestTime = 0; // Track actual test execution time only
-
-            for (let i = 0; i < tests.length; i++) {
-                const test = tests[i];
-                const testStart = performance.now();
-
-                try {
-                    const result = test.fn();
-                    const duration = Math.round(performance.now() - testStart);
-                    totalTestTime += duration; // Accumulate actual test time
-
-                    currentTestResults.push({
-                        name: test.name,
-                        status: 'passed',
-                        duration,
-                        result
-                    });
-
-                    passed++;
-                    addTestItem(test.name, 'passed', duration, result);
-                } catch (error) {
-                    const duration = Math.round(performance.now() - testStart);
-                    totalTestTime += duration; // Accumulate actual test time
-
-                    currentTestResults.push({
-                        name: test.name,
-                        status: 'failed',
-                        duration,
-                        error: error.message
-                    });
-
-                    failed++;
-                    addTestItem(test.name, 'failed', duration, null, error.message);
-                }
-
-                const progressPercent = ((i + 1) / tests.length) * 100;
-                progressBar.style.width = `${progressPercent}%`;
-
-                document.getElementById('passed-count').textContent = passed;
-                document.getElementById('failed-count').textContent = failed;
-                document.getElementById('total-count').textContent = tests.length;
-
-                await new Promise(resolve => setTimeout(resolve, 5));
-            }
-
-            // Display only the actual test execution time, excluding UI delays
-            document.getElementById('duration').textContent = `${Math.round(totalTestTime)}ms`;
-
-            setTimeout(() => {
-                progress.style.display = 'none';
-                status.textContent = `Completed: ${passed} passed, ${failed} failed`;
-            }, 500);
-        };
-
-        // Add test item to UI
-        function addTestItem(name, status, duration, result, error = null) {
-            const testList = document.getElementById('test-list');
-            const item = document.createElement('div');
-
-            let statusClass = '';
-            if (status === 'passed') {
-                statusClass = 'passed';
-            } else if (status === 'failed') {
-                statusClass = 'failed';
-            }
-
-            item.className = `test-item ${statusClass}`;
-
-            const icon = status === 'passed' ? '✅' : '❌';
-
-            item.innerHTML = `
-                    <div class="flex items-center gap-2 mb-2">
-                      <span class="text-base">${icon}</span>
-                      <span class="flex-1 font-medium text-sm">${name}</span>
-                      <span class="text-xs text-gray-600 dark:text-gray-400">${duration}ms</span>
-                    </div>
-                    <div class="mt-2 pt-2 border-t border-gray-600 dark:border-gray-400 hidden" id="details-${name.replace(/\s+/g, '-')}">
-                      ${result ? `
-                        <div class="output small">${result.input}</div>
-                        <div class="output small">${(result.output.quads || []).map(q => `${q.subject.value} -> ${q.predicate.value} -> ${q.object.termType === 'Literal' ? formatLiteral(q.object) : `<${q.object.value}>`}`).join('\n')}</div>
-                      ` : ''}
-                      ${error ? `<div class="text-red-600 dark:text-red-400 font-mono text-xs">${error}</div>` : ''}
-                    </div>
-                  `;
-
-            item.addEventListener('click', () => {
-                const details = item.querySelector(`#details-${name.replace(/\s+/g, '-')}`);
-                details.classList.toggle('hidden');
-            });
-
-            testList.appendChild(item);
-        }
-
-        // Clear tests
-        window.clearTests = function () {
-            currentTestResults = [];
-            document.getElementById('test-list').innerHTML = '<p class="text-center text-gray-600 dark:text-gray-400 p-4">Click "Run Tests" to see results</p>';
-            document.getElementById('test-stats').classList.add('hidden');
-            document.getElementById('test-progress').classList.add('hidden');
-            document.getElementById('test-status').textContent = '';
-        };
-
         // Auto-parse on input change
         const setupAutoParse = () => {
             if (jar) {
@@ -1079,9 +957,7 @@
             }
         };
 
-        // Auto-run tests on page load
         window.addEventListener('load', () => {
-            // Initialize <mdld-editor> — thin jar-compatible adapter so existing call sites are unchanged
             const editorElement = document.getElementById('editor');
             if (editorElement) {
                 jar = {
@@ -1611,47 +1487,6 @@
                 </div>
 
             </section>
-
-            <details class="details mx-auto w-full" id="tests">
-                <summary class="p-4 text-xl font-bold cursor-pointer">
-                    <span>Test Suite</span>
-                    <span style="flex:1"></span>
-                    <span id="test-status" class="stats"></span>
-                </summary>
-                <div class="p-2">
-                    <div class="flex gap-2 m-2 items-center">
-                        <button onclick="runAllTests()" class="button primary">▶ Run Tests</button>
-                        <button onclick="clearTests()" class="button">🗑️ Clear</button>
-                    </div>
-                    <div id="test-progress"
-                        class="h-1 bg-gray-600 dark:bg-gray-500 rounded-sm overflow-hidden mb-2 hidden">
-                        <progress id="test-progress-bar" class="h-full bg-green-600 transition-all duration-300"
-                            role="progressbar" aria-label="Test progress"></progress>
-                    </div>
-                    <div id="test-stats" class="test-grid hidden">
-                        <article class="stat-card">
-                            <div id="passed-count" class="stat-number text-green-600 dark:text-green-400">0</div>
-                            <div class="stat-label">Passed</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="failed-count" class="stat-number text-red-600 dark:text-red-400">0</div>
-                            <div class="stat-label">Failed</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="total-count" class="stat-number text-blue-600 dark:text-blue-400">0</div>
-                            <div class="stat-label">Total</div>
-                        </article>
-                        <article class="stat-card">
-                            <div id="duration" class="stat-number">0ms</div>
-                            <div class="stat-label">Duration</div>
-                        </article>
-                    </div>
-                    <div id="test-list" class="max-h-80 overflow-y-auto">
-                        <p class="text-center text-gray-600 dark:text-gray-400 p-4">Tests will run automatically on page
-                            load...</p>
-                    </div>
-                </div>
-            </details>
 
         </section>
         <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
