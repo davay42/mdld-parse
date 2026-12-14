@@ -3216,9 +3216,9 @@ function unescapeHtml(s) {
 * from the parser's own tokenizers, so there is no second grammar to drift.
 */
 var STYLES = {
-	carrier: { fill: "var(--mdld-carrier,rgba(220,90,40,.13))" },
-	value: null,
-	annotation: { fill: "var(--mdld-annotation,rgba(128,128,128,.11))" },
+	carrier: null,
+	value: { fill: "var(--mdld-carrier,rgba(220,90,40,.12))" },
+	annotation: { fill: "var(--mdld-annotation,rgba(128,128,128,.06))" },
 	subject: { line: "double" },
 	object: { line: "single" },
 	predicate: { line: "dashed" },
