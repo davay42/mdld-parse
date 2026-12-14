@@ -271,7 +271,7 @@ function normalize(styles = {}) {
 
 const CSS_TEXT = `.mdld-overlay{position:absolute;margin:0;padding:0;overflow:hidden;pointer-events:none;z-index:1;mix-blend-mode:var(--mdld-blend,multiply)}
 .dark,[data-mdld-theme="dark"]{--mdld-blend:screen}[data-mdld-theme="light"]{--mdld-blend:multiply}
-mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;font:12px/2 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
+mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
 mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
 mdld-editor:focus[data-empty]::before{content:none}
 mdld-editor[readonly]{cursor:default}

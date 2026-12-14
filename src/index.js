@@ -3,7 +3,6 @@ import { merge } from './merge.js';
 import { generate, generateNode } from './generate.js';
 import { DEFAULT_CONTEXT } from './constants.js';
 import { render, deconstruct } from './render.js';
-import { highlightTokens, highlightElement, clearHighlights, getColorHash } from './highlight.js';
 import {
     DataFactory,
     hash,
@@ -17,8 +16,9 @@ export { default as QuadGraph } from './graph.js';
 export { MdldEditor } from './highlight.js';
 export { validate, Validator, evaluate, createShapeDetector, Store, SUPPORTED_VOCABULARY, isSupportedTerm, extractGraph, extract, recordTable } from './evaluate.js';
 export { checkLiterals, DATATYPES } from './datatypes.js';
+export { highlightTokens, highlightElement, clearHighlights, highlight, semanticSpans, getIRIColor, getColorHash, STYLES, LINE_WIDTH } from './highlight.js';
+export { parse, merge, generate, generateNode, DEFAULT_CONTEXT, DataFactory, hash, expandIRI, shortenIRI, parseSemanticBlock, locate, render, deconstruct };
 
-export { parse, merge, generate, generateNode, DEFAULT_CONTEXT, DataFactory, hash, expandIRI, shortenIRI, parseSemanticBlock, locate, render, deconstruct, highlightTokens, highlightElement, clearHighlights, getColorHash };
 
 /**
  * Update the value of a quad in MDLD text and return the updated text
