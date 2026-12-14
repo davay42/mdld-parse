@@ -23,9 +23,9 @@ import { DEFAULT_CONTEXT } from './constants.js';
  * own style, so `-?p` keeps the look of `?p` and gains a red strike.
  */
 export const STYLES = {
-    carrier: { fill: 'var(--mdld-carrier,rgba(220,90,40,.13))' },  // any annotated text
-    value: null,                                                    // text that is a literal
-    annotation: { fill: 'var(--mdld-annotation,rgba(128,128,128,.11))' },
+    carrier: null,  // any annotated text
+    value: { fill: 'var(--mdld-carrier,rgba(220,90,40,.12))' },   // text that is a literal should be defined by the predicate IRI
+    annotation: { fill: 'var(--mdld-annotation,rgba(128,128,128,.06))' },
     subject: { line: 'double' },                                    // =s
     object: { line: 'single' },                                     // +o
     predicate: { line: 'dashed' },                                  // ?p
