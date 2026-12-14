@@ -102,6 +102,8 @@
     #quad-graph {
         border-radius: 6px;
         min-height: 420px;
+        position: sticky;
+        top: 0;
     }
 
     /* Semantic Component Classes */
@@ -2066,6 +2068,9 @@
     .panel {
         background-color: var(--bg-secondary);
         border-radius: 0.5rem;
+        display: flex;
+        gap: 1em;
+        flex-direction: column;
     }
 
     .panel-header {
@@ -2176,7 +2181,7 @@
         font-weight: 700;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         font-size: 0.8rem;
-        background-color: var(--bg-tertiary);
+        /* background-color: var(--bg-tertiary); */
         color: var(--text-primary);
         border-bottom: 1px solid var(--border-secondary);
         word-break: break-all;

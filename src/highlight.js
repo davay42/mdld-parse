@@ -1,12 +1,21 @@
 /**
- * MD-LD semantic highlighting.
+ * MD-LD semantic highlighting: an SVG layer beneath (never inside) the text.
  *
- *   semanticSpans(text)         pure: text -> [{ start, end, kind, iri?, retract? }]
- *   highlight(element, options) SVG overlay over any element holding MD-LD source
- *   <mdld-editor>               plaintext editor using that overlay
+ *   semanticSpans(text, { context })  pure: text -> spans
+ *   highlight(element, options)       layer for any element holding MD-LD source
+ *   highlightElement(element, text)   set the text of a read-only view and highlight it
+ *   <mdld-editor>                     plaintext editor with the same layer
  *
- * The element's text is never changed or recolored. Positions and roles come
- * from the parser's own tokenizers, so there is no second grammar to drift.
+ * Span: { start, end, kind, iri?, predicate?, tint?, retract?, block?, level? }
+ *   iri        the term's IRI; for annotations and their text, the node described
+ *   predicate  on kind 'value': the literal predicate, which colors the fill
+ *   block      multiline value or fenced code: one rectangle with a side rail
+ *   tint       on text: the IRI coloring its fill (literal predicate, else +object / =subject)
+ * Two kinds describe structure: 'heading' (with `level`) and 'scope' (the lines
+ * on which `iri` is the current subject).
+ *
+ * Double-clicking a term or annotated text dispatches a bubbling `mdld-iri`
+ * event: detail = { iri, predicate, kind, retract, start, end, text }.
  */
 import { scanTokens } from './parse.js';
 import { scanInlineCarriers } from './tokenizers.js';
@@ -15,38 +24,50 @@ import { parseSemCached } from './shared.js';
 import { DEFAULT_CONTEXT } from './constants.js';
 
 /* ─── configuration ─────────────────────────────────────────────────────────
- * Every kind of span takes the same style shape; `null` draws nothing.
- *   line:  'single' | 'double' | 'dashed' | 'dotted' | 'wavy' | 'strike'
- *   fill:  any CSS color
- *   color: line color; omitted = hashed from the IRI
- * A string is shorthand for { line }. `retract` is drawn on top of the term's
- * own style, so `-?p` keeps the look of `?p` and gains a red strike.
+ * Every kind takes the same style shape; `null` draws nothing.
+ *   line:    'single' | 'double' | 'dashed' | 'dotted' | 'sparse-dotted' | 'wavy' | 'strike' | 'rail' | 'smile' | 'rule'
+ *   fill:    CSS color, or 'iri' for the hashed color of the span's tint
+ *   opacity: opacity of the fill, or of the line when there is no fill
+ *   color:   line color; omitted = hashed from the IRI
+ *   width:   line width in px; omitted = the `width` option
+ * A string is shorthand for { line }. Overrides merge per kind.
  */
+export const LINE_WIDTH = 1.5;
+
+const CARRIER = 'var(--mdld-carrier,rgba(99,102,241,.13))';
+const TINT = 'var(--mdld-value-opacity,.16)';
+
 export const STYLES = {
-    carrier: null,  // any annotated text
-    value: { fill: 'var(--mdld-carrier,rgba(220,90,40,.12))' },   // text that is a literal should be defined by the predicate IRI
-    annotation: { fill: 'var(--mdld-annotation,rgba(128,128,128,.06))' },
-    subject: { line: 'double' },                                    // =s
-    object: { line: 'single' },                                     // +o
-    predicate: { line: 'dashed' },                                  // ?p
-    reverse: { line: 'dotted' },                                    // !p
-    class: { line: 'wavy' },                                        // .C
-    literal: { line: 'dotted' },                                                   // bare p (label, prov:…)
-    datatype: { line: 'dotted' },                                           // ^^t
-    language: { line: 'dotted' },                                                  // @l
-    retract: { line: 'strike', color: 'var(--mdld-retract,#dc2626)' }
+    carrier: { fill: 'iri', opacity: TINT },           // other annotated text: +object, else =subject
+    value: { fill: 'iri', opacity: TINT },             // literal value, colored by its predicate
+    block: { fill: 'iri', opacity: TINT, line: 'rail' }, // multiline carriers and code
+    annotation: { fill: 'var(--mdld-annotation,rgba(128,128,128,.11))' },
+    subject: { line: 'double' },                       // =s
+    object: { line: 'single' },                        // +o
+    predicate: { line: 'dashed' },                     // ?p
+    reverse: { line: 'sparse-dotted' },                       // !p
+    class: { line: 'dotted' },                           // .C
+    literal: { line: 'wavy' },                // p
+    datatype: { line: 'smile' },                       // ^^t, drawn under the carets
+    language: null,                                    // @l
+    heading: { line: 'rule', opacity: .7 },            // # to ####, lighter with depth
+    scope: { line: 'rail', opacity: .55 },             // left margin, current subject
+    retract: { line: 'strike', color: 'var(--mdld-retract,#dc2626)' } // added on top of -p and -.C
 };
 
-export function getIRIColor(iri = '') {
+export function getColorHash(iri = '') {
     let h = 0x811c9dc5;
     for (let i = 0; i < iri.length; i++) h = Math.imul(h ^ iri.charCodeAt(i), 0x01000193);
     h >>>= 0;
-
     const hue = ((65 + (h % 270)) % 360).toFixed(1);
     const l = (56 + ((h >>> 8) % 9)).toFixed(1);
     const c = (48 + ((h >>> 16) % 17)).toFixed(1);
     const lch = `lch(${l}% ${c} ${hue})`;
+    return { h, lch };
+}
 
+export function getIRIColor(iri = '') {
+    const { h, lch } = getColorHash(iri);
     return `var(--mdld-iri-${h % 16},${lch})`;
 }
 
@@ -55,9 +76,9 @@ export function getIRIColor(iri = '') {
 export function semanticSpans(text = '', { context } = {}) {
     const ctx = { ...DEFAULT_CONTEXT, ...context };
     const spans = [];
-    let subject = '';
+    let subject = '', scope = null;
 
-    const push = (start, end, kind, iri, retract) => { if (end > start) spans.push({ start, end, kind, iri, retract }); };
+    const push = (start, end, kind, props) => { if (end > start) spans.push({ start, end, kind, ...props }); };
     const fragment = (name) => subject.split('#')[0] + '#' + name;
     const resolve = (term) => term.startsWith('#') ? fragment(term.slice(1)) : expandIRI(term, ctx);
 
@@ -68,50 +89,61 @@ export function semanticSpans(text = '', { context } = {}) {
         return open >= 0 && close >= 0 ? [open, close + 1] : null;
     }
 
+    // Close the running subject scope before the line holding `at`, open the next.
+    function enter(at, iri) {
+        const next = at < text.length ? text.lastIndexOf('\n', at) + 1 : at;
+        if (scope) push(scope.start, scope.start + text.slice(scope.start, next).trimEnd().length, 'scope', { iri: scope.iri });
+        scope = iri ? { start: next, iri } : null;
+    }
+
     // One annotation `{...}` at [at, to), with the range of the text it annotates.
-    function annotation([at, to], value) {
+    function annotation([at, to], value, fenced) {
         const attrs = text.slice(at, to);
         const sem = parseSemCached(attrs);
         const words = [...attrs.slice(1, -1).matchAll(/\S+/g)];    // one per sem.entries item
-        let literal = false;
-        push(at, at + attrs.length, 'annotation');
+        const first = spans.length;
+        let predicate, declared, linked;
+
         sem.entries.forEach((entry, i) => {
             const word = words[i];
             if (!word) return;
             const start = at + 1 + word.index;
-            const end = start + word[0].length;
             const minus = word[0].length > 1 && word[0][0] === '-';
             const term = word[0].slice(minus ? 1 : 0);
             // The parser gives only predicates and classes a polarity.
             const retract = minus && (entry.kind === 'property' || entry.kind === 'type');
-            let kind = null, iri;
+            let kind = entry.kind, iri;
             if (entry.kind === 'subject' || entry.kind === 'fragment') {
                 kind = 'subject';
                 iri = entry.kind === 'fragment' ? fragment(entry.fragment) : expandIRI(entry.iri, ctx);
-                if (!retract) subject = iri;
+                subject = declared = iri;
+                enter(at, iri);
             } else if (entry.kind === 'subjectReset') {
                 kind = 'subject';
                 subject = '';
+                enter(at);
             } else if (entry.kind === 'object' || entry.kind === 'softFragment') {
                 kind = 'object';
-                iri = resolve(term.slice(1));
+                iri = linked = resolve(term.slice(1));
             } else if (entry.kind === 'type') {
                 kind = 'class';
                 iri = expandIRI(entry.iri, ctx);
             } else if (entry.kind === 'property') {
                 kind = entry.form === '!' ? 'reverse' : entry.form === '?' ? 'predicate' : 'literal';
                 iri = expandIRI(entry.iri, ctx);
-                literal ||= !entry.form && !retract;
+                if (!entry.form) predicate = iri;                  // last one wins
             } else {
-                kind = entry.kind;                             // datatype | language
                 iri = entry.datatype && expandIRI(entry.datatype, ctx);
             }
-            push(start, end, kind, iri, retract);
+            push(start, start + word[0].length, kind, { iri, retract });
         });
-        if (value) {
-            push(value[0], value[1], 'carrier');
-            if (literal) push(value[0], value[1], 'value');
-        }
+
+        const iri = linked || declared || subject || undefined;
+        spans.splice(first, 0, { start: at, end: to, kind: 'annotation', iri });
+        if (!value) return;
+        const block = fenced || text.slice(...value).includes('\n');
+        const tint = predicate || linked || declared;
+        push(value[0], value[1], predicate ? 'value' : 'carrier', { iri, predicate, tint, block });
     }
 
     for (const token of scanTokens(text).tokens) {
@@ -130,7 +162,7 @@ export function semanticSpans(text = '', { context } = {}) {
             return at >= 0 && at + needle.length <= to + 1 ? at : -1;
         };
         // Trailing or block-level annotation; its value is the line's content.
-        const block = (found, content) => {
+        const trailing = (found, content) => {
             const inside = text.lastIndexOf(found, to);
             const range = inside >= from && braces(found, inside);
             if (!range) return;
@@ -141,13 +173,13 @@ export function semanticSpans(text = '', { context } = {}) {
 
         if (token.type === 'standalone') {
             const attrs = token.text.match(/\{[^}]*\}/)?.[0];
-            if (attrs) block(attrs);
+            if (attrs) trailing(attrs);
             continue;
         }
         if (token.type === 'code') {
             const inside = token.attrs ? locate(token.attrs) : -1;
             const range = inside >= 0 && braces(token.attrs, inside);
-            if (range) annotation(range, token.valueRange);
+            if (range) annotation(range, token.valueRange, true);
             continue;
         }
         for (const carrier of scanInlineCarriers(token.text)) {
@@ -159,8 +191,14 @@ export function semanticSpans(text = '', { context } = {}) {
             annotation(range, start >= cursor ? [start, start + carrier.text.length] : null);
             cursor = range[1];
         }
-        if (token.attrs) block(token.attrs, token.text);
+        if (token.attrs) trailing(token.attrs, token.text);
+        const level = token.type === 'heading' && /^\s*(#+)/.exec(text.slice(from, to + 1))?.[1].length;
+        if (level) {
+            const end = text.indexOf('\n', from);
+            push(from, end < 0 ? text.length : end, 'heading', { level, iri: subject || undefined });
+        }
     }
+    enter(text.length);
     return spans.sort((a, b) => a.start - b.start || b.end - a.end);
 }
 
@@ -186,28 +224,47 @@ const LINES = {
     double: (x, y, w, h) => flat(x, y + h - 1, w) + flat(x, y + h + 2, w),
     dashed: (x, y, w, h) => flat(x, y + h, w),
     dotted: (x, y, w, h) => flat(x, y + h, w),
+    'sparse-dotted': (x, y, w, h) => flat(x, y + h, w),
     wavy: (x, y, w, h) => wave(x, y + h + 1, w),
-    strike: (x, y, w, h) => flat(x, y + h / 2, w)
+    strike: (x, y, w, h) => flat(x, y + h / 2, w),
+    rail: (x, y, w, h) => `M${x - 5} ${y}v${h}`,
+    smile: (x, y, w, h) => {
+        const inset = w * 0.25;
+        const startX = x + inset;
+        const startY = y + h * 0.66;
+        const spanW = Math.max(0, w - inset * 2);
+        return `M${startX} ${startY}q${spanW / 2} ${h * 0.3} ${spanW} 0`;
+    },
+    rule: (x, y, w) => flat(x, y - 4, w)
 };
 
-// Extra SVG attributes per line style.
-const STROKES = { dashed: { 'stroke-dasharray': '5 3' }, dotted: { 'stroke-dasharray': '0 5', 'stroke-width': 2, 'stroke-linecap': 'round' } };
+function stroke(line, width) {
+    if (line === 'dashed') return { 'stroke-width': width, 'stroke-dasharray': '5 3' };
+    if (line === 'dotted' || line === 'sparse-dotted') return {
+        'stroke-width': width * 2, 'stroke-linecap': 'round',
+        'stroke-dasharray': `0 ${width * (line === 'dotted' ? 3.3 : 6)}`
+    };
+    if (line === 'smile') return { 'stroke-width': width, 'stroke-linecap': 'round' };
+    return { 'stroke-width': line === 'rail' ? width * 1.5 : width };
+}
 
-/* ─── overlay ───────────────────────────────────────────────────────────── */
+/* ─── layer ─────────────────────────────────────────────────────────────── */
 
 const DOM = typeof document !== 'undefined';
-const overlays = DOM ? new WeakMap() : null;
+const layers = DOM ? new WeakMap() : null;
 
-// Accept 'wavy' as well as { line: 'wavy' }; report unknown lines once, never throw.
-function normalize(styles) {
+// Merge overrides into STYLES; report unknown lines, never throw.
+function normalize(styles = {}) {
     const config = {};
-    for (const [kind, value] of Object.entries({ ...STYLES, ...styles })) {
-        const style = typeof value === 'string' ? { line: value } : value;
-        if (style?.line === 'solid') config[kind] = { ...style, line: 'single' };
+    for (const kind of new Set([...Object.keys(STYLES), ...Object.keys(styles)])) {
+        const given = Object.hasOwn(styles, kind) ? styles[kind] : {};
+        const style = given === null ? null : { ...STYLES[kind], ...(typeof given === 'string' ? { line: given } : given) };
+        if (style?.line === 'solid') style.line = 'single';
         else if (style?.line && !Object.hasOwn(LINES, style.line)) {
             console.warn(`mdld highlight: unknown line "${style.line}" for "${kind}"`);
-            config[kind] = { ...style, line: null };
-        } else config[kind] = style;
+            style.line = null;
+        }
+        config[kind] = style;
     }
     return config;
 }
@@ -271,36 +328,55 @@ function indexText(root) {
     return { text, select };
 }
 
+// One rectangle per visual line, or a single bounding one for a block.
+const rectsOf = (range, block) => block ? [range.getBoundingClientRect()] : range.getClientRects();
+
 /**
- * Overlay semantic highlighting on `element`, whose text is MD-LD source.
- * Follows scroll and resize. Call update() after changing the text.
+ * Highlight `element`, whose text is MD-LD source. Works for a scrolling editor
+ * or a full-length document and never takes pointer events.
+ *
+ * @param {HTMLElement} element
+ * @param {{ styles?: object, width?: number, context?: object }} [options]
+ * @returns {{ update(): void, redraw(): void, configure(options): void,
+ *             spanAt(x: number, y: number): object|undefined,
+ *             spans: object[], connected: boolean, destroy(): void }}
  */
-export function highlight(element, { styles = {}, context } = {}) {
+export function highlight(element, options = {}) {
     if (!DOM || !element?.parentNode) return null;
-    overlays.get(element)?.destroy();
+    layers.get(element)?.destroy();
     installStyle();
 
-    const config = normalize(styles);
+    let settings = {}, config, width, index, spans = [], scopes = [], reach, band, shown = [0, 0], frame = 0, stale = true;
+    const apply = (next) => {
+        settings = { ...settings, ...next };
+        config = normalize(settings.styles);
+        width = settings.width || LINE_WIDTH;
+    };
+    apply(options);
+
     const svg = svgNode('svg', { class: 'mdld-overlay', 'aria-hidden': 'true' });
     const layer = svgNode('g', {});
     svg.append(layer);
     element.before(svg);
 
-    let index, spans, reach, band, frame = 0, stale = true;
-
     function read() {
         stale = false;
         index = indexText(element);
-        spans = semanticSpans(index.text, { context }).filter((s) => config[s.kind] || (s.retract && config.retract));
+        const all = semanticSpans(index.text, { context: settings.context });
+        // Scopes are long and disjoint: kept apart so they don't widen the window below.
+        spans = all.filter((s) => s.kind !== 'scope');
+        scopes = all.filter((s) => s.kind === 'scope');
         let max = 0;
         reach = spans.map((s) => (max = Math.max(max, s.end)));
     }
 
     function draw() {
+        cancelAnimationFrame(frame);
         frame = 0;
         if (stale) read();
         const area = element.getBoundingClientRect();
         band = null;
+        shown = [0, 0];
         if (!area.width || !area.height) return layer.replaceChildren();
 
         // Sit exactly over the element, wherever its parent placed the SVG.
@@ -319,34 +395,71 @@ export function highlight(element, { styles = {}, context } = {}) {
         const rectAt = (pos) => index.select(pos, pos + 1).getBoundingClientRect();
         const first = search(spans.length, (i) => rectAt(reach[i] - 1).bottom >= top);
         const last = search(spans.length, (i) => rectAt(spans[i].start).top > bottom);
+        shown = [first, last];
 
         const fills = new Map(), lines = new Map();
         const add = (map, key, d) => map.set(key, (map.get(key) || '') + d);
+        const css = getComputedStyle(element);
+        const left = parseFloat(css.paddingLeft) || 0, right = parseFloat(css.paddingRight) || 0;
+
+        const margin = config.scope;
+        if (margin?.line) {
+            const leading = (r) => Math.max(0, (parseFloat(css.lineHeight) || r.height) - r.height) / 2;
+            const from = search(scopes.length, (i) => rectAt(scopes[i].end - 1).bottom >= top);
+            for (let i = from; i < scopes.length; i++) {
+                const a = rectAt(scopes[i].start);
+                if (a.top > bottom) break;
+                const b = rectAt(scopes[i].end - 1);
+                const y = a.top - leading(a) - area.top + 1, h = b.bottom + leading(b) - area.top - 1 - y;
+                add(lines, `${margin.line}|${margin.width || width}|${margin.opacity || 1}|${margin.color || getIRIColor(scopes[i].iri)}`,
+                    LINES[margin.line](Math.max(1, left - 9) + 5, y, 0, h));
+            }
+        }
         for (let n = first; n < last; n++) {                            // read
             const span = spans[n];
-            const own = config[span.kind], strike = span.retract && config.retract;
-            for (const r of index.select(span.start, span.end).getClientRects()) {
+            const own = config[span.block ? 'block' : span.kind], strike = span.retract && config.retract;
+            if (!own && !strike) continue;
+            const iri = span.tint || span.iri;
+            const level = span.level && Math.min(span.level, 4);
+            // The smile sits under the two carets; the rule spans the whole row.
+            const range = index.select(span.start, own?.line === 'smile' ? span.start + 2 : span.end);
+            let rects = rectsOf(range, span.block);
+            if (level) rects = [{ left: area.left + left, top: rects[0]?.top, width: area.width - left - right, height: 0 }];
+            for (const r of rects) {
                 if (r.width < 0.5) continue;
                 const x = r.left - area.left, y = r.top - area.top;
-                for (const style of [own, strike]) {
-                    if (!style) continue;
-                    const { line, fill, color } = style;
-                    if (fill) add(fills, fill, box(x - 2, y - 1, r.width + 4, r.height + 2));
-                    if (line) add(lines, `${line}|${color || getIRIColor(span.iri)}`, LINES[line](x, y, r.width, r.height));
+                for (const s of [own, strike]) {
+                    if (!s) continue;
+                    if (s.fill) {
+                        const tinted = s.fill !== 'iri' || span.tint;
+                        const fill = s.fill !== 'iri' ? s.fill : span.tint ? getIRIColor(span.tint) : CARRIER;
+                        add(fills, `${(tinted && s.opacity) || 1}|${fill}`, box(x - 2, y - 1, r.width + 4, r.height + 2));
+                    }
+                    if (!s.line) continue;
+                    let size = s.width || width, alpha = (!s.fill && s.opacity) || 1;
+                    if (level) {                                        // deeper is thinner and fainter
+                        size *= [2, 1.4, 1, .7][level - 1];
+                        alpha *= [1, .75, .55, .4][level - 1];
+                    }
+                    const color = s.color || (iri ? getIRIColor(iri) : 'var(--mdld-heading,currentColor)');
+                    add(lines, `${s.line}|${size}|${alpha}|${color}`, LINES[s.line](x, y, r.width, r.height));
                 }
             }
         }
 
         const nodes = [];                                             // write
-        for (const [color, d] of fills) {
+        for (const [key, d] of fills) {
+            const [opacity, color] = key.split('|');
             const path = svgNode('path', { d });
             path.style.fill = color;
+            path.style.fillOpacity = opacity;
             nodes.push(path);
         }
         for (const [key, d] of lines) {
-            const [line, color] = key.split(/\|(.*)/);
-            const path = svgNode('path', { d, fill: 'none', 'stroke-width': 1, ...STROKES[line] });
+            const [line, size, alpha, color] = key.split('|');
+            const path = svgNode('path', { d, fill: 'none', ...stroke(line, +size) });
             path.style.stroke = color;
+            path.style.strokeOpacity = alpha;
             nodes.push(path);
         }
         layer.removeAttribute('transform');
@@ -355,6 +468,26 @@ export function highlight(element, { styles = {}, context } = {}) {
 
     const redraw = () => { frame ||= requestAnimationFrame(draw); };
     const update = () => { stale = true; redraw(); };          // parse once per frame
+
+    // Narrowest span with an IRI at a viewport point; looks only at what is drawn.
+    function spanAt(x, y) {
+        if (stale) draw();
+        let hit;
+        for (let n = shown[0]; n < shown[1]; n++) {
+            const span = spans[n];
+            if (span.kind === 'heading' || !(span.predicate || span.iri) || (hit && span.end - span.start >= hit.end - hit.start)) continue;
+            const inside = (r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+            if (Array.prototype.some.call(rectsOf(index.select(span.start, span.end), span.block), inside)) hit = span;
+        }
+        return hit && { ...hit, text: index.text.slice(hit.start, hit.end) };
+    }
+
+    const onDoubleClick = ({ clientX, clientY }) => {
+        const detail = spanAt(clientX, clientY);
+        if (!detail) return;
+        detail.iri ||= detail.predicate;
+        element.dispatchEvent(new CustomEvent('mdld-iri', { bubbles: true, composed: true, detail }));
+    };
 
     // Scrolling moves what is already drawn; we measure again only near its edge.
     const onScroll = ({ target }) => {
@@ -373,6 +506,8 @@ export function highlight(element, { styles = {}, context } = {}) {
     const observer = new ResizeObserver(redraw);
     observer.observe(element);
     observer.observe(element.parentElement || element);
+    element.addEventListener('dblclick', onDoubleClick);
+    element.addEventListener('contentvisibilityautostatechange', redraw);
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', redraw);
     document.fonts?.addEventListener('loadingdone', redraw);
@@ -381,48 +516,55 @@ export function highlight(element, { styles = {}, context } = {}) {
     const handle = {
         update,
         redraw,
+        spanAt,
+        configure(next) { apply(next); stale = true; redraw(); },
+        get spans() { if (stale) read(); return [...spans, ...scopes].sort((a, b) => a.start - b.start || b.end - a.end); },
+        get connected() { return svg.parentNode === element.parentNode; },
         destroy() {
             cancelAnimationFrame(frame);
             observer.disconnect();
+            element.removeEventListener('dblclick', onDoubleClick);
+            element.removeEventListener('contentvisibilityautostatechange', redraw);
             document.removeEventListener('scroll', onScroll, { capture: true });
             window.removeEventListener('resize', redraw);
             document.fonts?.removeEventListener('loadingdone', redraw);
             svg.remove();
-            overlays.delete(element);
+            layers.delete(element);
         }
     };
-    overlays.set(element, handle);
+    layers.set(element, handle);
     draw();
     return handle;
 }
 
-/* ─── compatibility with the previous API ───────────────────────────────── */
+/** Set the text of a read-only view and highlight it, reusing its layer. */
+export function highlightElement(element, text = '', options) {
+    if (!DOM || !element) return null;
+    element.textContent = text ?? '';
+    const existing = layers.get(element);
+    if (!existing?.connected) return highlight(element, options);
+    existing.configure(options);
+    return existing;
+}
 
-export const highlightTokens = semanticSpans;
+export const clearHighlights = (element) => layers?.get(element)?.destroy();
+
+export const highlightTokens = semanticSpans;                  // previous names
 export const TOKEN_COLORS = { retraction: STYLES.retract.color };
 
-export function highlightElement(element, code = '', options) {
-    if (!DOM || !element) return null;
-    element.textContent = code ?? '';
-    return highlight(element, options);
-}
-
-export function clearHighlights(element) {
-    overlays?.get(element)?.destroy();
-}
-
 /* ─── <mdld-editor> ─────────────────────────────────────────────────────────
- * A plaintext-only contenteditable element with the overlay.
- * Attributes: value, placeholder, readonly, height. Props: value, styles.
- * Events: input (native). Tab inserts two spaces. */
+ * Attributes: value, placeholder, readonly, height, line-width.
+ * Properties: value, styles, context, spans. Method: spanAt(x, y).
+ * Events: input (native), mdld-iri. Tab inserts two spaces. */
 const Base = typeof HTMLElement !== 'undefined' ? HTMLElement : class { };
 
 class MdldEditorImpl extends Base {
-    static observedAttributes = ['value', 'readonly', 'height'];
+    static observedAttributes = ['value', 'readonly', 'height', 'line-width'];
 
     constructor() {
         super();
         installStyle();
+        this._options = {};
         this.addEventListener('input', () => this._refresh());
         this.addEventListener('keydown', (event) => {
             if (event.key !== 'Tab') return;
@@ -439,19 +581,25 @@ class MdldEditorImpl extends Base {
     connectedCallback() {
         this._applyReadonly();
         this.setAttribute('spellcheck', 'false');
-        this._overlay = highlight(this, { styles: this._styles });
         this._refresh();
+        this._layer = highlight(this, this._options);
     }
 
     disconnectedCallback() {
-        this._overlay?.destroy();
-        this._overlay = null;
+        this._layer?.destroy();
+        this._layer = null;
     }
 
     attributeChangedCallback(name, _, v) {
         if (name === 'value') this.value = v ?? '';
         else if (name === 'readonly') this._applyReadonly();
+        else if (name === 'line-width') this._configure({ width: Number(v) });
         else this.style.height = /^\d+$/.test(v) ? v + 'px' : v || '';
+    }
+
+    _configure(options) {
+        Object.assign(this._options, options);
+        this._layer?.configure(options);
     }
 
     _applyReadonly() {
@@ -461,7 +609,7 @@ class MdldEditorImpl extends Base {
 
     _refresh() {
         this.toggleAttribute('data-empty', this.value === '');
-        this._overlay?.update();
+        this._layer?.update();
     }
 
     get value() { return this.textContent ?? ''; }
@@ -470,12 +618,12 @@ class MdldEditorImpl extends Base {
         this._refresh();
     }
 
-    get styles() { return this._styles; }
-    set styles(styles) {
-        this._styles = styles;
-        if (!this.isConnected) return;
-        this._overlay = highlight(this, { styles });
-    }
+    get styles() { return this._options.styles; }
+    set styles(styles) { this._configure({ styles }); }
+    get context() { return this._options.context; }
+    set context(context) { this._configure({ context }); }
+    get spans() { return this._layer?.spans ?? semanticSpans(this.value, this._options); }
+    spanAt(x, y) { return this._layer?.spanAt(x, y); }
 }
 
 if (DOM && typeof customElements !== 'undefined' && !customElements.get('mdld-editor')) customElements.define('mdld-editor', MdldEditorImpl);

@@ -181,7 +181,7 @@
     </style>
 
     <script type="module">
-        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock } from './src/index.js';
+        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash } from './src/index.js';
         import { render } from './src/render.js'
         import { runTests, tests } from './tests/index.js';
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
@@ -492,10 +492,10 @@
                 </div>`;
         }
 
-        function renderRecordCards(byNode) {
+        function renderRecordCards(byNode, context) {
             return Object.entries(byNode || {}).map(([node, record]) => `
-                <div class="record-card">
-                    <div class="record-title" title="${escapeHtml(node)}">${escapeHtml(node)}</div>
+                <div class="record-card" style="border-left:4px solid; border-color: ${escapeHtml(getColorHash(expandIRI(node, context)).lch)}">
+                    <div class="record-title" style="border-bottom:2px solid; border-color: ${escapeHtml(getColorHash(expandIRI(node, context)).lch)}" title="${escapeHtml(node)}">${escapeHtml(node)}</div>
                     ${recordTable(record)}
                 </div>`).join('');
         }
@@ -706,22 +706,24 @@
                         const keys = Object.keys(byNode);
                         if (!keys.length) continue;
                         total += keys.length;
-                        pojoTabs[`${shortenIRI(iri, context)} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
+                        const label = quads.find(q => q.subject.value === iri && q.predicate.value === 'http://www.w3.org/2000/01/rdf-schema#label')?.object.value || shortenIRI(iri, context)
+                        pojoTabs[`${label} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
                     }
-                    window.pojoTabs = pojoTabs;
+
                     const pStats = document.getElementById('pojo-stats');
                     const pOut = document.getElementById('pojo-output');
                     const tabsEl = document.getElementById('pojo-tabs');
                     if (pStats) pStats.textContent = `${total} records across ${Object.keys(pojoTabs).length} shapes`;
                     if (tabsEl) {
                         tabsEl.innerHTML = '';
-                        for (const [name, pojObj] of Object.entries(window.pojoTabs)) {
+                        for (const [name, pojObj] of Object.entries(pojoTabs)) {
                             const btn = document.createElement('button');
                             btn.className = 'button secondary';
                             btn.textContent = name;
+                            btn.style.backgroundColor = getColorHash(expandIRI(name.split(' ')[0], context)).lch;
                             btn.onclick = () => {
                                 window.pojoActive = pojObj;
-                                if (pOut) pOut.innerHTML = renderRecordCards(pojObj) || '<div class="notice">No records.</div>';
+                                if (pOut) pOut.innerHTML = renderRecordCards(pojObj, context) || '<div class="notice">No records.</div>';
                                 tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
                                 btn.classList.add('primary');
                             };
@@ -1143,6 +1145,8 @@
                 if (!iriLink) return;
                 handleEntityNavigation(event);
             });
+
+            document.addEventListener('mdld-iri', (e) => openNodeDialog(e.detail.iri));
 
             window.addEventListener('hashchange', openNodeFromHash);
             openNodeFromHash();
@@ -1684,128 +1688,131 @@
                 <quad-graph id="quad-graph"></quad-graph>
 
 
+                <div class="panel" style="z-index:100;">
 
+                    <div id="primary-subject" class="font-bold"
+                        style="word-break: break-all; padding-top:1rem; margin:1rem;">No
+                        primary subject found...</div>
+                    <span id="parse-stats" class="stats"></span>
 
-                <div id="primary-subject" class="font-bold" style="word-break: break-all;">No
-                    primary subject found...</div>
-                <span id="parse-stats" class="stats"></span>
-
-
-
-                <!-- SHACL Validation -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <span>SHACL Validation</span>
-                        <span style="flex: auto;"></span>
-                        <span id="shacl-stats" class="stats"></span>
-                    </div>
-                    <div class="panel-body">
-                        <div id="shacl-output" class="result-list">
-                            <div class="notice">No SHACL shapes in this document.</div>
+                    <!-- POJO Extraction -->
+                    <div class="panel" style="position:sticky;top:0;z-index:100;">
+                        <div class="panel-header">
+                            <span>Extraction (POJO)</span>
+                            <span style="flex: auto;"></span>
+                            <span id="pojo-stats" class="stats"></span>
+                            <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs">📋
+                                Copy</button>
+                        </div>
+                        <div class="panel-body">
+                            <div id="pojo-tabs" class="flex gap-1 mb-2 flex-wrap"></div>
+                            <div id="pojo-output" class="record-list">
+                                <div class="notice">No extractable shape in this document.</div>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- POJO Extraction -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <span>Extraction (POJO)</span>
-                        <span style="flex: auto;"></span>
-                        <span id="pojo-stats" class="stats"></span>
-                        <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs">📋
-                            Copy</button>
-                    </div>
-                    <div class="panel-body">
-                        <div id="pojo-tabs" class="flex gap-1 mb-2 flex-wrap"></div>
-                        <div id="pojo-output" class="record-list">
-                            <div class="notice">No extractable shape in this document.</div>
+                    <!-- SHACL Validation -->
+                    <div class="panel" style="position:sticky;top:0;z-index:101;">
+                        <div class="panel-header">
+                            <span>SHACL Validation</span>
+                            <span style="flex: auto;"></span>
+                            <span id="shacl-stats" class="stats"></span>
+                        </div>
+                        <div class="panel-body">
+                            <div id="shacl-output" class="result-list">
+                                <div class="notice">No SHACL shapes in this document.</div>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Statements Graph Display -->
-                <details class="details">
-                    <summary>
-                        <span>Statements Graph</span>
-                        <span style="flex: auto;"></span>
-                        <span id="statements-stats" class="stats"></span>
-                    </summary>
-                    <div class="m-2">
-                        <div class="bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 w-full"
-                            style="height: 400px;">
-                            <quad-graph id="statements-graph" height="400" charge="-120" link-dist="180"></quad-graph>
+
+
+                    <!-- Statements Graph Display -->
+                    <details class="details" style="position:sticky;top:0;z-index:102;">
+                        <summary>
+                            <span>Statements Graph</span>
+                            <span style="flex: auto;"></span>
+                            <span id="statements-stats" class="stats"></span>
+                        </summary>
+                        <div class="m-2">
+                            <div class="bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 w-full"
+                                style="height: 400px;">
+                                <quad-graph id="statements-graph" height="400" charge="-120"
+                                    link-dist="180"></quad-graph>
+                            </div>
                         </div>
-                    </div>
-                </details>
+                    </details>
 
-                <details class="details">
-                    <summary>
-                        <span>TTL</span>
-                        <span style="flex: 1"></span>
-                        <label id="import-ttl-btn" class="button secondary" title="Convert TTL to MDLD">🗂️
-                            Import
-                            <input type="file" accept=".ttl" style="display:none">
-                        </label>
-                        <button id="copy-ttl-btn" class="button secondary" title="Copy TTL to clipboard">
-                            📋 Copy
-                        </button>
-                        <button id="download-ttl-btn" class="button primary" title="Download TTL file">
-                            💾 Download
-                        </button>
-                    </summary>
-                    <!-- TTL Output Section (Collapsible) -->
-                    <div class="m-2 flex flex-col">
-                        <div class="flex gap-2"></div>
-                        <pre
-                            class="w-full min-h-32 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
+                    <details class="details" style="position:sticky;top:0;z-index:103;">
+                        <summary>
+                            <span>TTL</span>
+                            <span style="flex: 1"></span>
+                            <label id="import-ttl-btn" class="button secondary" title="Convert TTL to MDLD">🗂️
+                                Import
+                                <input type="file" accept=".ttl" style="display:none">
+                            </label>
+                            <button id="copy-ttl-btn" class="button secondary" title="Copy TTL to clipboard">
+                                📋 Copy
+                            </button>
+                            <button id="download-ttl-btn" class="button primary" title="Download TTL file">
+                                💾 Download
+                            </button>
+                        </summary>
+                        <!-- TTL Output Section (Collapsible) -->
+                        <div class="m-2 flex flex-col">
+                            <div class="flex gap-2"></div>
+                            <pre
+                                class="w-full min-h-32 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
                     <code id="ttl" class="language-turtle text-xs block">
                         TTL loading...</code>
                 </pre>
-                    </div>
-                </details>
+                        </div>
+                    </details>
 
-                <!-- MDLD Output Section -->
-                <details class="details">
-                    <summary>
-                        <span>Canonical MDLD</span>
-                        <span style="flex: 1"></span>
-                        <button id="copy-mdld-btn" class="button secondary" title="Copy MDLD to clipboard">
-                            📋 Copy
-                        </button>
-                        <button id="download-mdld-btn" class="button primary" title="Download MDLD file">
-                            💾 Download
-                        </button>
-                    </summary>
-                    <div class="flex flex-col">
-                        <div class="flex gap-2"></div>
-                        <pre
-                            class="w-full p-4 min-h-32 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
+                    <!-- MDLD Output Section -->
+                    <details class="details" style="position:sticky;top:0;z-index:104;">
+                        <summary>
+                            <span>Canonical MDLD</span>
+                            <span style="flex: 1"></span>
+                            <button id="copy-mdld-btn" class="button secondary" title="Copy MDLD to clipboard">
+                                📋 Copy
+                            </button>
+                            <button id="download-mdld-btn" class="button primary" title="Download MDLD file">
+                                💾 Download
+                            </button>
+                        </summary>
+                        <div class="flex flex-col">
+                            <div class="flex gap-2"></div>
+                            <pre
+                                class="w-full p-4 min-h-32 max-h-72 overflow-y-auto bg-gray-50 dark:bg-gray-900 border border-gray-600 dark:border-gray-500 rounded text-white">
                     <code id="mdld" class="language-markdown text-xs block">
                         MDLD will appear here...</code>
                 </pre>
-                    </div>
-                </details>
+                        </div>
+                    </details>
 
-                <!-- Clean Markdown Output Section (parse().md — annotations stripped) -->
-                <details class="details">
-                    <summary>
-                        <span>Markdown</span>
-                        <span style="flex: 1"></span>
-                        <button id="copy-md-btn" class="button secondary" title="Copy markdown to clipboard">
-                            📋 Copy
-                        </button>
-                        <button id="download-md-btn" class="button primary" title="Download markdown file">
-                            💾 Download
-                        </button>
-                    </summary>
-                    <div class="flex flex-col">
-                        <pre class="w-full p-4 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
-                            style="background: var(--bg-primary, transparent);max-height:40svh">
+                    <!-- Clean Markdown Output Section (parse().md — annotations stripped) -->
+                    <details class="details" style="position:sticky;top:0;z-index:105;">
+                        <summary>
+                            <span>Markdown</span>
+                            <span style="flex: 1"></span>
+                            <button id="copy-md-btn" class="button secondary" title="Copy markdown to clipboard">
+                                📋 Copy
+                            </button>
+                            <button id="download-md-btn" class="button primary" title="Download markdown file">
+                                💾 Download
+                            </button>
+                        </summary>
+                        <div class="flex flex-col">
+                            <pre class="w-full p-4 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
+                                style="background: var(--bg-primary, transparent);max-height:40svh">
                             <code id="md-output" class="language-markdown text-xs block">Markdown will appear here...</code>
                         </pre>
-                    </div>
-                </details>
+                        </div>
+                    </details>
 
+                </div>
             </div>
         </section>
 
