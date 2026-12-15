@@ -196,35 +196,6 @@ function groupQuadsBySubject(quads) {
     return { subjectGroups: groups, reverseIndex };
 }
 
-function groupQuadsAroundFocus(quads, focusIRI) {
-    const groups = new Map();
-    const reverseIndex = new Map();
-
-    for (const quad of quads) {
-        const isFocusSubject = quad.subject.value === focusIRI;
-        const isFocusObject = quad.object.value === focusIRI;
-        const isFocusPredicate = quad.predicate.value === focusIRI;
-        const isFocusDatatype = quad.object.termType === 'Literal' && quad.object.datatype && (quad.object.datatype.value || quad.object.datatype) === focusIRI;
-
-        // For non-predicate focus IRIs, keep the direct subject/object node in the page.
-        // For predicate-focused pages, the subject using that predicate is the page root.
-        if (isFocusSubject || ((!isFocusPredicate && !isFocusDatatype && !isFocusObject) && quad.subject.value)) {
-            const subjectKey = quad.subject.value;
-            const existing = groups.get(subjectKey) || [];
-            existing.push(quad);
-            groups.set(subjectKey, existing);
-        }
-
-        if (isFocusObject) {
-            const reverseList = reverseIndex.get(focusIRI) || [];
-            reverseList.push(quad);
-            reverseIndex.set(focusIRI, reverseList);
-        }
-    }
-
-    return { subjectGroups: groups, reverseIndex };
-}
-
 function buildDeterministicMDLD(subjectGroups, context, primarySubjectIRI = null, reverseIndex = null, compactInline = true, removeBySubject = new Map(), lang = null) {
     const textParts = [];
     const usedPrefixes = collectUsedPrefixes(subjectGroups, context);
@@ -303,7 +274,7 @@ function buildDeterministicMDLD(subjectGroups, context, primarySubjectIRI = null
         }
 
         const annotationStr = annotations ? ' ' + annotations : '';
-        textParts.push(`## ${displayName} {=${shortSubject}${annotationStr}}\n`);
+        textParts.push(`\n## ${displayName} {=${shortSubject}${annotationStr}}\n`);
 
         // Mark all type and label quads as rendered to prevent inline duplication
         types.forEach(t => renderedQuads.add(t));
