@@ -29,6 +29,13 @@ const LABEL_RANK = new Map([
 const MAX_LIT = 6, TAU = 6.2832, GOLD = 2.39996, MIN_D2 = 25, MAX_V = 60;
 const Base = typeof HTMLElement !== 'undefined' ? HTMLElement : class { };
 
+// Colour contract shared with highlight.js
+const lch = (iri, dim = 0) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < iri.length; i++) h = Math.imul(h ^ iri.charCodeAt(i), 0x01000193);
+    h >>>= 0;
+    return `lch(${56 + ((h >>> 8) % 9) - dim}% ${48 + ((h >>> 16) % 17)} ${(65 + (h % 270)) % 360})`;
+};
 /* Shared layout store: one localStorage ring buffer of iri→[x,y] shared by every
    <quad-graph> instance, so nodes keep their positions across documents/updates.
    Re-inserting a key moves it to the back; oldest entries are evicted past POS_MAX. */
@@ -85,7 +92,6 @@ const quadsKey = quads => {
     return sum.toString(36) + '.' + xr.toString(36);
 };
 
-const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /** Counting sort of indices 0..keys.length-1 by key → [offsets(K+1), list] */
 const group = (keys, K) => {
@@ -428,9 +434,10 @@ export class QuadGraph extends Base {
         seedLayout(n, LS, LT, off, adj, order, x, y, placed, oL.linkDist);
         // styling tables
         const [pOff, pList] = group(LP, preds.length), [cOff, cList] = group(typ, classes.length);
-        this._pc = preds.map(p => p === RDF_TYPE ? 'hsl(220 8% 55%)' : `hsl(${hash(p) % 360} 50% 55%)`);
-        this._fill = classes.map((c, i) => i ? `hsl(${hash(c) % 360} 70% 56%)` : 'hsl(215 12% 62%)');
-        this._ring = classes.map((c, i) => i ? `hsl(${hash(c) % 360} 70% 36%)` : 'hsl(215 12% 42%)');
+        const color = this._color || lch;               // optional override, see below
+        this._pc = preds.map(p => p === RDF_TYPE ? 'hsl(220 8% 55%)' : color(p));
+        this._fill = classes.map((c, i) => i ? color(c) : 'hsl(215 12% 62%)');
+        this._ring = classes.map((c, i) => i ? color(c, 20) : 'hsl(215 12% 42%)');
         Object.assign(this, {
             _ids: ids, _names: names, _typ: Int32Array.from(typ), _classes: classes, _lits: lits, _lab: lab, _lc: [], _plc: [], _preds: preds,
             _bend: bend, _lp: LP, _isType: isType, _graphs: graphs, _edgeGraph: Uint16Array.from(edgeGraph), _nodeGraphs: nodeGraphs,

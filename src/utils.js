@@ -265,6 +265,19 @@ export function hash(str) {
     return Math.abs(h).toString(16).slice(0, 12);
 }
 
+export function getColorHash(iri = '') {
+    iri = iri || '';
+    let h = 0x811c9dc5;
+    for (let i = 0; i < iri.length; i++) h = Math.imul(h ^ iri.charCodeAt(i), 0x01000193);
+    h >>>= 0;
+    const hue = ((65 + (h % 270)) % 360).toFixed(1);
+    const l = 56 + ((h >>> 8) % 9);
+    const c = 48 + ((h >>> 16) % 17);
+    // `dim` lowers lightness, for rings and outlines of the same hue
+    const at = (dl = 0) => `lch(${(l - dl).toFixed(1)}% ${c.toFixed(1)} ${hue})`;
+    return { h, lch: at(), at };
+}
+
 const iriCache = new Map();
 const ctxSigCache = new WeakMap();
 

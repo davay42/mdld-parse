@@ -9,15 +9,15 @@ import {
     expandIRI,
     shortenIRI,
     parseSemanticBlock,
-    locate
+    locate,
+    getColorHash
 } from './utils.js';
 
 export { default as QuadGraph } from './graph.js';
-export { MdldEditor } from './highlight.js';
 export { validate, Validator, evaluate, createShapeDetector, Store, SUPPORTED_VOCABULARY, isSupportedTerm, extractGraph, extract, recordTable } from './evaluate.js';
 export { checkLiterals, DATATYPES } from './datatypes.js';
-export { highlightTokens, highlightElement, clearHighlights, highlight, semanticSpans, getIRIColor, getColorHash, STYLES, LINE_WIDTH } from './highlight.js';
-export { parse, merge, generate, generateNode, DEFAULT_CONTEXT, DataFactory, hash, expandIRI, shortenIRI, parseSemanticBlock, locate, render, deconstruct };
+export { MdldEditor, highlightTokens, highlightElement, clearHighlights, highlight, semanticSpans, STYLES, LINE_WIDTH } from './highlight.js';
+export { parse, merge, generate, generateNode, DEFAULT_CONTEXT, DataFactory, hash, expandIRI, shortenIRI, parseSemanticBlock, getColorHash, locate, render, deconstruct };
 
 
 /**

@@ -19,7 +19,7 @@
  */
 import { scanTokens } from './parse.js';
 import { scanInlineCarriers } from './tokenizers.js';
-import { expandIRI } from './utils.js';
+import { expandIRI, getColorHash } from './utils.js';
 import { parseSemCached } from './shared.js';
 import { DEFAULT_CONTEXT } from './constants.js';
 
@@ -55,16 +55,6 @@ export const STYLES = {
     retract: { line: 'strike', color: 'var(--mdld-retract,#dc2626)' } // added on top of -p and -.C
 };
 
-export function getColorHash(iri = '') {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < iri.length; i++) h = Math.imul(h ^ iri.charCodeAt(i), 0x01000193);
-    h >>>= 0;
-    const hue = ((65 + (h % 270)) % 360).toFixed(1);
-    const l = (56 + ((h >>> 8) % 9)).toFixed(1);
-    const c = (48 + ((h >>> 16) % 17)).toFixed(1);
-    const lch = `lch(${l}% ${c} ${hue})`;
-    return { h, lch };
-}
 
 export function getIRIColor(iri = '') {
     const { h, lch } = getColorHash(iri);
