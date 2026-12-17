@@ -147,13 +147,13 @@ export const DataFactory = {
 
         // Create a language-tagged string
         if (typeof languageOrDataType === 'string') {
-            return internLiteral(`"${escapedValue}"@${languageOrDataType.toLowerCase()}`);
+            return internLiteral(`"${escapedValue}"@${languageOrDataType}`);
         }
 
         // Create a language-tagged string with base direction
         if (languageOrDataType !== undefined && !('termType' in languageOrDataType)) {
-            const direction = languageOrDataType.direction ? `--${languageOrDataType.direction.toLowerCase()}` : '';
-            return internLiteral(`"${escapedValue}"@${languageOrDataType.language.toLowerCase()}${direction}`);
+            const direction = languageOrDataType.direction ? `--${languageOrDataType.direction}` : '';
+            return internLiteral(`"${escapedValue}"@${languageOrDataType.language}${direction}`);
         }
 
         // Automatically determine datatype for booleans and numbers

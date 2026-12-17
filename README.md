@@ -29,8 +29,8 @@ Human text → Graph immediately
 
 # Alice {=ex:alice .prov:Person label}
 
-[Alice Smith] {ex:fullName}
-[alice@example.com] {ex:email}
+Her name is **Alice Smith** {ex:fullName}. Email: `alice@example.com` {ex:email}.
+She knows *Bob* {+ex:bob ?ex:knows}.
 ```
 
 **Generates RDF quads** that work with n3.js, rdflib, and any RDF/JS-compatible library.
@@ -45,7 +45,19 @@ text ──parse()──▶ quads ──evaluate()──▶ { violations, record
   └──generate()──────┘                        └── shapes: validate + extract
 ```
 
-- **`parse(text)`** turns prose into a canonical quad graph — every annotation carrier is a fact, every fact has an address (`origin`).
+
+This architecture — **generating meaning from structured input in a single forward pass with feedback correction** — is not an engineering choice. It is a civilizational invariant discovered independently across 2,500 years:
+
+| System | Structured Input | Forward Pass | Feedback Correction | Generated Meaning |
+|--------|-----------------|--------------|---------------------|-------------------|
+| Pāṇini (c. 4th c. BCE) | Dhātu + pratyaya + kāraka frame | Sūtra sequence, no backtracking | Anuvṛtti context carrying; later sūtras restrict earlier ones | Correct word form |
+| Husserl (1900–1936) | Hyletic data + intentional horizon | Noetic synthesis, temporally irreversible | Passive synthesis / fulfillment confirms or corrects active intention | Lived meaning |
+| Predictive Processing (Friston, Clark) | Sensory data + generative model | Top-down prediction through hierarchy | Bottom-up prediction error updates model | Perceptual experience |
+| MD-LD | Annotated Markdown text | Single-pass `parse()`, left-to-right scan | `evaluate()` returns SHACL violations; round-trip tests canonical fidelity | Valid RDF knowledge graph |
+
+All four solve the same problem: producing coherent, grounded, corrigible meaning under resource constraints. The solution space has exactly one topology. MD-LD occupies it not by imitation but by convergence — when you strip away platform dependencies, proprietary formats, and bidirectional parsing complexity, you arrive at the same architecture Pāṇini arrived at. This is why the engine fits in 248 kB: minimal complete specifications are inherently compact.
+
+- **`parse(text)`** turns prose into a canonical `quads` graph with used `context` — every annotation carrier is a fact, every fact has an address (`origin`) also pure prose (`md`) without annotations is returned to check for meaning consistency and leftover broken `{}` brackets. 
 - **`evaluate({ quads, shapes })`** is the engine's backbone: *one traversal* produces both `violations` (what failed SHACL shapes) and `records` (conformance-gated typed POJOs — every emitted key is a validated fact). The two views are mutually exclusive by construction, so they can never disagree. `evaluate({ text })` skips the manual `parse()` step entirely — source goes in, verdict and records come out.
 - **`generate({ quads })`** renders the same graph back as canonical MD-LD — byte-identical for equal quad sets, making text a fixed point of the graph.
 
@@ -155,7 +167,7 @@ const merged = merge([doc1, doc2, doc3]);
 
 ## 📦 Installation
 
-**One file. Zero dependencies. Fully self-contained** — `mdld-parse.js` (~242 kB) is the entire engine: parser, canonical generator, SHACL validator (`evaluate`/`validate`/`extract`), graph renderer (`<quad-graph>`, browser-only, exported as `undefined` elsewhere), merge, render, and the semantic highlighter (`semanticSpans`, `highlight`, `highlightElement`,
+**One file. Zero dependencies. Fully self-contained** — `mdld-parse.js` (~250 kB) is the entire engine: parser, canonical generator, SHACL validator (`evaluate`/`validate`/`extract`), graph renderer (`<quad-graph>`, browser-only, exported as `undefined` elsewhere), merge, render, and the semantic highlighter (`semanticSpans`, `highlight`, `highlightElement`,
 `<mdld-editor>`). There are no sub-path exports — everything is importable from `'mdld-parse'`, and the file can be air-gapped, vendored, or embedded anywhere ESM runs.
 
 ### Node.js
@@ -254,7 +266,7 @@ Users cannot access the graph directly. Semantics are hidden. Data is locked in 
 
 ### The MD-LD Solution
 
-MD-LD removes the intermediary. Writing becomes publishing. Publishing becomes graph construction.
+In the Sanskrit grammatical tradition, the text is not a representation of knowledge — it is the knowledge. Reciting the Aṣṭādhyāyī correctly *enacts* the derivational machinery; there is no hidden database behind the sūtras. MD-LD implements the same principle: the Markdown document is not a serialization of a knowledge graph — it is the knowledge graph. `parse()` does not translate from one format to another; it reveals the graph already present in the text. `generate()` does not export; it re-renders the same entity in its canonical textual form. This is why the system is sovereign: there is no intermediary to mediate access, no platform to gate queries, no vendor to lock the data. The text is the interface, the storage, the query engine, and the publication format simultaneously.
 
 **Key benefits:**
 
@@ -367,6 +379,57 @@ Each predicate form determines the graph edge:
 | `p`   | S → L   | `[Alice] {label}`            | literal property |
 | `?p`  | S → O   | `[NASA] {=ex:nasa ?org}`     | object property  |
 | `!p`  | O → S   | `[Parent] {=ex:p !hasPart}`  | reverse object   |
+
+## 🪷 Philosophical Grounding
+
+MD-LD's six annotation carriers decompose into **three orthogonal axis pairs**. Each axis captures one irreducible dimension of meaning-generation that cannot be reduced to the other two. Three independent traditions — Pāṇini's kārakas (c. 4th century BCE), Husserl's phenomenology of intentionality (1900–1936), and Heidegger's existential analytic (1927) — converged on exactly this structure because any system that generates meaning from structured input must solve the same constraint satisfaction problem.
+
+### The Three Axes
+
+| Axis | Pair | Dimension | What It Governs |
+|------|------|-----------|-----------------|
+| **Polarity** | `=subject` ↔ `+object` | Reference | The two poles between which any relation is stretched |
+| **Directionality** | `?forward` ↔ `!reverse` | Flow | Whether meaning moves from subject to world or from world to subject |
+| **Modality** | `.Class` ↔ `literal` | Mode | Whether meaning operates through *kind* (essence) or *content* (instance) |
+
+Each axis varies independently of the others. You can have forward flow without a class, a literal without an object, directionality reversal without polarity change. No axis can be derived from the other two. Two axes would leave one dimension of meaning inexpressible; four would introduce redundancy that collapses under analysis. Three is the minimal complete basis.
+
+### Polarity: `=subject` ↔ `+object`
+
+The two poles between which all relations are stretched. Without both, there is no intentional arc.
+
+| Tradition | Subject Pole | Object Pole | Source |
+|-----------|-------------|-------------|--------|
+| MD-LD | `=subject` — current focus node | `+object` — declared resource target | Annotation syntax |
+| Pāṇini | Kartṛ — *svatantraḥ kartā*, independent agent | Karma — *kartur īpsitatamaṃ*, what the agent most desires to reach | Aṣṭādhyāyī 1.4.54, 1.4.49 |
+| Husserl | Noetic pole — ego as source of intending | Noematic correlate — intended object *as intended* | *Ideas I* §36–38, §87–89 |
+| Heidegger | Dasein — being for whom relations matter | Zuhandenheit — equipment encountered through use | *Being and Time* §12–18, §15 |
+
+### Directionality: `?forward` ↔ `!reverse`
+
+Whether meaning flows outward from the subject or inward from the world. Both directions are irreducible; unidirectional systems cannot express verification, receipt, or provenance.
+
+| Tradition | Outward | Inward | Source |
+|-----------|---------|--------|--------|
+| MD-LD | `?predicate` — S → O edge | `!predicate` — O → S edge | Annotation syntax |
+| Pāṇini | Sampradāna — recipient of pleasing transfer | Apādāna — fixed point of departure | Aṣṭādhyāyī 1.4.32, 1.4.24 |
+| Husserl | Active synthesis — meaning-bestowal flowing from noesis to noema | Passive synthesis / fulfillment — givenness flowing back to confirm or correct | *Ideas I* §37; *Analyses Concerning Passive Synthesis* |
+| Heidegger | Entwurf — projection of understanding forward | Geworfenheit — thrownness, the world's prior givenness constraining projection | *Being and Time* §31, §29 |
+
+### Modality: `.Class` ↔ `literal`
+
+Whether meaning operates through essence (what kind) or instance (what content). Both modes are required; pure typing yields empty categories, pure content yields unrecognizable data.
+
+| Tradition | Essence | Content | Source |
+|-----------|---------|---------|--------|
+| MD-LD | `.Class` — `rdf:type` assignment | Bare predicate `p` — S → L inline data | Annotation syntax |
+| Pāṇini | Karaṇa — *sādhakatamaṃ*, instrument through which action is accomplished | Adhikaraṇa — *ādhāro 'dhikaraṇam*, substratum wherein action resides | Aṣṭādhyāyī 1.4.42, 1.4.45 |
+| Husserl | Eidetic intuition — grasping invariant essence through variation | Hyletic data — raw sensory material bearing intentional form | *Ideas I* §2–3, §70; §85, §36 |
+| Heidegger | Vorhandenheit — thematic categorization when equipment breaks down | Rede — articulated discourse in which meaning becomes communicable | *Being and Time* §69, §34 |
+
+### Why This Convergence Matters
+
+The three-axis structure is not cultural coincidence. It is the geometry of relational meaning itself. Pāṇini encoded it in Sanskrit grammar 2,500 years ago. Husserl recovered it through phenomenological reduction. Heidegger re-expressed it as existential structure. MD-LD renders it writable in plain text. The six carriers are the coordinate system; the three axes are the space those coordinates span. Every valid knowledge graph occupies this space. None escapes it.
 
 ## 🎨 Syntax Quick Reference
 
@@ -530,6 +593,27 @@ const { text } = generate({
 });
 ```
 
+### `evaluate(options)`
+
+The core SHACL operation — one traversal produces violations *and* conformance-gated records.
+
+**Parameters:**
+- `text` (string, optional) — MD-LD source; parsed in place and merged with any quads provided — `evaluate({ text })` is the one-call form to get everything needed from the text - quads, retractions, violations, records and cleaned up md text with no annotations to check meaning against.
+- `quads` (array) — All quads; auto-classified into shapes + data via `createShapeDetector()`
+- `shapes` + `data` (arrays) — Pre-separated partitions (required for meta-shapes that validate shape documents themselves)
+- `shape` (string, optional) — Restrict evaluation to one shape IRI
+- `classify` (function, optional) — Custom quad classifier replacing the built-in detector
+- `context` (object, optional) — Prefix mappings for IRI shortening in output keys/messages
+- `byNode` (boolean, default `true`) — `records` keyed by focus node; `false` returns flat POJO arrays
+- `maxDepth` (number, default `32`) — Recursion limit for nested `sh:node` projection
+
+**Returns:** `{ conforms, violations, records, illTyped }`
+
+- `conforms` — `true` iff zero violations
+- `violations` — Array of `{ focusNode, value, severity, component, message, shape, path }`
+- `records` — `{ shapeIRI → { focusIRI → pojo } }` (or flat arrays with `byNode: false`); every emitted key passed its property shape's constraints
+- `illTyped` — Array of `{ subject, predicate, value, datatype, reason }`: literals whose `^^datatype` lexical form can't map to the declared XSD datatype (RDF 1.1 ill-typed literals). Shape-independent — reported separately so `conforms` stays purely shape-scoped. `checkLiterals(quads)` runs the same sweep standalone; `DATATYPES` exposes the registry.
+
 ### `generateNode({ quads, focusIRI, context, compactInline, renderReverse, lang })`
 
 Generate node-centric MDLD for a specific IRI.
@@ -565,27 +649,6 @@ Update carrier text of a literal quad in MDLD text.
 Locate quad origin entry for UI navigation.
 
 **Returns:** `{ blockId, range, valueRange, carrierType, ... }` or `null`
-
-### `evaluate(options)`
-
-The core SHACL operation — one traversal produces violations *and* conformance-gated records.
-
-**Parameters:**
-- `text` (string, optional) — MD-LD source; parsed in place and merged with any quads provided — `evaluate({ text })` is the one-call form to get everything needed from the text - quads, retractions, violations, records and cleaned up md text with no annotations to check meaning against.
-- `quads` (array) — All quads; auto-classified into shapes + data via `createShapeDetector()`
-- `shapes` + `data` (arrays) — Pre-separated partitions (required for meta-shapes that validate shape documents themselves)
-- `shape` (string, optional) — Restrict evaluation to one shape IRI
-- `classify` (function, optional) — Custom quad classifier replacing the built-in detector
-- `context` (object, optional) — Prefix mappings for IRI shortening in output keys/messages
-- `byNode` (boolean, default `true`) — `records` keyed by focus node; `false` returns flat POJO arrays
-- `maxDepth` (number, default `32`) — Recursion limit for nested `sh:node` projection
-
-**Returns:** `{ conforms, violations, records, illTyped }`
-
-- `conforms` — `true` iff zero violations
-- `violations` — Array of `{ focusNode, value, severity, component, message, shape, path }`
-- `records` — `{ shapeIRI → { focusIRI → pojo } }` (or flat arrays with `byNode: false`); every emitted key passed its property shape's constraints
-- `illTyped` — Array of `{ subject, predicate, value, datatype, reason }`: literals whose `^^datatype` lexical form can't map to the declared XSD datatype (RDF 1.1 ill-typed literals). Shape-independent — reported separately so `conforms` stays purely shape-scoped. `checkLiterals(quads)` runs the same sweep standalone; `DATATYPES` exposes the registry.
 
 ### `validate(options)`
 
@@ -650,7 +713,7 @@ Convert MD-LD to semantic HTML with preserved annotations.
 
 **Example:**
 ```javascript
-const html = render('# Alice {=ex:alice .Person label}');
+const html = render('[ex] <http://example.org/>\n# Alice {=ex:alice .Person label}');
 ```
 produces 
 ```html
@@ -696,6 +759,80 @@ const mdld = deconstruct(html);
 - **GFM extensions** (pipe tables, `~~strikethrough~~`, task lists, `www.` autolinks) are out of scope — use raw HTML for tables.
 - Combined emphasis `***text***` renders as `*<strong>text</strong>*`, not nested `<em><strong>`.
 - Empty link destinations `[text]()` stay literal; indented code inside list items is not recognized; inline HTML tags are dropped by `deconstruct()` (inner text preserved).
+
+## ✅ Shapes-Driven Validation and Extraction Engine
+
+A zero-dependency, synchronous **SHACL Core validator** (~1,800 LOC, no RDF libraries) that consumes `mdld-parse` quads directly — and doubles as a **projection engine**: the same shapes that validate also extract records per shape as Plain Old Javascript Objects (POJOs) ready to be used in UIs, CLI, LLMs, etc.
+
+```js
+import { evaluate, validate, extract, recordTable } from 'mdld-parse';
+
+// evaluate() — the core operation: one traversal, both views
+const report = evaluate({ text });
+const {violations, records, illTyped, } = report;
+// report.violations — what failed    report.records — what conforms (POJOs)
+// violations and records are mutually exclusive by construction
+// recordTable(pojo) renders one record as a semantic HTML table (no CSS)
+
+// validate() / extract() are thin views over evaluate() (evaluate() is canonical)
+const v = validate({ quads });                // → { conforms, violations, results, illTyped }
+const pojos = extract({ quads }, 'tag:ex,PersonShape');
+// or: new Validator(shapeQuads).validate(dataQuads)
+```
+
+- **Full SHACL 1.1 Core surface** — every constraint component (except  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target  types, all property path types (IRI structures — no blank nodes needed), logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified counts, closed shapes, `sh:message` templates (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`. SHACL 1.2 WD additions are documented future work.
+- **Partial RDFS entailment** — `rdfs:subClassOf` traversal for `sh:class` and `sh:targetClass`; `rdfs:subPropertyOf` traversal across every path form (simple, inverse, alternative, sequence, zero/one-or-more, zero-or-one), `sh:targetSubjectsOf`/`targetObjectsOf`, `sh:closed`, and `extractGraph` projection — a triple whose predicate sub-properties the declared path satisfies it. Domain/range inference remains out of scope.
+- **Out of scope by design** — SHACL-SPARQL, SHACL-AF, SHACL-JS (`sh:js` and friends — no code execution, validation stays a pure text→verdict loop)
+- **Shape-driven extraction** — `extract()` projects quads through  a shape into typed JS objects (`sh:name` keys, datatype casting, nested `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only fields that conform, so every key is a validated fact; `extractGraph()` returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero dependencies
+- **Three-axis shape completeness** — When authoring shapes, verify coverage across all three orthogonal axes. **Polarity**: validate both subject targets (`sh:targetClass`) and object classes (`sh:class` on property paths). **Directionality**: validate both outbound edges (`sh:path` + `sh:minCount`) and inbound reachability (`sh:targetSubjectsOf` or reverse path constraints). **Modality**: validate both type declarations (`sh:nodeKind`, `sh:class`) and literal constraints (`sh:datatype`, `sh:pattern`, `sh:minLength`). A shape covering only two axes produces entities structurally incomplete along the missing dimension. The three-axis framework is a completeness checklist guaranteeing every validated entity is fully specified as a meaning-bearing unit.
+- **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()` record as a semantic HTML table: escaped text, `<time>` dates, nested POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface
+- **Language-agnostic authoring** — `examples/lang/` ships `project.md` translated into eight languages plus an emoji variant, with fully native vocabularies bridged to English by `rdfs:seeAlso` glosses and compilable into one canonical multilingual graph — see [`examples/lang/README.md`](./examples/lang/README.md)
+- **Epistemological status of records** — Extracted records are *conformance-gated projections*, not raw facts. Every key in a record passed its property shape's constraints; absent keys indicate either non-conformance or non-applicability, and these are indistinguishable without consulting violations. Records are safe for downstream consumption precisely because they exclude unvalidated data, but they are lossy by design — the full graph contains information (non-conforming values, failed paths, ill-typed literals) that records deliberately discard. Agents must never treat records as the complete truth; they are the *admitted* truth, gated by shapes that encode intentional decisions about what counts as valid. When a record seems incomplete, consult `violations` and `illTyped` before assuming data absence.
+- **Measured** — `evaluate()` sustains hundreds of thousands of quads/sec end-to-end (violations + records in one pass over tri-indexed stores, interned terms, and per-subject property maps): single-digit ms on real documents, ~2.4M quads/sec on data-heavy loads; full tables in `docs/Performance.md`
+
+Extraction uses the same shape — `sh:name` keys, datatype casting, conformance
+gating (only validated fields/records are emitted):
+
+```js
+import { extract, extractGraph, recordTable } from 'mdld-parse';
+
+const pojos = extract({ quads }, 'tag:ex,2026:PersonShape');
+// → [{ name: "Alice", age: 30, address: { city: "Paris" }, tags: ["a","b"] }]
+//   only fields that conform — offending keys are simply absent
+
+const sub = extractGraph({ quads }, 'tag:ex,2026:PersonShape');
+// → Quad[] with only shape-permitted predicates, nested entities, list chains
+// recordTable(pojos[0]) → semantic HTML table for reports/quickstarts
+```
+
+The SHACL catalog is itself a self-validating ecosystem:
+`ontologies/shacl.catalog.md` holds 38 executable `cat:Demo` worlds with expected violation counts **and** expected extractions (`cat:extractedPOJO` blocks, regenerated by `tests/gen-shacl-extracted.mjs`), `ontologies/shacl.md` is the W3C vocabulary ground truth, and `tests/shacl-selftest.mjs` closes the loop — every ontology term accounted for, every demo verified, every extraction verified, and the catalog validated by its own SHACL shapes. See `docs/shacl-ecosystem.md`.
+
+`ontologies/*.shapes.md` ships **validation packs** — companion shape documents for the core vocabularies ([rdf](./ontologies/rdf.shapes.md), [rdfs](./ontologies/rdfs.shapes.md), [xsd](./ontologies/xsd.shapes.md), [shacl](./ontologies/shacl.shapes.md), [prov](./ontologies/prov-o.shapes.md)), each a self-verifying seed whose `cat:Demo`/`pack:Demo` nodes carry source + expected violations + expected POJOs in the graph itself. `node ontologies/selftest.mjs` verifies every pack and catalog against the shared demo contract.
+
+```bash
+npm run test-shapes   # catalog selftest + all ontology packs
+```
+
+### The knowledge loop — canonical text as fixed point
+
+The core workflow: **quads are truth, MD-LD is its canonical rendering.**
+
+```
+JS/quads ──generate()──▶ canonical MD-LD ──rewrite prose──▶ parse() ──generate()──▶ same quads?
+   ▲                                                                              │
+   └──────────────────────────── shapes: validate + extract ◀───────────────────────┘
+```
+
+- **Agents** build knowledge as quads arrays in JS, then `generate({ quads })` emits canonical MD-LD to be used as the oracle, then prose is rewritten *around* the annotation carriers, blocks are moved around, then `generate(parse({text}))` must reproduce the canonical text byte-identically: that's the definition of a graph-preserving transformation, checked mechanically. Generate discards prose, `parse({text}).md` discards annotations.
+- **Humans** edit the same text — narrative first, carriers ignored. The graph view exposes orphans and broken links instantly.
+- **Shapes are queries.** `evaluate()` reports both violations and clean typed JSON — only conforming fields and records — shareable without the graph; `extractGraph` does the same for RDF.
+
+**For agents: never guess the graph syntax.** Hand-writing carriers and iterating on parse errors is roulette — syntax details (curly placement, prefix resolution, carrier boundaries) are easy to get subtly wrong and expensive to debug. Instead, build the part of the graph you need with compact deterministic JS → quads, run it through `evaluate({text})` directly until the result is correct, then call `const oracle = generate(parse({text}))` to obtain the canonical MD-LD. Keep that canonical text as your reference: rewrite it into meaningful prose, and after every rewrite verify that oracle is preserved `generate(parse({rewrittenText}))==oracle` and the text reproduces it quad-identically. Once satisfied, hash the canonical form and keep the hash as the seal — the seal is what future rewrites are checked against.
+
+Worked example: `examples/demo/education.md`. Full API and conformance
+semantics: `docs/shacl-ecosystem.md`.
+
 
 ## 🎨 Graph Visualization — `<quad-graph>`
 
@@ -829,9 +966,7 @@ graph.addEventListener('settled', () => {
 ## ✏️ `<mdld-editor>` and semantic highlighting
 
 Highlighter pens over a plain-text notebook. The text stays one untouched
-plain-text node; an SVG layer beneath it draws what the parser understood, so
-caret, selection, IME, paste and undo remain native. If something lights up, it
-parsed.
+plain-text node; an SVG layer beneath it draws what the parser understood, so caret, selection, IME, paste and undo remain native. If something lights up, it's parsed.
 
 ```html
 <mdld-editor id="editor" height="80svh"></mdld-editor>
@@ -891,8 +1026,7 @@ Color identifies the **IRI**, shape identifies the **role**.
 | `spans` | Semantic spans of the current text |
 | `spanAt(x, y)` | Narrowest span with an IRI at a viewport point |
 
-**Events:** `input` (native) and `mdld-iri`. **Keys:** Tab inserts two spaces;
-paste is normalized to plain text. `MdldEditor` is `undefined` outside the DOM.
+**Events:** `input` (native) and `mdld-iri`. **Keys:** Tab inserts two spaces; paste is normalized to plain text. `MdldEditor` is `undefined` outside the DOM.
 
 ### Double-click: `mdld-iri`
 
@@ -906,8 +1040,7 @@ document.addEventListener('mdld-iri', (e) => {
 });
 ```
 
-For a term, `iri` is the term's own IRI. For annotated text and `{…}`, it is the
-node being described, and `predicate` carries the literal predicate of a value.
+For a term, `iri` is the term's own IRI. For annotated text and `{…}`, it is the node being described, and `predicate` carries the literal predicate of a value.
 
 ### Highlighting any element
 
@@ -926,12 +1059,9 @@ layer.destroy();
 ```
 
 The SVG layer is inserted just before the element, so the element needs a
-parent. It follows scrolling and resizing, ignores the pointer, and draws only
-what is near the viewport. `clearHighlights(element)` removes it.
+parent. It follows scrolling and resizing, ignores the pointer, and draws only what is near the viewport. `clearHighlights(element)` removes it.
 
-`semanticSpans(text, { context })` is the pure function underneath. Each span is
-`{ start, end, kind, iri?, predicate?, tint?, retract?, block?, level? }`, where
-`tint` is the IRI that colors a text fill.
+`semanticSpans(text, { context })` is the pure function underneath. Each span is `{ start, end, kind, iri?, predicate?, tint?, retract?, block?, level? }`, where `tint` is the IRI that colors a text fill.
 
 ### Styles
 
@@ -955,8 +1085,7 @@ editor.styles = {
 
 ### Theming
 
-`getIRIColor(iri)` gives the same color everywhere you need it (labels, lists,
-graph nodes).
+`getIRIColor(iri)` gives the same color everywhere you need it (labels, lists, graph nodes).
 
 | CSS variable | Controls |
 |--------------|----------|
@@ -971,94 +1100,6 @@ graph nodes).
 Add the `dark` class or `data-mdld-theme="dark"` to an ancestor for dark
 backgrounds.
 
-
-## 🕸️ Crawling the graph
-
-MD-LD documents link to each other, so the graph is already on the wire.
-Link-following is a **client concern**, not a library one — it lives in the
-playground (`web/crawl.js`) and is documented in `docs/crawl.md`. The core
-stays pure: given knowledge, it parses, validates, extracts, renders, and
-displays it — acquisition is the caller's job.
-
-## ✅ SHACL Validation
-
-A zero-dependency, synchronous **SHACL Core validator** (~1,800 LOC, no RDF libraries) that consumes `mdld-parse` quads directly — and doubles as a **projection engine**: the same shapes that validate also extract.
-
-```js
-import { evaluate, validate, extract, recordTable } from 'mdld-parse';
-
-// evaluate() — the core operation: one traversal, both views
-const report = evaluate({ quads });
-// report.violations — what failed    report.records — what conforms (POJOs)
-// violations and records are mutually exclusive by construction
-// recordTable(pojo) renders one record as a semantic HTML table (no CSS)
-
-// validate() / extract() are thin views over evaluate() (evaluate() is canonical)
-const v = validate({ quads });                // → { conforms, violations, results, illTyped }
-const pojos = extract({ quads }, 'tag:ex,PersonShape');
-// or: new Validator(shapeQuads).validate(dataQuads)
-```
-
-- **Full SHACL 1.1 Core surface** — every constraint component (except  `qualifiedValueShapesDisjoint`, deprecated in the 1.2 WD), all target  types, all property path types (IRI structures — no blank nodes needed), logical constraints (`not`/`and`/`or`/`xone` with RDF lists), qualified counts, closed shapes, `sh:message` templates (`{$value}`/`{$path}`/`{$focusNode}`), `sh:severity`/`sh:deactivated`. SHACL 1.2 WD additions are documented future work.
-- **Partial RDFS entailment** — `rdfs:subClassOf` traversal for `sh:class` and `sh:targetClass`; `rdfs:subPropertyOf` traversal across every path form (simple, inverse, alternative, sequence, zero/one-or-more, zero-or-one), `sh:targetSubjectsOf`/`targetObjectsOf`, `sh:closed`, and `extractGraph` projection — a triple whose predicate sub-properties the declared path satisfies it. Domain/range inference remains out of scope.
-- **Out of scope by design** — SHACL-SPARQL, SHACL-AF, SHACL-JS (`sh:js` and friends — no code execution, validation stays a pure text→verdict loop)
-- **Shape-driven extraction (v1.2.1)** — `extract()` projects quads through  a shape into typed JS objects (`sh:name` keys, datatype casting, nested `sh:node`/`sh:qualifiedValueShape`, RDF lists → arrays) — emitting only fields that conform, so every key is a validated fact; `extractGraph()` returns the quad sub-graph a shape permits — the `rdf-lens` idea with zero dependencies
-- **Record tables** — `recordTable(pojo)` renders one `evaluate()`/`extract()` record as a semantic HTML table: escaped text, `<time>` dates, nested POJOs/arrays, no CSS — the human-facing finisher for the fixed POJO surface
-- **Language-agnostic authoring** — `examples/lang/` ships `project.md` translated into eight languages plus an emoji variant, with fully native vocabularies bridged to English by `rdfs:seeAlso` glosses and compilable into one canonical multilingual graph — see [`examples/lang/README.md`](./examples/lang/README.md)
-- **Measured** — `evaluate()` sustains hundreds of thousands of quads/sec end-to-end (violations + records in one pass over tri-indexed stores, interned terms, and per-subject property maps): single-digit ms on real documents, ~2.4M quads/sec on data-heavy loads; full tables in `docs/Performance.md`
-
-Extraction uses the same shape — `sh:name` keys, datatype casting, conformance
-gating (only validated fields/records are emitted):
-
-```js
-import { extract, extractGraph, recordTable } from 'mdld-parse';
-
-const pojos = extract({ quads }, 'tag:ex,2026:PersonShape');
-// → [{ name: "Alice", age: 30, address: { city: "Paris" }, tags: ["a","b"] }]
-//   only fields that conform — offending keys are simply absent
-
-const sub = extractGraph({ quads }, 'tag:ex,2026:PersonShape');
-// → Quad[] with only shape-permitted predicates, nested entities, list chains
-// recordTable(pojos[0]) → semantic HTML table for reports/quickstarts
-```
-
-The SHACL catalog is itself a self-validating ecosystem:
-`ontologies/shacl.catalog.md` holds 38 executable `cat:Demo` worlds with
-expected violation counts **and** expected extractions
-(`cat:extractedPOJO` blocks, regenerated by `tests/gen-shacl-extracted.mjs`),
-`ontologies/shacl.md` is the W3C vocabulary ground truth, and
-`tests/shacl-selftest.mjs` closes the loop — every ontology term accounted
-for, every demo verified, every extraction verified, and the catalog
-validated by its own SHACL shapes. See `docs/shacl-ecosystem.md`.
-
-`ontologies/*.shapes.md` ships **validation packs** — companion shape documents
-for the core vocabularies (`rdf`, `rdfs`, `xsd`, `shacl`), each a self-verifying
-seed whose `cat:Demo`/`pack:Demo` nodes carry source + expected violations +
-expected POJOs in the graph itself. `node ontologies/selftest.mjs` verifies
-every pack and catalog against the shared demo contract.
-
-```bash
-npm run test-shapes   # catalog selftest + all ontology packs
-```
-
-### The knowledge loop — canonical text as fixed point
-
-The core workflow: **quads are truth, MD-LD is its canonical rendering.**
-
-```
-JS/quads ──generate()──▶ canonical MD-LD ──rewrite prose──▶ parse() ──generate()──▶ same quads?
-   ▲                                                                              │
-   └──────────────────────────── shapes: validate + extract ◀───────────────────────┘
-```
-
-- **Agents** build knowledge as quads in JS, `generate({ quads })` emits canonical MD-LD, then prose is rewritten *around* the annotation  carriers — never inside them. `parse(text) → generate(quads)` must  reproduce the canonical text quad-identically: that's the definition of  a graph-preserving transformation, checked mechanically.
-- **Humans** edit the same text — narrative first, carriers invisible.  The graph view exposes orphans and broken links instantly.
-- **Shapes are queries.** `validate()` reports violations;  `extract({ quads, context }, shapeIRI)` returns clean typed JSON — only conforming fields and records — shareable without the graph;  `extractGraph` does the same for RDF.
-
-**For agents: never guess the graph syntax.** Hand-writing carriers and iterating on parse errors is roulette — syntax details (curly placement, prefix resolution, carrier boundaries) are easy to get subtly wrong and expensive to debug. Instead, build the part of the graph you need with compact deterministic JS → quads, run it through `evaluate()`/`validate()` directly until the result is correct, then call `generate()` to obtain the canonical MD-LD. Keep that canonical text as your reference: rewrite it into meaningful prose, and after every rewrite verify that `parse(text) → generate(quads)` reproduces it quad-identically. Once satisfied, hash the canonical form and keep the hash as the seal — the seal is what future rewrites are checked against.
-
-Worked example: `examples/demo/education.md`. Full API and conformance
-semantics: `docs/shacl-ecosystem.md`.
 
 ### Utility Functions
 
@@ -1100,7 +1141,7 @@ The strata: **substrate** (knowledge before text — the crucible: JS quads → 
 ## 🏗️ Architecture
 
 ### Design Principles
-- **Zero dependencies** — Pure JavaScript, ~237KB unminified (~63KB gzipped, ~56K tokens), one file
+- **Zero dependencies** — Pure JavaScript, ~250KB unminified (~65KB gzipped, ~60K tokens), one file
 - **Streaming-first** — Single-pass parsing, O(n) complexity
 - **Character-based tokenization** — 20-28% faster than regex-based approaches
 - **Standards-compliant** — RDF/JS data model, W3C CURIE 1.0 syntax
@@ -1175,6 +1216,7 @@ Quads work with:
 ### Standards Compliance
 - **RDF 1.1** — Core RDF concepts
 - **RDFS** — Schema vocabulary
+- **XSD** — XML Schema datatypes
 - **PROV-O** — Provenance ontology
 - **SHACL** — Constraint validation
 - **W3C CURIE 1.0** — Compact URI syntax
@@ -1210,14 +1252,9 @@ This means:
 
 ## Licensing
 
-MD-LD is currently published as copyrighted source material.
-
-The project is under active development and no open-source license has been selected yet.
-
-Individuals, researchers, educators, and non-commercial users are welcome to experiment with the technology.
-
-Organizations interested in production or commercial use should contact the author.
-
-The long-term governance and licensing model remains under evaluation.
-
-The primary goal at this stage is preserving the simplicity, interoperability, and long-term integrity of the system while the ecosystem forms around it.
+MD-LD is currently published as copyrighted source material. (c) 2026 Denis Starov  
+The project is under active development and no open-source license has been selected yet.  
+Individuals, researchers, educators, and non-commercial users are welcome to experiment with the technology.  
+Organizations interested in production or commercial use should contact the author.  
+The long-term governance and licensing model remains under evaluation.  
+The primary goal at this stage is preserving the simplicity, interoperability, and long-term integrity of the system while the ecosystem forms around it.  
