@@ -137,10 +137,10 @@ var DataFactory = {
 	blankNode: (name) => name === void 0 ? new BlankNode() : intern(termCaches.BlankNode, name, () => new BlankNode(name)),
 	literal: (value, languageOrDataType) => {
 		const escapedValue = String(value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
-		if (typeof languageOrDataType === "string") return internLiteral(`"${escapedValue}"@${languageOrDataType.toLowerCase()}`);
+		if (typeof languageOrDataType === "string") return internLiteral(`"${escapedValue}"@${languageOrDataType}`);
 		if (languageOrDataType !== void 0 && !("termType" in languageOrDataType)) {
-			const direction = languageOrDataType.direction ? `--${languageOrDataType.direction.toLowerCase()}` : "";
-			return internLiteral(`"${escapedValue}"@${languageOrDataType.language.toLowerCase()}${direction}`);
+			const direction = languageOrDataType.direction ? `--${languageOrDataType.direction}` : "";
+			return internLiteral(`"${escapedValue}"@${languageOrDataType.language}${direction}`);
 		}
 		let datatype = languageOrDataType ? languageOrDataType.value : "";
 		if (datatype === "") {
