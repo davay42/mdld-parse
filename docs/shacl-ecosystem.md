@@ -401,7 +401,7 @@ No code execution, ever: SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`,
 crawled or trusted, can be validated without a sandbox. `tests/shacl-selftest.mjs`
 needs no opt-in flags.
 
-**Current status:** 32/32 demos pass, 0 skipped; 32/32 `cat:extractedPOJO`
+**Current status:** 33/33 demos pass, 0 skipped; 33/33 `cat:extractedPOJO`
 blocks verified against `extract`; catalog conforms to its own
 shapes; 101/101 ontology terms accounted for; 0 sync failures.
 
@@ -521,7 +521,7 @@ Malformed RDF lists throw with context. Everything else degrades to violations, 
 4. **Self** — the catalog's own `cat:self` SHACL shapes must conform.
 
 ```bash
-node tests/shacl-selftest.mjs   # 32/32 demos + extractedPOJO, 0 self-violations, 101/101 terms
+node tests/shacl-selftest.mjs   # 33/33 demos + extractedPOJO, 0 self-violations, 101/101 terms
 ```
 
 ### Compliance

@@ -759,6 +759,76 @@ Only leaves a phone number [555-0100] {ex:phone} — no email on file at all, fa
 }
 ~~~~~~
 
+### Inverse Path Demo {=cat:demo/inversePath .cat:Demo ?cat:hasDemo}
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Expected exactly 2048 pitch-class sets` {cat:expectedViolationMessage} violation. The shape targets the `ex:Set` class node itself; `ex:inverseTypePath` walks `sh:inversePath rdf:type` backward to the two set instances, so the count is 2 rather than 2048.
+~~~~~~md {cat:demo}
+[ex] <https://chromatone.center/chroma/>
+
+# Chromatic Atlas
+
+A tiny pitch-class atlas. Two sets are catalogued below; the contract checks both the shape of each set and the completeness of the whole class.
+
+## Scales {=ex:Sets .sh:NodeShape label}
+
+Every [pitch-class set] {+ex:Set ?sh:targetClass} is catalogued with four checked fields: [chroma bits] {+ex:chromaRule ?sh:property}, [decimal reading] {+ex:decimalRule ?sh:property}, [display label] {+ex:labelRule ?sh:property}, and [catalog title] {+ex:titleRule ?sh:property}.
+
+## Chroma bits {=ex:chromaRule .sh:PropertyShape}
+
+The field named [chroma] {sh:name} follows [the value vector] {+ex:value ?sh:path} and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Decimal reading {=ex:decimalRule .sh:PropertyShape}
+
+The field named [decimal] {sh:name} follows [the decimal number] {+ex:decimal ?sh:path}, is typed as [integer] {+xsd:integer ?sh:datatype}, and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Display label {=ex:labelRule .sh:PropertyShape}
+
+The field named [label] {sh:name} follows [the display label] {+label ?sh:path} and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Catalog title {=ex:titleRule .sh:PropertyShape}
+
+The field named [title] {sh:name} follows [the catalog title] {+ex:title ?sh:path}, is typed as [text] {+xsd:string ?sh:datatype}, and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Set Class Cardinality {=ex:SetClassCardinalityShape .sh:NodeShape label}
+
+We audit the [Set] {+ex:Set ?sh:targetNode} class itself rather than each member: [inverse type count] {+ex:inverseTypeProp ?sh:property}.
+
+## Inverse type path {=ex:inverseTypePath}
+
+This path walks backward along [the type predicate] {+rdf:type ?sh:inversePath}.
+
+## Inverse type count {=ex:inverseTypeProp .sh:PropertyShape label}
+
+The reported field is [type] {sh:name} and follows [the inverse type path] {+ex:inverseTypePath ?sh:path}. The class must contain exactly [2048] {sh:minCount ^^xsd:integer} and no more than [2048] {sh:maxCount ^^xsd:integer} members; otherwise report [Expected exactly 2048 pitch-class sets] {sh:message}.
+
+## Unison {=ex:100000000000 .ex:Set label}
+
+The unison set has chroma vector [100000000000] {ex:value}, decimal reading [2048] {ex:decimal ^^xsd:integer}, and catalog title [Unison pitch-class set] {ex:title}.
+
+## Minor Second Ditone {=ex:110000000000 .ex:Set label}
+
+The minor-second ditone set has chroma vector [110000000000] {ex:value}, decimal reading [3072] {ex:decimal ^^xsd:integer}, and catalog title [Minor second ditone pitch-class set] {ex:title}.
+~~~~~~
+
+~~~~~~json {cat:extractedPOJO}
+{
+    "ex:SetClassCardinalityShape": {},
+    "ex:Sets": {
+        "ex:100000000000": {
+            "decimal": 2048,
+            "title": "Unison pitch-class set",
+            "label": "Unison",
+            "chroma": "100000000000"
+        },
+        "ex:110000000000": {
+            "decimal": 3072,
+            "title": "Minor second ditone pitch-class set",
+            "label": "Minor Second Ditone",
+            "chroma": "110000000000"
+        }
+    }
+}
+~~~~~~
+
 ## Shape Structure
 
 - [Path] {+sh:path ?cat:includes .class:StructuralTerm}
