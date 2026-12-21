@@ -759,6 +759,164 @@ Only leaves a phone number [555-0100] {ex:phone} — no email on file at all, fa
 }
 ~~~~~~
 
+### Inverse Path Demo {=cat:demo/inversePath .cat:Demo ?cat:hasDemo}
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Expected exactly 2048 pitch-class sets` {cat:expectedViolationMessage} violation. The shape targets the `ex:Set` class node itself; `ex:inverseTypePath` walks `sh:inversePath rdf:type` backward to the two set instances, so the count is 2 rather than 2048.
+~~~~~~md {cat:demo}
+[ex] <tag:example.com,2026:chroma/>
+
+# Chromatic Atlas
+
+A tiny pitch-class atlas. Two sets are catalogued below; the contract checks both the shape of each set and the completeness of the whole class.
+
+## Scales {=ex:Sets .sh:NodeShape label}
+
+Every [pitch-class set] {+ex:Set ?sh:targetClass} is catalogued with four checked fields: [chroma bits] {+ex:chromaRule ?sh:property}, [decimal reading] {+ex:decimalRule ?sh:property}, [display label] {+ex:labelRule ?sh:property}, and [catalog title] {+ex:titleRule ?sh:property}.
+
+## Chroma bits {=ex:chromaRule .sh:PropertyShape}
+
+The field named [chroma] {sh:name} follows [the value vector] {+ex:value ?sh:path} and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Decimal reading {=ex:decimalRule .sh:PropertyShape}
+
+The field named [decimal] {sh:name} follows [the decimal number] {+ex:decimal ?sh:path}, is typed as [integer] {+xsd:integer ?sh:datatype}, and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Display label {=ex:labelRule .sh:PropertyShape}
+
+The field named [label] {sh:name} follows [the display label] {+label ?sh:path} and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Catalog title {=ex:titleRule .sh:PropertyShape}
+
+The field named [title] {sh:name} follows [the catalog title] {+ex:title ?sh:path}, is typed as [text] {+xsd:string ?sh:datatype}, and must have exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}.
+
+## Set Class Cardinality {=ex:SetClassCardinalityShape .sh:NodeShape label}
+
+We audit the [Set] {+ex:Set ?sh:targetNode} class itself rather than each member: [inverse type count] {+ex:inverseTypeProp ?sh:property}.
+
+## Inverse type path {=ex:inverseTypePath}
+
+This path walks backward along [the type predicate] {+rdf:type ?sh:inversePath}.
+
+## Inverse type count {=ex:inverseTypeProp .sh:PropertyShape label}
+
+The reported field is [type] {sh:name} and follows [the inverse type path] {+ex:inverseTypePath ?sh:path}. The class must contain exactly [2048] {sh:minCount ^^xsd:integer} and no more than [2048] {sh:maxCount ^^xsd:integer} members; otherwise report [Expected exactly 2048 pitch-class sets] {sh:message}.
+
+## Unison {=ex:100000000000 .ex:Set label}
+
+The unison set has chroma vector [100000000000] {ex:value}, decimal reading [2048] {ex:decimal ^^xsd:integer}, and catalog title [Unison pitch-class set] {ex:title}.
+
+## Minor Second Ditone {=ex:110000000000 .ex:Set label}
+
+The minor-second ditone set has chroma vector [110000000000] {ex:value}, decimal reading [3072] {ex:decimal ^^xsd:integer}, and catalog title [Minor second ditone pitch-class set] {ex:title}.
+~~~~~~
+
+~~~~~~json {cat:extractedPOJO}
+{
+    "ex:Sets": {
+        "ex:100000000000": {
+            "chroma": "100000000000",
+            "decimal": 2048,
+            "label": "Unison",
+            "title": "Unison pitch-class set"
+        },
+        "ex:110000000000": {
+            "chroma": "110000000000",
+            "decimal": 3072,
+            "label": "Minor Second Ditone",
+            "title": "Minor second ditone pitch-class set"
+        }
+    },
+    "ex:SetClassCardinalityShape": {}
+}
+~~~~~~
+
+### Transitive Path Demo {=cat:demo/transitivePath .cat:Demo ?cat:hasDemo}
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Atlas must catalog exactly 4 entities` {cat:expectedViolationMessage}, `Every entity must roll up to exactly one category` {cat:expectedViolationMessage} violations (the census walks the whole subtree via zeroOrMorePath but only counts values conforming to the entity shape — 3 reachable entities, not the 4 the registry expects; the orphaned fourth entity also fails its category rollup)
+~~~~~~md {cat:demo}
+[ex] <tag:example.com,2026:taxonomy/>
+
+# Taxonomy Atlas
+
+We curate a nested catalog. An [atlas] {=ex:Atlas .ex:Taxonomy label} contains [Category Alpha] {+ex:catA ?ex:contains} and [Category Beta] {+ex:catB ?ex:contains}; each category contains [groups] and each group files [entities].
+
+## Category Alpha {=ex:catA .ex:Category label}
+Holds [Group One] {+ex:grp1 ?ex:contains}.
+
+## Category Beta {=ex:catB .ex:Category label}
+Holds [Group Two] {+ex:grp2 ?ex:contains}.
+
+## Group One {=ex:grp1 .ex:Group label}
+Files [Entity One] {+ex:ent1 ?ex:contains} and [Entity Two] {+ex:ent2 ?ex:contains}.
+
+## Group Two {=ex:grp2 .ex:Group label}
+Files [Entity Three] {+ex:ent3 ?ex:contains}.
+
+## Entity One {=ex:ent1 .ex:Entity label}
+A catalogued entity under Group One.
+
+## Entity Two {=ex:ent2 .ex:Entity label}
+A second catalogued entity under Group One.
+
+## Entity Three {=ex:ent3 .ex:Entity label}
+A catalogued entity under Group Two.
+
+## Lost Entity {=ex:entOrphan .ex:Entity label}
+Registered in the entity index but never filed under the atlas — no group contains it.
+
+## Atlas Census {=ex:AtlasShape .sh:NodeShape label}
+We audit the [atlas] {+ex:Atlas ?sh:targetNode} itself rather than each member: [contents rule] {+ex:contentsRule ?sh:property} measures the whole subtree and [entity census] {+ex:entityCensus ?sh:property} counts only entities.
+
+## Contents rule {=ex:contentsRule .sh:PropertyShape}
+The field named [contents] {sh:name} follows [the subtree path] {+ex:allContents ?sh:path} and must number exactly [8] {sh:minCount ^^xsd:integer} nodes, never more than [8] {sh:maxCount ^^xsd:integer} — the walk includes the atlas itself.
+
+## Entity census {=ex:entityCensus .sh:PropertyShape}
+Otherwise report [Atlas must catalog exactly 4 entities] {sh:message}: the field named [entities] {sh:name} follows the same [subtree path] {+ex:allContents ?sh:path} and must number exactly [4] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} entities conforming to the **Entity Shape** {=ex:EntityShape .sh:NodeShape ?sh:qualifiedValueShape}.
+
+## Subtree path {=ex:allContents}
+[Zero or more] {+ex:contains ?sh:zeroOrMorePath} hops along the containment edge reach the atlas itself and every descendant.
+
+## Entity record {=ex:EntityShape .sh:NodeShape label}
+Nodes typed as [entities] {+ex:Entity ?sh:targetClass} must be [entities] {+ex:Entity ?sh:class} and file exactly one [category] {+ex:categoryRule ?sh:property}.
+
+## Category rollup {=ex:categoryRule .sh:PropertyShape}
+The field named [category] {sh:name} follows [the rollup path] {+ex:categoryPath ?sh:path}: exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}. Otherwise report [Every entity must roll up to exactly one category] {sh:message}.
+
+## Rollup path {=ex:categoryPath .rdf:List label}
+A two-step path upward: [parent hop] {+ex:parentStep ?rdf:first}, [rest] {=ex:categoryRest ?rdf:rest} by [parent hop] {+ex:parentStep ?rdf:first} and [end] {+rdf:nil ?rdf:rest}.
+
+## Parent hop {=ex:parentStep}
+Each step walks [backward along containment] {+ex:contains ?sh:inversePath} — from a node to whatever contains it.
+~~~~~~
+
+~~~~~~json {cat:extractedPOJO}
+{
+    "ex:AtlasShape": {
+        "ex:Atlas": {
+            "contents": [
+                "tag:example.com,2026:taxonomy/Atlas",
+                "tag:example.com,2026:taxonomy/catA",
+                "tag:example.com,2026:taxonomy/catB",
+                "tag:example.com,2026:taxonomy/grp1",
+                "tag:example.com,2026:taxonomy/grp2",
+                "tag:example.com,2026:taxonomy/ent1",
+                "tag:example.com,2026:taxonomy/ent2",
+                "tag:example.com,2026:taxonomy/ent3"
+            ]
+        }
+    },
+    "ex:EntityShape": {
+        "ex:ent1": {
+            "category": "tag:example.com,2026:taxonomy/catA"
+        },
+        "ex:ent2": {
+            "category": "tag:example.com,2026:taxonomy/catA"
+        },
+        "ex:ent3": {
+            "category": "tag:example.com,2026:taxonomy/catB"
+        }
+    }
+}
+~~~~~~
+
 ## Shape Structure
 
 - [Path] {+sh:path ?cat:includes .class:StructuralTerm}
@@ -3369,6 +3527,59 @@ No label — the card would render blank.
     "ex:Animals": {
         "ex:rex": {
             "label": "Rex"
+        }
+    }
+}
+~~~~~~
+
+### SubProperty Entailment Demo {=cat:demo/subPropertyOf .cat:Demo ?cat:hasDemo}
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Every activity needs at least one participant` {cat:expectedViolationMessage}, `Every activity must produce at least one result` {cat:expectedViolationMessage} violations (Friday's deploy passes through custom predicates declared rdfs:subPropertyOf the PROV terms; Sunday's deploy has neither participant nor result)
+~~~~~~md {cat:demo}
+[ex] <tag:example.com,2026:provlog/>
+[prov] <http://www.w3.org/ns/prov#>
+[rdfs] <http://www.w3.org/2000/01/rdf-schema#>
+
+# Deployment Log
+
+We audit a PROV event log: every activity needs a participant and a result.
+
+## Activity audit {=ex:ActivityAudit .sh:NodeShape label}
+Every [activity] {+prov:Activity ?sh:targetClass} must name at least one [participant] {+ex:participantRule ?sh:property} and produce at least one [result] {+ex:resultRule ?sh:property}.
+
+## Participant rule {=ex:participantRule .sh:PropertyShape}
+Follows [wasAssociatedWith] {+prov:wasAssociatedWith ?sh:path} — at least [1] {sh:minCount ^^xsd:integer} value. Report [Every activity needs at least one participant] {sh:message}.
+
+## Result rule {=ex:resultRule .sh:PropertyShape}
+Follows [generated] {+prov:generated ?sh:path} — at least [1] {sh:minCount ^^xsd:integer} value. Report [Every activity must produce at least one result] {sh:message}.
+
+## On-call engineer {=ex:onCallEngineer label}
+Our log's narrower participant role: declared [a sub-property of wasAssociatedWith] {+prov:wasAssociatedWith ?rdfs:subPropertyOf}, so every on-call link also counts as a PROV association.
+
+## Produced report {=ex:producedReport label}
+Our log's narrower result role: declared [a sub-property of generated] {+prov:generated ?rdfs:subPropertyOf}, so every produced-report link also counts as a PROV generation.
+
+## Test Data {=ex:data .Container}
+
+### Friday deploy {=ex:deployFri .prov:Activity label}
+[alice] {+ex:alice ?ex:onCallEngineer} was on call and the run [produced reportFri] {+ex:reportFri ?ex:producedReport}.
+
+### Saturday deploy {=ex:deploySat .prov:Activity label}
+[bob] {+ex:bob ?prov:wasAssociatedWith} was associated and the run [generated reportSat] {+ex:reportSat ?prov:generated}.
+
+### Sunday deploy {=ex:deploySun .prov:Activity label}
+Scheduled but never staffed or recorded — no participant, no result.
+~~~~~~
+
+~~~~~~json {cat:extractedPOJO}
+{
+    "ex:ActivityAudit": {
+        "ex:deployFri": {
+            "wasAssociatedWith": "tag:example.com,2026:provlog/alice",
+            "generated": "tag:example.com,2026:provlog/reportFri"
+        },
+        "ex:deploySat": {
+            "wasAssociatedWith": "tag:example.com,2026:provlog/bob",
+            "generated": "tag:example.com,2026:provlog/reportSat"
         }
     }
 }

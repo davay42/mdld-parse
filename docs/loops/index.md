@@ -292,7 +292,7 @@ node tests/shacl-selftest.mjs   # coverage: every sh: term accounted for or decl
 
 ### The Seeds
 
-`catalog.md` holds 33 executable worlds — each simultaneously documentation,
+`catalog.md` holds 35 executable worlds — each simultaneously documentation,
 test fixture, and expected output. `selftest.js` closes five loops in one
 command; `ontologies/*.shapes.md` packs do the same for core vocabularies,
 each a self-verifying seed carrying source, expected violations, and expected

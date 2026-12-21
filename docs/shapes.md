@@ -109,7 +109,7 @@ For each targeted node it keeps quads whose predicate is declared by a property 
 
 ## The self-validating catalog
 
-The SHACL catalog doesn't just ship the validator — it ships its own proof. `ontologies/shacl.catalog.md` holds 33 executable `cat:Demo` worlds, each a small-business story that is simultaneously documentation, test fixture, and expected output:
+The SHACL catalog doesn't just ship the validator — it ships its own proof. `ontologies/shacl.catalog.md` holds 35 executable `cat:Demo` worlds, each a small-business story that is simultaneously documentation, test fixture, and expected output:
 
 ```markdown
 ### Product Demo {=cat:demo/product .cat:Demo ?cat:hasDemo}
@@ -139,7 +139,7 @@ Plus: a procedural **projection** check on hand-built quads, and a **document ro
 
 ```bash
 node tests/shacl-selftest.mjs
-# 33/33 demos, extractions verified, 0 self-violations, 101/101 terms
+# 35/35 demos, extractions verified, 0 self-violations, 101/101 terms
 ```
 
 `tests/gen-shacl-extracted.mjs` regenerates the `cat:extractedPOJO` blocks whenever demos change — the expected JSON is `{ shapeShortIRI → focusShortIRI → pojo }` with IRIs shortened by each demo's own `[ex]` prefix.
