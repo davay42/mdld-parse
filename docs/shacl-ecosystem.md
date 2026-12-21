@@ -332,7 +332,7 @@ const report = validate({ shapes: shapesQuads,  dataQuads })
 ## The Self-Validating Loop
 
 ```bash
-node tests/shacl-selftest.mjs   # the whole loop, one command — ~0.17s: 33 demos
+node tests/shacl-selftest.mjs   # the whole loop, one command — ~0.17s: 35 demos
                    # validated, message-checked, extracted, round-tripped
 ```
 
@@ -401,7 +401,7 @@ No code execution, ever: SHACL-JS (`sh:js`, `sh:script`, `jsFunctionName`,
 crawled or trusted, can be validated without a sandbox. `tests/shacl-selftest.mjs`
 needs no opt-in flags.
 
-**Current status:** 33/33 demos pass, 0 skipped; 33/33 `cat:extractedPOJO`
+**Current status:** 35/35 demos pass, 0 skipped; 35/35 `cat:extractedPOJO`
 blocks verified against `extract`; catalog conforms to its own
 shapes; 101/101 ontology terms accounted for; 0 sync failures.
 
@@ -521,7 +521,7 @@ Malformed RDF lists throw with context. Everything else degrades to violations, 
 4. **Self** — the catalog's own `cat:self` SHACL shapes must conform.
 
 ```bash
-node tests/shacl-selftest.mjs   # 33/33 demos + extractedPOJO, 0 self-violations, 101/101 terms
+node tests/shacl-selftest.mjs   # 35/35 demos + extractedPOJO, 0 self-violations, 101/101 terms
 ```
 
 ### Compliance
