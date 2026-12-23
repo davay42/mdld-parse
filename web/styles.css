@@ -51,6 +51,7 @@
 
     #preview {
         max-height: 95svh;
+        overscroll-behavior: none;
     }
 
 
@@ -199,15 +200,15 @@
 
     .feature-grid {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 1rem;
+        overflow-x: scroll;
     }
 
     .feature-card {
         background-color: var(--bg-secondary);
         border-radius: 0.5rem;
         padding: 0.5rem;
-        flex: 1 1 180px;
+        flex: 0 0 220px;
     }
 
     .feature-icon {
@@ -241,8 +242,9 @@
     .playground {
         display: flex;
         flex-direction: column;
-        overflow: scroll;
-        gap: 12px;
+        overscroll-behavior: none;
+        overflow: hidden;
+        gap: 1em;
         max-height: 95svh;
     }
 

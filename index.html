@@ -765,8 +765,12 @@
             previewVisible = !previewVisible;
             const editor = document.getElementById('editor');
             const preview = document.getElementById('preview');
+            const overlay = editor && editor.parentElement
+                ? editor.parentElement.querySelector('svg.mdld-overlay')
+                : null;
             const btn = document.getElementById('preview-toggle');
             if (editor) editor.style.display = previewVisible ? 'none' : 'block';
+            if (overlay) overlay.style.display = previewVisible ? 'none' : '';
             if (preview) preview.style.display = previewVisible ? 'block' : 'none';
             if (btn) btn.classList.toggle('active', previewVisible);
             if (previewVisible) updatePreview();
@@ -1510,7 +1514,7 @@
                 <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
                 <article id="preview"></article>
                 <mdld-editor id="editor" height="100%"
-                    style="font-size:0.9rem;min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
+                    style="font-size:0.9em;min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
 
             </div>
 
@@ -1523,7 +1527,7 @@
                 <quad-graph id="quad-graph"></quad-graph>
 
 
-                <div class="panel" style="z-index:100;">
+                <div class="panel" style="z-index:100; overflow-y:scroll; overscroll-behavior: none;">
 
                     <div id="primary-subject" class="font-bold"
                         style="word-break: break-all; padding-top:1rem; margin:1rem;">No
