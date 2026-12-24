@@ -133,6 +133,19 @@ A `{...}` block can attach to exactly one **value carrier** - the piece of Markd
 
 **Multiline blockquotes:** consecutive `>` lines form a single quoted block. A `{...}` annotation binds to all unannotated lines accumulated since the previous annotation (or the quote start). Each annotated line closes its own segment, so `> a {x}` / `> b {y}` remain independent.
 
+**Precedence inside block carriers:** when a heading, list item, or blockquote ends with `{...}`, an inline carrier inside the block that touches that annotation claims it first — the block only claims a trailing `{...}` that no inline carrier touches. This matches paragraph semantics, where `{...}` always binds to the nearest preceding inline carrier.
+
+```md
+- also known as _Artificial Intelligence_{skos:altLabel}
+# → skos:altLabel "Artificial Intelligence"  (bound to the emphasis)
+
+- plain value {skos:altLabel}
+# → skos:altLabel "plain value"  (bare trailing annotation — block claims it)
+
+- see [docs](https://d) for details {ex:note}
+# → ex:note "see [docs](https://d) for details"  (mid-item carrier doesn't claim it)
+```
+
 ### Links and Media (with URLs)
 
 | Markdown | What it captures | Literal behavior | Type behavior |

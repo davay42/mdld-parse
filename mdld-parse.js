@@ -509,7 +509,8 @@ function splitTrailingAttrs(text) {
 	while (end > 0 && isSpaceChar(text[end - 1])) end--;
 	if (end === 0 || text[end - 1] !== "}") return {
 		text,
-		attrs: null
+		attrs: null,
+		mdText: text
 	};
 	const closeIdx = end - 1;
 	const prevClose = text.lastIndexOf("}", closeIdx - 1);
@@ -520,11 +521,19 @@ function splitTrailingAttrs(text) {
 	}
 	if (openIdx === -1 || openIdx + 1 === closeIdx) return {
 		text,
-		attrs: null
+		attrs: null,
+		mdText: text
+	};
+	const stripped = text.slice(0, openIdx).trim();
+	if (scanInlineCarriers(text.slice(0, end)).some((c) => c.attrs && c.attrsRange && c.attrsRange[1] === end)) return {
+		text: text.slice(0, end),
+		attrs: null,
+		mdText: stripped
 	};
 	return {
-		text: text.slice(0, openIdx).trim(),
-		attrs: text.slice(openIdx + 1, closeIdx)
+		text: stripped,
+		attrs: text.slice(openIdx + 1, closeIdx),
+		mdText: stripped
 	};
 }
 /**
@@ -585,12 +594,16 @@ function detectHeading(line) {
 	const split = splitTrailingAttrs(line.slice(contentStart));
 	let content = split.text;
 	const attrs = split.attrs;
+	let mdContent = split.mdText;
 	content = content.replace(/[ \t]+#+[ \t]*$/, "");
 	if (/^#+$/.test(content)) content = "";
+	mdContent = mdContent.replace(/[ \t]+#+[ \t]*$/, "");
+	if (/^#+$/.test(mdContent)) mdContent = "";
 	return {
 		depth,
 		content,
-		attrs
+		attrs,
+		mdContent
 	};
 }
 /**
@@ -617,11 +630,13 @@ function detectList(line) {
 	const split = splitTrailingAttrs(line.slice(contentStart));
 	const content = split.text;
 	const attrs = split.attrs;
+	const mdContent = split.mdText;
 	return {
 		indent,
 		marker,
 		content,
-		attrs
+		attrs,
+		mdContent
 	};
 }
 /**
@@ -635,7 +650,8 @@ function detectBlockquote(line) {
 	const split = splitTrailingAttrs(line.slice(contentStart));
 	return {
 		content: split.text,
-		attrs: split.attrs
+		attrs: split.attrs,
+		mdContent: split.mdText
 	};
 }
 /**
@@ -1610,7 +1626,7 @@ function scanTokens(text) {
 		const attrs = result.attrs;
 		const rangeInfo = calcRangeInfo(line, attrs, lineStart, result.depth, result.content.length);
 		tokens.push(createToken("heading", [lineStart, pos - 1], result.content, attrs, rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
-		const cleanHeading = `${"#".repeat(result.depth)} ${result.content}`;
+		const cleanHeading = `${"#".repeat(result.depth)} ${result.mdContent ?? result.content}`;
 		mdLines.push(cleanHeading);
 		return true;
 	}
@@ -1618,7 +1634,7 @@ function scanTokens(text) {
 		const result = detectList(line);
 		const indentStr = " ".repeat(result.indent);
 		tokens.push(createListToken("list", line, lineStart, pos, result));
-		const cleanList = `${indentStr}${result.marker} ${result.content}`;
+		const cleanList = `${indentStr}${result.marker} ${result.mdContent ?? result.content}`;
 		mdLines.push(cleanList);
 		return true;
 	}
@@ -1649,7 +1665,7 @@ function scanTokens(text) {
 				valueStartInLine
 			}]
 		};
-		mdLines.push(`> ${result.content}`);
+		mdLines.push(`> ${result.mdContent ?? result.content}`);
 		if (result.attrs) emitQuoteSegment(quoteBlock);
 		return true;
 	}
@@ -1676,7 +1692,7 @@ function scanTokens(text) {
 			});
 			qb.end = pos - 1;
 			qb.valueEnd = lineStart + valueStartInLine + bq.content.length;
-			mdLines.push(`> ${bq.content}`);
+			mdLines.push(`> ${bq.mdContent ?? bq.content}`);
 			if (bq.attrs) emitQuoteSegment(qb);
 			return true;
 		}

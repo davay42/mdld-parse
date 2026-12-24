@@ -279,7 +279,7 @@ export function scanTokens(text) {
         tokens.push(createToken('heading', [lineStart, pos - 1], result.content, attrs,
             rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
 
-        const cleanHeading = `${'#'.repeat(result.depth)} ${result.content}`;
+        const cleanHeading = `${'#'.repeat(result.depth)} ${result.mdContent ?? result.content}`;
         mdLines.push(cleanHeading);
         return true;
     }
@@ -289,7 +289,7 @@ export function scanTokens(text) {
         const indentStr = ' '.repeat(result.indent);
         tokens.push(createListToken('list', line, lineStart, pos, result));
 
-        const cleanList = `${indentStr}${result.marker} ${result.content}`;
+        const cleanList = `${indentStr}${result.marker} ${result.mdContent ?? result.content}`;
         mdLines.push(cleanList);
         return true;
     }
@@ -326,7 +326,7 @@ export function scanTokens(text) {
             valueEnd: lineStart + valueStartInLine + result.content.length,
             parts: [{ content: result.content, attrs: result.attrs, line, lineStart, valueStartInLine }]
         };
-        mdLines.push(`> ${result.content}`);
+        mdLines.push(`> ${result.mdContent ?? result.content}`);
         if (result.attrs) emitQuoteSegment(quoteBlock);
         return true;
     }
@@ -349,7 +349,7 @@ export function scanTokens(text) {
             qb.parts.push({ content: bq.content, attrs: bq.attrs, line, lineStart, valueStartInLine });
             qb.end = pos - 1;
             qb.valueEnd = lineStart + valueStartInLine + bq.content.length;
-            mdLines.push(`> ${bq.content}`);
+            mdLines.push(`> ${bq.mdContent ?? bq.content}`);
             if (bq.attrs) emitQuoteSegment(qb);
             return true;
         }
