@@ -485,6 +485,21 @@ Declare resources inline with `{+iri}`:
 [Neil Armstrong] {+ex:armstrong ?ex:commander .Person}
 ```
 
+### Block vs Inline Carrier Precedence
+
+Inside headings, list items, and blockquotes, a trailing `{...}` binds to an inline carrier it touches; only a bare trailing `{...}` is claimed by the block itself:
+
+```markdown
+[ex] <tag:ex.org,2026:>
+# Doc {=ex:doc}
+
+- also known as _Artificial Intelligence_{ex:altLabel}
+# → ex:altLabel "Artificial Intelligence"  (bound to the emphasis)
+
+- plain value {ex:altLabel}
+# → ex:altLabel "plain value"  (block claims it)
+```
+
 ### Diff Authoring (Polarity)
 
 Use `+` and `-` for retractions:

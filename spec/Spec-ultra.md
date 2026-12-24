@@ -33,6 +33,7 @@ A deterministic, streaming-friendly semantic annotation layer for CommonMark Mar
 **Links**: `http://url` `[label](url)` `![alt](url)` `<url>`
 
 **Rule**: `{...}` immediately follows carrier.
+**Block precedence**: trailing `{...}` touching an inline carrier binds to it; bare trailing `{...}` is claimed by the `#`/`-`/`>` block.
 
 ## 5. Attachment
 

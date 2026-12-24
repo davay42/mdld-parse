@@ -66,6 +66,8 @@ When parsing `{...}`, MD-LD knows:
 
 **Rule:** `{...}` must immediately follow the carrier.
 
+**Block precedence:** inside `#`/`-`/`>` blocks, a trailing `{...}` touching an inline carrier binds to that carrier; only a bare trailing `{...}` is claimed by the block — `- also known as _AI_{skos:altLabel}` annotates the emphasis, while `- plain value {skos:altLabel}` annotates the whole item.
+
 ---
 
 ## 5. Semantic Block Attachment
