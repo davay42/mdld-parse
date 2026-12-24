@@ -56,9 +56,16 @@ export const STYLES = {
 };
 
 
+const iriColorCache = new Map();
 export function getIRIColor(iri = '') {
-    const { h, lch } = getColorHash(iri);
-    return `var(--mdld-iri-${h % 16},${lch})`;
+    let color = iriColorCache.get(iri);
+    if (color === undefined) {
+        const { h, lch } = getColorHash(iri);
+        color = `var(--mdld-iri-${h % 16},${lch})`;
+        if (iriColorCache.size > 4096) iriColorCache.clear();
+        iriColorCache.set(iri, color);
+    }
+    return color;
 }
 
 /* ─── spans: pure ───────────────────────────────────────────────────────── */
@@ -480,17 +487,35 @@ export function highlight(element, options = {}) {
     };
 
     // Scrolling moves what is already drawn; we measure again only near its edge.
+    // The viewport check costs a layout read, so it runs at most once per frame
+    // and is skipped entirely while the element is outside the padded viewport.
+    let nearViewport = true, scrollFrame = 0;
+    const io = typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                nearViewport = entry.isIntersecting;
+                if (nearViewport) redraw();
+            }
+        }, { rootMargin: '50% 0px' })
+        : null;
+    io?.observe(element);
+
     const onScroll = ({ target }) => {
         if (target === element) {
             if (!band) return redraw();
             const dx = band.x - element.scrollLeft, dy = band.y - element.scrollTop;
             layer.setAttribute('transform', `translate(${dx} ${dy})`);
             if (Math.abs(dy) > band.slack || dx) redraw();
-        } else if (target === document || target.contains?.(element)) {
+            return;
+        }
+        if (target !== document && !target.contains?.(element)) return;
+        if (!nearViewport) return;
+        scrollFrame ||= requestAnimationFrame(() => {
+            scrollFrame = 0;
             const area = element.getBoundingClientRect();
             const top = Math.max(0, -area.top), bottom = Math.min(area.height, window.innerHeight - area.top);
             if (bottom > top && (!band || top < band.top || bottom > band.bottom)) redraw();
-        }
+        });
     };
 
     const observer = new ResizeObserver(redraw);
@@ -512,6 +537,8 @@ export function highlight(element, options = {}) {
         get connected() { return svg.parentNode === element.parentNode; },
         destroy() {
             cancelAnimationFrame(frame);
+            cancelAnimationFrame(scrollFrame);
+            io?.disconnect();
             observer.disconnect();
             element.removeEventListener('dblclick', onDoubleClick);
             element.removeEventListener('contentvisibilityautostatechange', redraw);
@@ -530,10 +557,15 @@ export function highlight(element, options = {}) {
 /** Set the text of a read-only view and highlight it, reusing its layer. */
 export function highlightElement(element, text = '', options) {
     if (!DOM || !element) return null;
-    element.textContent = text ?? '';
+    const value = text ?? '';
     const existing = layers.get(element);
-    if (!existing?.connected) return highlight(element, options);
-    existing.configure(options);
+    if (!existing?.connected) {
+        element.textContent = value;
+        return highlight(element, options);
+    }
+    const changed = element.textContent !== value;
+    if (changed) element.textContent = value;
+    if (changed || options !== undefined) existing.configure(options);
     return existing;
 }
 
