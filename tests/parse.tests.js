@@ -1765,5 +1765,79 @@ List items:
             // Count quads - should have exactly 11
             assert(result.quads.length === 11, `Should have 11 quads after round-trip, got ${result.quads.length}`);
         }
+    },
+
+    // Issue #6: a trailing {...} touching an inline carrier inside a block
+    // item binds to that carrier; only a bare trailing {...} stays a
+    // block-level annotation.
+    {
+        name: 'Block carriers - trailing annotation binds to inline carrier (list)',
+        fn: () => {
+            const md = `[ex] <http://example.org/>
+
+# Document {=ex:doc .ex:Article label}
+
+- also known as _Artificial Intelligence_{ex:altLabel}`;
+            const result = parse({ text: md });
+            assert(hasQuad(result.quads, 'http://example.org/doc', 'http://example.org/altLabel', 'Artificial Intelligence'),
+                `Expected altLabel "Artificial Intelligence", got ${JSON.stringify(result.quads.map(q => q.object.value))}`);
+            assert(!hasQuad(result.quads, 'http://example.org/doc', 'http://example.org/altLabel', 'also known as _Artificial Intelligence_'),
+                'List item text should not become the literal');
+            assert(result.md.includes('- also known as _Artificial Intelligence_'),
+                'Clean md should keep item text and drop the annotation');
+            assert(!result.md.includes('{ex:altLabel}'), 'Annotation should be stripped from md');
+        }
+    },
+    {
+        name: 'Block carriers - trailing annotation binds to inline carrier (blockquote)',
+        fn: () => {
+            const md = `[ex] <http://example.org/>
+
+# Document {=ex:doc .ex:Article label}
+
+> also known as _Artificial Intelligence_{ex:altLabel}`;
+            const result = parse({ text: md });
+            assert(hasQuad(result.quads, 'http://example.org/doc', 'http://example.org/altLabel', 'Artificial Intelligence'),
+                `Expected altLabel "Artificial Intelligence", got ${JSON.stringify(result.quads.map(q => q.object.value))}`);
+        }
+    },
+    {
+        name: 'Block carriers - trailing annotation binds to inline carrier (heading)',
+        fn: () => {
+            const md = `[ex] <http://example.org/>
+
+# Document {=ex:doc .ex:Article label}
+
+## Sub _em_{ex:altLabel}`;
+            const result = parse({ text: md });
+            assert(hasQuad(result.quads, 'http://example.org/doc', 'http://example.org/altLabel', 'em'),
+                `Expected altLabel "em", got ${JSON.stringify(result.quads.map(q => q.object.value))}`);
+        }
+    },
+    {
+        name: 'Block carriers - bare trailing annotation still claims whole item (list)',
+        fn: () => {
+            const md = `[ex] <http://example.org/>
+
+# Document {=ex:doc .ex:Article label}
+
+- plain value {ex:altLabel}`;
+            const result = parse({ text: md });
+            assert(hasQuad(result.quads, 'http://example.org/doc', 'http://example.org/altLabel', 'plain value'),
+                `Expected altLabel "plain value", got ${JSON.stringify(result.quads.map(q => q.object.value))}`);
+        }
+    },
+    {
+        name: 'Block carriers - carrier mid-item does not steal trailing annotation',
+        fn: () => {
+            const md = `[ex] <http://example.org/>
+
+# Document {=ex:doc .ex:Article label}
+
+- see [docs](http://d) for details {ex:note}`;
+            const result = parse({ text: md });
+            assert(hasQuad(result.quads, 'http://example.org/doc', 'http://example.org/note', 'see [docs](http://d) for details'),
+                `Expected note with whole item text, got ${JSON.stringify(result.quads.map(q => [q.predicate.value, q.object.value]))}`);
+        }
     }
 ];

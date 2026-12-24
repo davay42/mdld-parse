@@ -42,7 +42,7 @@ function hasUrlScheme(url) {
 function splitTrailingAttrs(text) {
     let end = text.length;
     while (end > 0 && isSpaceChar(text[end - 1])) end--;
-    if (end === 0 || text[end - 1] !== '}') return { text, attrs: null };
+    if (end === 0 || text[end - 1] !== '}') return { text, attrs: null, mdText: text };
 
     const closeIdx = end - 1;
     const prevClose = text.lastIndexOf('}', closeIdx - 1);
@@ -50,9 +50,18 @@ function splitTrailingAttrs(text) {
     for (let i = prevClose + 1; i < closeIdx; i++) {
         if (text[i] === '{') { openIdx = i; break; }
     }
-    if (openIdx === -1 || openIdx + 1 === closeIdx) return { text, attrs: null };
+    if (openIdx === -1 || openIdx + 1 === closeIdx) return { text, attrs: null, mdText: text };
 
-    return { text: text.slice(0, openIdx).trim(), attrs: text.slice(openIdx + 1, closeIdx) };
+    const stripped = text.slice(0, openIdx).trim();
+    // An inline carrier ending at this annotation owns it — leave the {...}
+    // in the content so scanInlineCarriers binds it to the carrier (e.g. the
+    // emphasis in `- also known as _AI_{skos:altLabel}`), matching paragraph
+    // semantics. Only a bare trailing {...} stays a block-level annotation.
+    const claimed = scanInlineCarriers(text.slice(0, end)).some(c =>
+        c.attrs && c.attrsRange && c.attrsRange[1] === end);
+    if (claimed) return { text: text.slice(0, end), attrs: null, mdText: stripped };
+
+    return { text: stripped, attrs: text.slice(openIdx + 1, closeIdx), mdText: stripped };
 }
 
 /**
@@ -146,12 +155,15 @@ export function detectHeading(line) {
     const split = splitTrailingAttrs(line.slice(contentStart));
     let content = split.text;
     const attrs = split.attrs;
+    let mdContent = split.mdText;
 
     // CommonMark closing sequence: optional spaces + #+ + optional spaces
     content = content.replace(/[ \t]+#+[ \t]*$/, '');
     if (/^#+$/.test(content)) content = '';
+    mdContent = mdContent.replace(/[ \t]+#+[ \t]*$/, '');
+    if (/^#+$/.test(mdContent)) mdContent = '';
 
-    return { depth, content, attrs };
+    return { depth, content, attrs, mdContent };
 }
 
 /**
@@ -196,8 +208,9 @@ export function detectList(line) {
     const split = splitTrailingAttrs(line.slice(contentStart));
     const content = split.text;
     const attrs = split.attrs;
+    const mdContent = split.mdText;
 
-    return { indent, marker, content, attrs };
+    return { indent, marker, content, attrs, mdContent };
 }
 
 /**
@@ -217,8 +230,9 @@ export function detectBlockquote(line) {
     const split = splitTrailingAttrs(line.slice(contentStart));
     const content = split.text;
     const attrs = split.attrs;
+    const mdContent = split.mdText;
 
-    return { content, attrs };
+    return { content, attrs, mdContent };
 }
 
 /**
