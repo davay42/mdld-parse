@@ -1,5 +1,19 @@
 # MD-LD evolution
 
+
+## v1.3.4 Highlight and editor performance
+
+1. Scroll handling is now lazy (onScroll)
+
+The document-scroll branch used to call getBoundingClientRect() synchronously on every scroll event, for each of the ~4 highlight layers — up to 4 forced layouts per scroll tick.
+Now: a requestAnimationFrame coalesces it to at most one layout read per frame per layer, and an IntersectionObserver (rootMargin: '50% 0px', matching the measurement band's slack) skips the check entirely while the element is outside the padded viewport — which is the common case for #mdld/#md-output/#ttl inside collapsed <details>. Re-entering the viewport fires redraw() once.
+destroy() disconnects the observer and cancels the pending frame.
+2. getIRIColor() is memoized — span tints repeat the same IRIs constantly, so getColorHash() now runs once per unique IRI (soft cap at 4096 entries) instead of once per span per draw.
+
+3. highlightElement() is a no-op when nothing changed — previously every call (i.e., every 300 ms parse cycle × 3 targets) rewrote textContent, forcing DOM teardown + re-layout + full semanticSpans re-parse even when the generated text was identical. Now it compares first: same text + no options → returns the existing layer untouched; changed text or explicit options → behaves as before.
+
+Net effect while typing: keystrokes still update the editor's own layer once per frame (that's the design), but the three read-only outputs now cost zero work when their content didn't change, page scrolling costs one cheap rect check per frame only for layers near the viewport, and color hashing is amortized to once per IRI.
+
 ## v1.3.2 List shape fix (2026-12-12)
 
 Fixed list shape validation to properly handle list structures.
