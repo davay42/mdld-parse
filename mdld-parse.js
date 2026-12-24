@@ -7068,7 +7068,12 @@ function highlight(element, options = {}) {
 		const area = element.getBoundingClientRect();
 		band = null;
 		shown = [0, 0];
-		if (!area.width || !area.height) return layer.replaceChildren();
+		if (!area.width || !area.height) {
+			layer.replaceChildren();
+			svg.style.width = svg.style.height = "0px";
+			svg.style.transform = "";
+			return;
+		}
 		const at = svg.getBoundingClientRect();
 		const style = svg.style;
 		style.width = `${area.width}px`;

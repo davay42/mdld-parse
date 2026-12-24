@@ -374,7 +374,14 @@ export function highlight(element, options = {}) {
         const area = element.getBoundingClientRect();
         band = null;
         shown = [0, 0];
-        if (!area.width || !area.height) return layer.replaceChildren();
+        if (!area.width || !area.height) {
+            // Hidden target: collapse the overlay too, or its last measured
+            // box keeps contributing layout/scroll overflow as an orphan SVG.
+            layer.replaceChildren();
+            svg.style.width = svg.style.height = '0px';
+            svg.style.transform = '';
+            return;
+        }
 
         // Sit exactly over the element, wherever its parent placed the SVG.
         const at = svg.getBoundingClientRect();
