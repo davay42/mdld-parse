@@ -163,14 +163,6 @@
             border-radius: 4px;
         }
 
-        /* Off-screen highlighted text must not be repainted on every frame */
-        #mdld,
-        #md-output,
-        #ttl {
-            content-visibility: auto;
-            contain-intrinsic-size: auto 400px;
-        }
-
         /* Let a one-finger vertical swipe scroll the page over the graphs */
         @media (pointer: coarse) {
             quad-graph {
@@ -184,7 +176,7 @@
         import { render } from './src/render.js'
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import { loadExample as loadExampleData } from './web/examples.js';
-        import { highlightElement, getIRIColor, TOKEN_COLORS } from './src/highlight.js';
+        import { getIRIColor } from './src/highlight.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
@@ -207,24 +199,7 @@
 
         let lastParse = null;
         let lastQuads = null;
-
-        // Compare quads to detect actual changes
-        function quadsEqual(quads1, quads2) {
-            if (!quads1 && !quads2) return true;
-            if (!quads1 || !quads2) return false;
-            if (quads1.length !== quads2.length) return false;
-
-            // Create string representations for comparison
-            const str1 = quads1.map(q =>
-                `${q.subject.value}|${q.predicate.value}|${q.object.termType}|${q.object.value}|${q.object.language || ''}|${q.object.datatype?.value || ''}`
-            ).sort().join('\n');
-
-            const str2 = quads2.map(q =>
-                `${q.subject.value}|${q.predicate.value}|${q.object.termType}|${q.object.value}|${q.object.language || ''}|${q.object.datatype?.value || ''}`
-            ).sort().join('\n');
-
-            return str1 === str2;
-        }
+        let lastGraphText = null;
 
         function shortenForDisplay(iri, context = {}) {
             if (!iri) return '';
@@ -530,6 +505,105 @@
             }
         }
 
+        // Graph-derived panels — only re-rendered when the canonical graph changed
+        function updateGraphPanels(result, context, quads) {
+            // Update statements graph with elevated statements
+            const statementsGraphElement = document.getElementById('statements-graph');
+            const statementsStats = document.getElementById('statements-stats');
+            const statementsBlock = document.getElementById('statements-graph-block');
+            const hasStatements = !!(result.statements && result.statements.length > 0);
+            if (statementsBlock) statementsBlock.style.display = hasStatements ? '' : 'none';
+            if (statementsGraphElement && hasStatements) {
+                // Use elevated statements from the parse result
+                statementsGraphElement.quads = result.statements;
+                statementsGraphElement.context = context;
+                statementsStats.textContent = `${result.statements.length} elevated statements`;
+            } else if (statementsGraphElement) {
+                statementsGraphElement.quads = [];
+                statementsGraphElement.context = context;
+                statementsStats.textContent = 'No elevated statements';
+            }
+
+            // SHACL validation + POJO extraction (documents without shapes show a notice)
+            try {
+                const shaclReport = validate({ quads: result.quads, context });
+                const vStats = document.getElementById('shacl-stats');
+                const vOut = document.getElementById('shacl-output');
+                if (vStats) vStats.textContent = shaclReport.conforms ? 'conforms' : `${shaclReport.violations.length} violations`;
+                if (vOut) {
+                    if (shaclReport.conforms) {
+                        vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
+                    } else {
+                        const MAX_VIOLATIONS = 50;
+                        const cards = shaclReport.violations.slice(0, MAX_VIOLATIONS)
+                            .map(v => renderViolationCard(v, context)).join('');
+                        const more = shaclReport.violations.length > MAX_VIOLATIONS
+                            ? `<div class="notice">…and ${shaclReport.violations.length - MAX_VIOLATIONS} more violations</div>` : '';
+                        vOut.innerHTML = cards + more;
+                    }
+                }
+            } catch (e) {
+                const vStats = document.getElementById('shacl-stats');
+                const vOut = document.getElementById('shacl-output');
+                if (vStats) vStats.textContent = '';
+                if (vOut) vOut.innerHTML = `<div class="notice">No SHACL shapes: ${escapeHtml(e.message)}</div>`;
+            }
+            try {
+                // Extract per sh:NodeShape — each shape is an independent projection
+                const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+                const SH_NODE = 'http://www.w3.org/ns/shacl#NodeShape';
+                const shapeIris = [...new Set(result.quads
+                    .filter(q => q.predicate.value === RDF_TYPE && q.object.value === SH_NODE)
+                    .map(q => q.subject.value))];
+                const pojoTabs = {};
+                let total = 0;
+                for (const iri of shapeIris) {
+                    const byNode = extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
+                    const keys = Object.keys(byNode);
+                    if (!keys.length) continue;
+                    total += keys.length;
+                    const label = quads.find(q => q.subject.value === iri && q.predicate.value === 'http://www.w3.org/2000/01/rdf-schema#label')?.object.value || shortenIRI(iri, context)
+                    pojoTabs[`${label} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
+                }
+
+                const pStats = document.getElementById('pojo-stats');
+                const pOut = document.getElementById('pojo-output');
+                const tabsEl = document.getElementById('pojo-tabs');
+                if (pStats) pStats.textContent = `${total} records across ${Object.keys(pojoTabs).length} shapes`;
+                if (tabsEl) {
+                    tabsEl.innerHTML = '';
+                    for (const [name, pojObj] of Object.entries(pojoTabs)) {
+                        const btn = document.createElement('button');
+                        btn.className = 'button secondary';
+                        btn.textContent = name;
+                        btn.style.backgroundColor = getColorHash(expandIRI(name.split(' ')[0], context)).lch;
+                        btn.onclick = () => {
+                            window.pojoActive = pojObj;
+                            if (pOut) pOut.innerHTML = renderRecordCards(pojObj, context) || '<div class="notice">No records.</div>';
+                            tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
+                            btn.classList.add('primary');
+                        };
+                        tabsEl.appendChild(btn);
+                    }
+                    const first = tabsEl.querySelector('button');
+                    if (first) {
+                        first.click();
+                    } else {
+                        window.pojoActive = null;
+                        if (pOut) pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
+                    }
+                } else if (pOut) {
+                    window.pojoActive = null;
+                    pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
+                }
+            } catch (e) {
+                const pStats = document.getElementById('pojo-stats');
+                const pOut = document.getElementById('pojo-output');
+                if (pStats) pStats.textContent = '';
+                if (pOut) pOut.innerHTML = `<div class="notice">No extractable shape: ${escapeHtml(e.message)}</div>`;
+            }
+        }
+
         // Parse MD-LD
         window.parseMDLD = function () {
             const input = jar ? jar.toString() : '';
@@ -573,65 +647,29 @@
                 const { quads, context, primarySubject } = result;
                 delete context['@vocab']
 
-                // Check if quads actually changed
-                const quadsChanged = !quadsEqual(quads, lastQuads);
                 lastQuads = quads;
 
-                const writer = new Writer({
-                    format: 'Turtle',
-                    prefixes: context
-                });
-
-                const store = new Store();
-                store.addQuads(quads);
-                writer.addQuads(store.getQuads())
-                writer.end((error, ttlResult) => {
-                    const ttlDiv = document.getElementById('ttl');
-                    if (error) {
-                        ttlDiv.textContent = 'Error: ' + error;
-                        currentTTL = '';
-                    } else {
-                        ttlDiv.textContent = ttlResult || 'No TTL output generated';
-                        currentTTL = ttlResult || '';
-                    }
-                });
-
-                // Generate MDLD from quads
+                // generate() is the canonical serialization of quads + context +
+                // primarySubject — identical text means every graph-derived view
+                // (TTL, graphs, SHACL, POJO) is unchanged and can be skipped.
+                let mdldText = '', graphChanged = true;
                 try {
-                    const { text: mdldText } = generate({ quads, context, primarySubject });
-                    const mdldDiv = document.getElementById('mdld');
-                    if (mdldDiv) {
-                        highlightElement(mdldDiv, mdldText || 'No MDLD output generated');
-                        currentMDLD = mdldText || '';
-                    }
+                    mdldText = generate({ quads, context, primarySubject }).text || '';
+                    graphChanged = mdldText !== lastGraphText;
+                    lastGraphText = mdldText;
+                    currentMDLD = mdldText;
                 } catch (err) {
                     console.error('Error generating MDLD:', err);
-                    const mdldDiv = document.getElementById('mdld');
-                    if (mdldDiv) {
-                        mdldDiv.textContent = 'Error generating MDLD: ' + err.message;
-                        currentMDLD = '';
-                    }
+                    currentMDLD = '';
+                    lastGraphText = null;
                 }
 
                 // Clean markdown — parse().md with all annotations stripped,
                 // for copying into semantic-condensation tests
-                try {
-                    currentMD = result.md || '';
-                    const mdDiv = document.getElementById('md-output');
-                    if (mdDiv) {
-                        highlightElement(mdDiv, currentMD || 'No markdown output generated');
-                    }
-                } catch (err) {
-                    console.error('Error generating markdown:', err);
-                    const mdDiv = document.getElementById('md-output');
-                    if (mdDiv) {
-                        mdDiv.textContent = 'Error generating markdown: ' + err.message;
-                    }
-                    currentMD = '';
-                }
+                currentMD = result.md || '';
 
-                // Update RDF graph viewer only if quads changed
-                if (quadsChanged) {
+                // Update RDF graph viewer only when the canonical graph changed
+                if (graphChanged) {
                     const graphElement = document.getElementById('quad-graph');
                     if (graphElement) {
                         graphElement.context = context;
@@ -650,102 +688,11 @@
                     primarySubjectDiv.style.color = 'var(--text-secondary, #6b7280)';
                 }
 
-                // Update statements graph with elevated statements
-                const statementsGraphElement = document.getElementById('statements-graph');
-                const statementsStats = document.getElementById('statements-stats');
-                if (statementsGraphElement && result.statements && result.statements.length > 0) {
-                    // Use elevated statements from the parse result
-                    statementsGraphElement.quads = result.statements;
-                    statementsGraphElement.context = context;
-                    statementsStats.textContent = `${result.statements.length} elevated statements`;
-                } else if (statementsGraphElement) {
-                    statementsGraphElement.quads = [];
-                    statementsGraphElement.context = context;
-                    statementsStats.textContent = 'No elevated statements';
-                }
-
-                // SHACL validation + POJO extraction (documents without shapes show a notice)
-                try {
-                    const shaclReport = validate({ quads: result.quads, context });
-                    const vStats = document.getElementById('shacl-stats');
-                    const vOut = document.getElementById('shacl-output');
-                    if (vStats) vStats.textContent = shaclReport.conforms ? 'conforms' : `${shaclReport.violations.length} violations`;
-                    if (vOut) {
-                        if (shaclReport.conforms) {
-                            vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
-                        } else {
-                            const MAX_VIOLATIONS = 50;
-                            const cards = shaclReport.violations.slice(0, MAX_VIOLATIONS)
-                                .map(v => renderViolationCard(v, context)).join('');
-                            const more = shaclReport.violations.length > MAX_VIOLATIONS
-                                ? `<div class="notice">…and ${shaclReport.violations.length - MAX_VIOLATIONS} more violations</div>` : '';
-                            vOut.innerHTML = cards + more;
-                        }
-                    }
-                } catch (e) {
-                    const vStats = document.getElementById('shacl-stats');
-                    const vOut = document.getElementById('shacl-output');
-                    if (vStats) vStats.textContent = '';
-                    if (vOut) vOut.innerHTML = `<div class="notice">No SHACL shapes: ${escapeHtml(e.message)}</div>`;
-                }
-                try {
-                    // Extract per sh:NodeShape — each shape is an independent projection
-                    const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
-                    const SH_NODE = 'http://www.w3.org/ns/shacl#NodeShape';
-                    const shapeIris = [...new Set(result.quads
-                        .filter(q => q.predicate.value === RDF_TYPE && q.object.value === SH_NODE)
-                        .map(q => q.subject.value))];
-                    const pojoTabs = {};
-                    let total = 0;
-                    for (const iri of shapeIris) {
-                        const byNode = extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
-                        const keys = Object.keys(byNode);
-                        if (!keys.length) continue;
-                        total += keys.length;
-                        const label = quads.find(q => q.subject.value === iri && q.predicate.value === 'http://www.w3.org/2000/01/rdf-schema#label')?.object.value || shortenIRI(iri, context)
-                        pojoTabs[`${label} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
-                    }
-
-                    const pStats = document.getElementById('pojo-stats');
-                    const pOut = document.getElementById('pojo-output');
-                    const tabsEl = document.getElementById('pojo-tabs');
-                    if (pStats) pStats.textContent = `${total} records across ${Object.keys(pojoTabs).length} shapes`;
-                    if (tabsEl) {
-                        tabsEl.innerHTML = '';
-                        for (const [name, pojObj] of Object.entries(pojoTabs)) {
-                            const btn = document.createElement('button');
-                            btn.className = 'button secondary';
-                            btn.textContent = name;
-                            btn.style.backgroundColor = getColorHash(expandIRI(name.split(' ')[0], context)).lch;
-                            btn.onclick = () => {
-                                window.pojoActive = pojObj;
-                                if (pOut) pOut.innerHTML = renderRecordCards(pojObj, context) || '<div class="notice">No records.</div>';
-                                tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
-                                btn.classList.add('primary');
-                            };
-                            tabsEl.appendChild(btn);
-                        }
-                        const first = tabsEl.querySelector('button');
-                        if (first) {
-                            first.click();
-                        } else {
-                            window.pojoActive = null;
-                            if (pOut) pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
-                        }
-                    } else if (pOut) {
-                        window.pojoActive = null;
-                        pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
-                    }
-                } catch (e) {
-                    const pStats = document.getElementById('pojo-stats');
-                    const pOut = document.getElementById('pojo-output');
-                    if (pStats) pStats.textContent = '';
-                    if (pOut) pOut.innerHTML = `<div class="notice">No extractable shape: ${escapeHtml(e.message)}</div>`;
-                }
+                if (graphChanged) updateGraphPanels(result, context, quads);
 
                 // Convert quads to readable format
 
-                stats.textContent = `${result.quads.length} quads • ${duration}ms${quadsChanged ? '' : ' (no change)'}`;
+                stats.textContent = `${result.quads.length} quads • ${duration}ms${graphChanged ? '' : ' (no change)'}`;
                 updatePreview();
 
 
@@ -924,17 +871,8 @@
             if (output) output.textContent = 'Quads will appear here...';
             document.getElementById('parse-stats').textContent = '';
 
-            // Clear TTL content and graph viewer
-            currentTTL = '';
+            // Clear clipboard payloads and graph viewer
             currentMD = '';
-            const mdDiv = document.getElementById('md-output');
-            if (mdDiv) {
-                mdDiv.textContent = 'Markdown will appear here...';
-            }
-            const ttlDiv = document.getElementById('ttl');
-            if (ttlDiv) {
-                ttlDiv.textContent = 'TTL loading...';
-            }
             const graphElement = document.getElementById('rdf-graph');
             if (graphElement) {
                 graphElement.quads = [];
@@ -943,6 +881,7 @@
 
             lastParse = null;
             lastQuads = null;
+            lastGraphText = null;
         };
 
         // Auto-parse on input change
@@ -1073,25 +1012,45 @@
 
 
 
-        // TTL Export functionality
-        let currentTTL = '';
+        // TTL Export functionality — serialized lazily on demand, cached per graph
         let currentMDLD = '';
         let currentMD = '';
 
+        let ttlCache = { key: null, promise: null };
+        function getTTL() {
+            if (!lastParse) return Promise.resolve('');
+            const key = lastGraphText;
+            if (ttlCache.key !== key) {
+                const { quads, context } = lastParse.result;
+                ttlCache = {
+                    key,
+                    promise: new Promise((resolve) => {
+                        const writer = new Writer({ format: 'Turtle', prefixes: context });
+                        const store = new Store();
+                        store.addQuads(quads);
+                        writer.addQuads(store.getQuads());
+                        writer.end((error, ttlResult) => resolve(error ? '' : (ttlResult || '')));
+                    })
+                };
+            }
+            return ttlCache.promise;
+        }
+
         // Copy TTL to clipboard
         document.getElementById('copy-ttl-btn').addEventListener('click', async () => {
-            if (!currentTTL) {
+            const ttl = await getTTL();
+            if (!ttl) {
                 showNotification('No TTL content to copy', 'error');
                 return;
             }
 
             try {
-                await navigator.clipboard.writeText(currentTTL);
+                await navigator.clipboard.writeText(ttl);
                 showNotification('TTL copied to clipboard!', 'success');
             } catch (err) {
                 // Fallback for older browsers
                 const textArea = document.createElement('textarea');
-                textArea.value = currentTTL;
+                textArea.value = ttl;
                 document.body.appendChild(textArea);
                 textArea.select();
                 document.execCommand('copy');
@@ -1101,13 +1060,14 @@
         });
 
         // Download TTL file
-        document.getElementById('download-ttl-btn').addEventListener('click', () => {
-            if (!currentTTL) {
+        document.getElementById('download-ttl-btn').addEventListener('click', async () => {
+            const ttl = await getTTL();
+            if (!ttl) {
                 showNotification('No TTL content to download', 'error');
                 return;
             }
 
-            const blob = new Blob([currentTTL], { type: 'text/turtle' });
+            const blob = new Blob([ttl], { type: 'text/turtle' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1526,15 +1486,19 @@
                 <quad-graph id="quad-graph"></quad-graph>
 
 
-                <div class="panel" style="z-index:100; overflow-y:scroll; overscroll-behavior: none;">
+                <div class="panel"
+                    style="z-index:100; position:relative; overflow-y:scroll; overscroll-behavior: none;">
+                    <span id="parse-stats"
+                        style="position:absolute; top:0; right:0; padding:0.5rem;font-size:12px;opacity:0.8;"
+                        class="stats"></span>
 
                     <div id="primary-subject" class="font-bold"
                         style="word-break: break-all; padding-top:1rem; margin:1rem;">No
                         primary subject found...</div>
-                    <span id="parse-stats" class="stats"></span>
+
 
                     <!-- POJO Extraction -->
-                    <div class="panel" style="position:sticky;top:0;z-index:100;">
+                    <div class="panel">
                         <div class="panel-header">
                             <span>Extraction (POJO)</span>
                             <span style="flex: auto;"></span>
@@ -1551,7 +1515,7 @@
                     </div>
 
                     <!-- SHACL Validation -->
-                    <div class="panel" style="position:sticky;top:0;z-index:101;">
+                    <div class="panel">
                         <div class="panel-header">
                             <span>SHACL Validation</span>
                             <span style="flex: auto;"></span>
@@ -1567,7 +1531,7 @@
 
 
                     <!-- Statements Graph Display -->
-                    <details class="details" style="position:sticky;top:0;z-index:102;">
+                    <details id="statements-graph-block" class="details">
                         <summary>
                             <span>Statements Graph</span>
                             <span style="flex: auto;"></span>
@@ -1581,8 +1545,9 @@
                         </div>
                     </details>
 
-                    <details class="details" style="position:sticky;top:0;z-index:103;">
-                        <summary>
+                    <!-- TTL export (serialized lazily on copy/download) -->
+                    <div class="panel">
+                        <div class="panel-header">
                             <span>TTL</span>
                             <span style="flex: 1"></span>
                             <label id="import-ttl-btn" class="button secondary" title="Convert TTL to MDLD">🗂️
@@ -1595,21 +1560,12 @@
                             <button id="download-ttl-btn" class="button primary" title="Download TTL file">
                                 💾 Download
                             </button>
-                        </summary>
-                        <!-- TTL Output Section (Collapsible) -->
-                        <div class="m-2 flex flex-col">
-                            <div class="flex gap-2"></div>
-                            <pre
-                                class="w-full min-h-32 max-h-72 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded">
-                    <code id="ttl" class="language-turtle text-xs block">
-                        TTL loading...</code>
-                </pre>
                         </div>
-                    </details>
+                    </div>
 
-                    <!-- MDLD Output Section -->
-                    <details class="details" style="position:sticky;top:0;z-index:104;overflow: hidden;">
-                        <summary>
+                    <!-- MDLD export -->
+                    <div class="panel">
+                        <div class="panel-header">
                             <span>Canonical MDLD</span>
                             <span style="flex: 1"></span>
                             <button id="copy-mdld-btn" class="button secondary" title="Copy MDLD to clipboard">
@@ -1618,20 +1574,12 @@
                             <button id="download-mdld-btn" class="button primary" title="Download MDLD file">
                                 💾 Download
                             </button>
-                        </summary>
-                        <div class="flex flex-col">
-                            <div class="flex gap-2"></div>
-                            <pre
-                                class="w-full p-4 min-h-32 max-h-72 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded">
-                    <code id="mdld" class="language-markdown text-xs block">
-                        MDLD will appear here...</code>
-                </pre>
                         </div>
-                    </details>
+                    </div>
 
-                    <!-- Clean Markdown Output Section (parse().md — annotations stripped) -->
-                    <details class="details" style="position:sticky;top:0;z-index:105;">
-                        <summary>
+                    <!-- Clean markdown export (parse().md — annotations stripped) -->
+                    <div class="panel">
+                        <div class="panel-header">
                             <span>Markdown</span>
                             <span style="flex: 1"></span>
                             <button id="copy-md-btn" class="button secondary" title="Copy markdown to clipboard">
@@ -1640,14 +1588,8 @@
                             <button id="download-md-btn" class="button primary" title="Download markdown file">
                                 💾 Download
                             </button>
-                        </summary>
-                        <div class="flex flex-col">
-                            <pre class="w-full p-4 overflow-y-auto border border-gray-600 dark:border-gray-500 rounded"
-                                style="background: var(--bg-primary, transparent);max-height:40svh">
-                            <code id="md-output" class="language-markdown text-xs block">Markdown will appear here...</code>
-                        </pre>
                         </div>
-                    </details>
+                    </div>
 
                 </div>
             </div>
