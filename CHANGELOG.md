@@ -1,6 +1,17 @@
 # MD-LD evolution
 
 
+## v1.3.5 Block-carrier annotation precedence
+
+### Fixed
+- **Trailing `{...}` inside block carriers now yields to inline carriers** (closes #6) — previously `splitTrailingAttrs()` claimed any end-of-line `{...}` for the heading/list-item/blockquote itself, so `- also known as _Artificial Intelligence_{skos:altLabel}` produced `altLabel "also known as _Artificial Intelligence_"` (raw markdown and all) instead of `altLabel "Artificial Intelligence"`. Now `splitTrailingAttrs()` runs the real inline scanner and checks whether a carrier's `attrsRange` ends exactly at the trailing annotation: if so, the `{...}` stays in the content and binds to that carrier — identical semantics to paragraphs. Only a *bare* trailing `{...}` (touching no inline carrier) is still claimed by the block, preserving the `- value {p}` shorthand. Applies uniformly to `#` headings, `-`/`*`/`+`/ordered list items, and `>` blockquotes; clean-markdown output strips the annotation via a new `mdText` field while token text keeps it for carrier scanning and preview rendering
+
+### Docs
+- **Spec updated** — `spec/Spec.md` gained a "Precedence inside block carriers" subsection with examples; `Spec-compact.md` and `Spec-ultra.md` state the rule inline; README Syntax Quick Reference documents it under "Block vs Inline Carrier Precedence"
+
+### Verification
+- 229 tests pass (5 new regression tests covering claimed-vs-bare precedence across list/blockquote/heading)
+
 ## v1.3.4 Highlight and editor performance
 
 1. Scroll handling is now lazy (onScroll)
