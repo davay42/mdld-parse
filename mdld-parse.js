@@ -7064,7 +7064,6 @@ function highlight(element, options = {}) {
 	function draw() {
 		cancelAnimationFrame(frame);
 		frame = 0;
-		if (stale) read();
 		const area = element.getBoundingClientRect();
 		band = null;
 		shown = [0, 0];
@@ -7074,6 +7073,7 @@ function highlight(element, options = {}) {
 			svg.style.transform = "";
 			return;
 		}
+		if (stale) read();
 		const at = svg.getBoundingClientRect();
 		const style = svg.style;
 		style.width = `${area.width}px`;
@@ -7185,6 +7185,7 @@ function highlight(element, options = {}) {
 	};
 	function spanAt(x, y) {
 		if (stale) draw();
+		if (!index) return;
 		let hit;
 		for (let n = shown[0]; n < shown[1]; n++) {
 			const span = spans[n];

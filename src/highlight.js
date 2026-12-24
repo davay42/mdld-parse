@@ -370,18 +370,19 @@ export function highlight(element, options = {}) {
     function draw() {
         cancelAnimationFrame(frame);
         frame = 0;
-        if (stale) read();
         const area = element.getBoundingClientRect();
         band = null;
         shown = [0, 0];
         if (!area.width || !area.height) {
             // Hidden target: collapse the overlay too, or its last measured
             // box keeps contributing layout/scroll overflow as an orphan SVG.
+            // Skip read() — a hidden element's spans can't be seen anyway.
             layer.replaceChildren();
             svg.style.width = svg.style.height = '0px';
             svg.style.transform = '';
             return;
         }
+        if (stale) read();
 
         // Sit exactly over the element, wherever its parent placed the SVG.
         const at = svg.getBoundingClientRect();
@@ -476,6 +477,7 @@ export function highlight(element, options = {}) {
     // Narrowest span with an IRI at a viewport point; looks only at what is drawn.
     function spanAt(x, y) {
         if (stale) draw();
+        if (!index) return;                                     // never read while hidden
         let hit;
         for (let n = shown[0]; n < shown[1]; n++) {
             const span = spans[n];
