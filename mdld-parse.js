@@ -6752,9 +6752,16 @@ var STYLES = {
 		color: "var(--mdld-retract,#dc2626)"
 	}
 };
+var iriColorCache = /* @__PURE__ */ new Map();
 function getIRIColor(iri = "") {
-	const { h, lch } = getColorHash(iri);
-	return `var(--mdld-iri-${h % 16},${lch})`;
+	let color = iriColorCache.get(iri);
+	if (color === void 0) {
+		const { h, lch } = getColorHash(iri);
+		color = `var(--mdld-iri-${h % 16},${lch})`;
+		if (iriColorCache.size > 4096) iriColorCache.clear();
+		iriColorCache.set(iri, color);
+	}
+	return color;
 }
 function semanticSpans(text = "", { context } = {}) {
 	const ctx = {
@@ -7195,17 +7202,30 @@ function highlight(element, options = {}) {
 			detail
 		}));
 	};
+	let nearViewport = true, scrollFrame = 0;
+	const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+		for (const entry of entries) {
+			nearViewport = entry.isIntersecting;
+			if (nearViewport) redraw();
+		}
+	}, { rootMargin: "50% 0px" }) : null;
+	io?.observe(element);
 	const onScroll = ({ target }) => {
 		if (target === element) {
 			if (!band) return redraw();
 			const dx = band.x - element.scrollLeft, dy = band.y - element.scrollTop;
 			layer.setAttribute("transform", `translate(${dx} ${dy})`);
 			if (Math.abs(dy) > band.slack || dx) redraw();
-		} else if (target === document || target.contains?.(element)) {
+			return;
+		}
+		if (target !== document && !target.contains?.(element)) return;
+		if (!nearViewport) return;
+		scrollFrame ||= requestAnimationFrame(() => {
+			scrollFrame = 0;
 			const area = element.getBoundingClientRect();
 			const top = Math.max(0, -area.top), bottom = Math.min(area.height, window.innerHeight - area.top);
 			if (bottom > top && (!band || top < band.top || bottom > band.bottom)) redraw();
-		}
+		});
 	};
 	const observer = new ResizeObserver(redraw);
 	observer.observe(element);
@@ -7237,6 +7257,8 @@ function highlight(element, options = {}) {
 		},
 		destroy() {
 			cancelAnimationFrame(frame);
+			cancelAnimationFrame(scrollFrame);
+			io?.disconnect();
 			observer.disconnect();
 			element.removeEventListener("dblclick", onDoubleClick);
 			element.removeEventListener("contentvisibilityautostatechange", redraw);
@@ -7254,10 +7276,15 @@ function highlight(element, options = {}) {
 /** Set the text of a read-only view and highlight it, reusing its layer. */
 function highlightElement(element, text = "", options) {
 	if (!DOM || !element) return null;
-	element.textContent = text ?? "";
+	const value = text ?? "";
 	const existing = layers.get(element);
-	if (!existing?.connected) return highlight(element, options);
-	existing.configure(options);
+	if (!existing?.connected) {
+		element.textContent = value;
+		return highlight(element, options);
+	}
+	const changed = element.textContent !== value;
+	if (changed) element.textContent = value;
+	if (changed || options !== void 0) existing.configure(options);
 	return existing;
 }
 var clearHighlights = (element) => layers?.get(element)?.destroy();
