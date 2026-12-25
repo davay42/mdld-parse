@@ -23,6 +23,14 @@ Grammar reference and few-shot learning examples showing syntax in context.
 
 [Atlas](/examples/atlas/README.md) - example world-model game builder driven by graph shapes evaluation with [mdld-parse.js](https://mdld.js.org/mdld-parse.js)
 
+### 🎲 Games as Documents
+
+SHACL violations *are* the game loop — paste into the playground and answer the prompts by appending MD-LD:
+
+- [The Universal Relay](./games/relay.md) — the minimum viable state machine: actor + action + successor per state, violations arrive one at a time and the game is winnable. `relay.mjs` plays randomized games driven by `evaluate()`.
+- [The Long Watch](./games/long-watch.md) — a lighthouse vigil: keeper, die roll (1–6 integer), log line, then `sh:or` chooses continue-or-dawn. Canonical text generated from quads via `generate()`.
+- [The Chess Scorebook](./games/chess.md) — a finished game as a validated document: SAN pattern, move numbers, `sh:class` enforces ply alternation, gate shapes require successor-XOR-result. Board legality is out of scope — the shapes police the scorebook, not the chess.
+
 
 
 <iframe loading="lazy" src="/examples/atlas/embed.html" width="100%" height="600px"></iframe>
