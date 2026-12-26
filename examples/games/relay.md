@@ -32,4 +32,4 @@ Opens on Turn 1:
 
 ## Turn 2 {=#t2 .re:Turn ?re:hasNext label}
 [Bob] {+re:bob ?re:hasActor}
-[errewrwerwevr] {re:hasAction}
+[Second player move] {re:hasAction}
