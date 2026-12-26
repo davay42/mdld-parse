@@ -95,7 +95,7 @@ while (steps++ < MAX_STEPS) {
       line = '[The End] {ex:hasEnd}';
     } else {
       states++;
-      line = `# Turn ${states} {=ex:game#t${states} .ex:State ?ex:hasNext label}`;
+      line = `# Turn ${states} {=ex:game#t${states} .ex:Turn .ex:hasNext label}`;
     }
   } else {
     // Action gate (ex:Relay sh:not) or any hasAction path violation.
