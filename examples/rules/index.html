@@ -1,54 +1,204 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Universal Relay</title>
-<script type="importmap">{"imports":{"mdld-parse":"https://cdn.jsdelivr.net/npm/mdld-parse@1.3.6/dist/mdld-parse.js"}}</script>
-<style>
-:root{color-scheme:dark;--bg:#14121f;--card:#1f1c30;--line:#34304d;--ink:#f1eefc;--dim:#a39dc0;--hot:#ffcf4a}
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:720px;padding:20px 16px 60px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-h1{font-size:1.25rem;margin:0}
-button,input,textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px}
-button{cursor:pointer}button:hover{border-color:var(--hot)}
-.go{background:var(--hot);border-color:var(--hot);color:#221c00;font-weight:700}
-#card{margin:18px 0;padding:22px;background:var(--card);border:2px solid var(--hot);border-radius:18px;animation:pop .25s ease}
-#card.over{border-color:#63d6a0;text-align:center}
-@keyframes pop{from{transform:scale(.97);opacity:.4}}
-@media(prefers-reduced-motion:reduce){#card{animation:none}}
-#card h2{margin:0 0 4px;font-size:1.5rem}
-.dim{color:var(--dim);font-size:.85rem}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-textarea,input{flex:1;min-width:0;background:var(--bg)}
-textarea{resize:vertical;flex-basis:100%}
-#turns{list-style:none;padding:0}
-#turns li{display:flex;gap:12px;padding:10px 14px;margin:8px 0;background:var(--card);border-left:6px solid var(--c,var(--line));border-radius:10px}
-#turns b{color:var(--c)}
-#turns span.move{white-space:pre-wrap;overflow-wrap:anywhere}
-details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-summary{cursor:pointer;color:var(--dim)}
-mdld-editor,quad-graph{display:block;margin-top:10px;border:1px solid var(--line);border-radius:10px}
-#error{color:#ff8b8b;min-height:1.5em;margin:8px 0 0}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Universal Relay</title>
+  <script
+    type="importmap">{"imports":{"mdld-parse":"https://cdn.jsdelivr.net/npm/mdld-parse@1.3.6/dist/mdld-parse.js"}}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #14121f;
+      --card: #1f1c30;
+      --line: #34304d;
+      --ink: #f1eefc;
+      --dim: #a39dc0;
+      --hot: #ffcf4a
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0 auto;
+      max-width: 720px;
+      padding: 20px 16px 60px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 system-ui, sans-serif
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      padding: 8px 14px
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    button:hover {
+      border-color: var(--hot)
+    }
+
+    .go {
+      background: var(--hot);
+      border-color: var(--hot);
+      color: #221c00;
+      font-weight: 700
+    }
+
+    #card {
+      margin: 18px 0;
+      padding: 22px;
+      background: var(--card);
+      border: 2px solid var(--hot);
+      border-radius: 18px;
+      animation: pop .25s ease
+    }
+
+    #card.over {
+      border-color: #63d6a0;
+      text-align: center
+    }
+
+    @keyframes pop {
+      from {
+        transform: scale(.97);
+        opacity: .4
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      #card {
+        animation: none
+      }
+    }
+
+    #card h2 {
+      margin: 0 0 4px;
+      font-size: 1.5rem
+    }
+
+    .dim {
+      color: var(--dim);
+      font-size: .85rem
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px
+    }
+
+    textarea,
+    input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg)
+    }
+
+    textarea {
+      resize: vertical;
+      flex-basis: 100%
+    }
+
+    #turns {
+      list-style: none;
+      padding: 0
+    }
+
+    #turns li {
+      display: flex;
+      gap: 12px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      background: var(--card);
+      border-left: 6px solid var(--c, var(--line));
+      border-radius: 10px
+    }
+
+    #turns b {
+      color: var(--c)
+    }
+
+    #turns span.move {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere
+    }
+
+    details {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--dim)
+    }
+
+    mdld-editor,
+    quad-graph {
+      display: block;
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px
+    }
+
+    #error {
+      color: #ff8b8b;
+      min-height: 1.5em;
+      margin: 8px 0 0
+    }
+  </style>
 </head>
+
 <body class="dark">
-<header>
-  <h1>🎲 Universal Relay</h1>
-  <div><button id="undo">Undo</button> <button id="copy">Copy agent prompt</button> <button id="reset">New game</button></div>
-</header>
-<main>
-  <section id="card" aria-live="polite">Loading the engine…</section>
-  <p id="error" role="alert"></p>
-  <textarea id="manual" rows="8" readonly hidden aria-label="Agent prompt"></textarea>
-  <div class="row"><input id="name" placeholder="Add a player" aria-label="Player name"><button id="join">Join</button></div>
-  <ol id="turns"></ol>
-  <details><summary>The game is this document (editable)</summary><mdld-editor id="editor" height="420px"></mdld-editor></details>
-  <details id="graphbox"><summary>Game graph</summary><quad-graph height="360"></quad-graph></details>
-</main>
-<script type="text/markdown" id="rules">
-[re] <https://mdld.js.org/examples/games/relay/>
+  <header>
+    <h1>🎲 Universal Relay</h1>
+    <div><button id="undo">Undo</button> <button id="copy">Copy agent prompt</button> <button id="reset">New
+        game</button></div>
+  </header>
+  <main>
+    <section id="card" aria-live="polite">Loading the engine…</section>
+    <p id="error" role="alert"></p>
+    <textarea id="manual" rows="8" readonly hidden aria-label="Agent prompt"></textarea>
+    <div class="row"><input id="name" placeholder="Add a player" aria-label="Player name"><button
+        id="join">Join</button></div>
+    <ol id="turns"></ol>
+    <details>
+      <summary>The game is this document (editable)</summary><mdld-editor id="editor" height="420px"></mdld-editor>
+    </details>
+    <details id="graphbox">
+      <summary>Game graph</summary><quad-graph height="360"></quad-graph>
+    </details>
+  </main>
+  <script type="text/markdown" id="rules">
+[re] <https://mdld.js.org/examples/rules/>
 
 # The Universal Turn Based Relay {=re:TurnRelay .prov:Entity label}
 
@@ -102,221 +252,224 @@ Once a turn has a [move] {+re:hasAction ?sh:targetSubjectsOf}, it needs a [hando
 
 # Game {=re:game .re:Game label}
 </script>
-<script type="module">
-const $ = id => document.getElementById(id)
-const fail = msg => $('error').textContent = msg
-let lib
-try { lib = await import('mdld-parse') }
-catch (e) { $('card').textContent = 'Could not load mdld-parse from jsDelivr. Check your connection and reload.'; throw e }
+  <script type="module">
+    const $ = id => document.getElementById(id)
+    const fail = msg => $('error').textContent = msg
+    let lib
+    try { lib = await import('mdld-parse') }
+    catch (e) { $('card').textContent = 'Could not load mdld-parse from jsDelivr. Check your connection and reload.'; throw e }
 
-// The graph is the config: violation.path → predicate(s) → rdfs:range / sh:defaultValue → widget → MD-LD.
-function createEngine({ parse, evaluate, shortenIRI }) {
-  const local = iri => iri.split(/[\/#]/).pop()
-  const key = q => `${q.subject.value}\u0001${q.predicate.value}\u0001${q.object.value}`
-  const clean = s => s.replace(/[\[\]{}<>`*\r\n]/g, '').trim()
-  const slug = s => s.trim().normalize('NFC').toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{M}\p{N}_-]/gu, '')
-    || [...s.trim()].map(c => c.codePointAt(0).toString(36)).join('-')      // emoji-only names still get an IRI
-  const fenced = (value, annotation) => {
-    const f = '~'.repeat(Math.max(3, ...(value.match(/~+/g) ?? []).map(m => m.length)) + 1)
-    return `${f} {${annotation}}\n${value}\n${f}`
-  }
+    // The graph is the config: violation.path → predicate(s) → rdfs:range / sh:defaultValue → widget → MD-LD.
+    function createEngine({ parse, evaluate, shortenIRI }) {
+      const local = iri => iri.split(/[\/#]/).pop()
+      const key = q => `${q.subject.value}\u0001${q.predicate.value}\u0001${q.object.value}`
+      const clean = s => s.replace(/[\[\]{}<>`*\r\n]/g, '').trim()
+      const slug = s => s.trim().normalize('NFC').toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{M}\p{N}_-]/gu, '')
+        || [...s.trim()].map(c => c.codePointAt(0).toString(36)).join('-')      // emoji-only names still get an IRI
+      const fenced = (value, annotation) => {
+        const f = '~'.repeat(Math.max(3, ...(value.match(/~+/g) ?? []).map(m => m.length)) + 1)
+        return `${f} {${annotation}}\n${value}\n${f}`
+      }
 
-  function inspect(doc) {
-    const { quads, context } = parse({ text: doc })
-    const { conforms, violations } = evaluate({ quads, context })
-    const g = {}                                   // g[subject][localPredicate] = [objects]
-    for (const q of quads) ((g[q.subject.value] ??= {})[local(q.predicate.value)] ??= []).push(q.object.value)
-    const all = (k, v) => Object.keys(g).filter(s => g[s][k]?.includes(v))
-    const name = iri => g[iri]?.label?.[0] ?? local(iri)
-    const classes = key => new Set(Object.values(g).flatMap(n => n[key] ?? []))
-    const targets = classes('targetClass')
-    const turnClasses = new Set(Object.values(g).filter(n => !n.defaultValue && targets.has(n.range?.[0])).map(n => n.range[0]))
-    const entityClasses = [...classes('range')].filter(c => !targets.has(c))
+      function inspect(doc) {
+        const { quads, context } = parse({ text: doc })
+        const { conforms, violations } = evaluate({ quads, context })
+        const g = {}                                   // g[subject][localPredicate] = [objects]
+        for (const q of quads) ((g[q.subject.value] ??= {})[local(q.predicate.value)] ??= []).push(q.object.value)
+        const all = (k, v) => Object.keys(g).filter(s => g[s][k]?.includes(v))
+        const name = iri => g[iri]?.label?.[0] ?? local(iri)
+        const classes = key => new Set(Object.values(g).flatMap(n => n[key] ?? []))
+        const targets = classes('targetClass')
+        const turnClasses = new Set(Object.values(g).filter(n => !n.defaultValue && targets.has(n.range?.[0])).map(n => n.range[0]))
+        const entityClasses = [...classes('range')].filter(c => !targets.has(c))
 
-    const offer = p => {
-      const range = g[p]?.range?.[0]
-      const value = g[p]?.defaultValue?.[0]
-      return { predicate: p, label: name(p), range, value,
-        kind: g[value] ? 'link' : !range ? 'text' : turnClasses.has(range) ? 'turn' : 'entity' }
+        const offer = p => {
+          const range = g[p]?.range?.[0]
+          const value = g[p]?.defaultValue?.[0]
+          return {
+            predicate: p, label: name(p), range, value,
+            kind: g[value] ? 'link' : !range ? 'text' : turnClasses.has(range) ? 'turn' : 'entity'
+          }
+        }
+        const steps = violations.map(v => {
+          const path = v.path?.value ?? v.path
+          const subs = all('subPropertyOf', path)
+          const open = v.component.value.includes('MinCount')   // only missing facts can be appended
+          return { focus: v.focusNode.value, question: v.message, offers: open ? (subs.length ? subs : [path]).map(offer) : [] }
+        })
+
+        const nodes = list => [...list].flatMap(c => all('type', c))
+        const players = nodes(entityClasses).map(iri => ({ iri, name: name(iri) }))
+        const turns = nodes(turnClasses).map(iri => ({
+          iri, label: name(iri),
+          facts: quads.filter(q => q.subject.value === iri && g[q.predicate.value]?.type?.some(t => local(t) === 'Property'))
+            .map(q => ({ ...offer(q.predicate.value), object: q.object.value, shown: q.object.termType === 'NamedNode' ? name(q.object.value) : q.object.value }))
+        }))
+        return { quads, context, conforms, steps, players, turns, entityClasses, name, curie: iri => shortenIRI(iri, context) }
+      }
+
+      // The one MD-LD line that answers an offer.
+      function snippet(s, offer, value) {
+        const p = s.curie(offer.predicate), { focus } = s.steps[0]
+        if (offer.kind === 'text') return { object: value, md: `[${value}] {${p}}` }
+        if (offer.kind === 'link') return { object: offer.value, md: `[${offer.label}] {+${s.curie(offer.value)} ?${p}}` }
+        const C = s.curie(offer.range)
+        if (offer.kind === 'turn') {
+          const n = s.turns.length + 1, object = `${focus.split('#')[0]}#${local(offer.range)[0].toLowerCase()}${n}`
+          return { object, md: `# ${local(offer.range)} ${n} {=${s.curie(object)} .${C} ?${p} label}` }
+        }
+        const id = slug(value), object = offer.range.replace(/[^\/#]*$/, id)
+        return { object, md: `[${clean(value) || id}] {+${s.curie(object)} ?${p} .${C}}` }
+      }
+
+      // Append, re-parse, and accept only if the new facts are exactly the intended ones.
+      function append(doc, md, allowed) {
+        const next = `${doc.trimEnd()}\n\n${md}\n`
+        const before = new Set(parse({ text: doc }).quads.map(key))
+        const after = parse({ text: next }).quads
+        const fresh = after.filter(q => !before.has(key(q)))
+        return after.length - fresh.length === before.size && allowed(fresh) ? next : null
+      }
+
+      // Register a player once: slug for the IRI, the exact input for rdfs:label.
+      function join(doc, value) {
+        const s = inspect(doc), range = s.entityClasses[0], label = String(value).trim()
+        if (!label) throw new Error('Type a name first')
+        const iri = range.replace(/[^\/#]*$/, slug(label))
+        if (s.players.some(p => p.iri === iri)) return doc
+        const P = s.curie(iri), C = s.curie(range)
+        const exact = f => f.every(q => q.subject.value === iri) && f.some(q => local(q.predicate.value) === 'label' && q.object.value === label)
+        const inline = append(doc, `[${label}] {+${P} .${C} label}`, exact)
+        if (inline) return inline
+        // A fenced label moves the current subject, so hand it back or the turn chain breaks
+        const here = parse({ text: `${doc}\n\n[.] {re:here}\n` }).quads.find(q => local(q.predicate.value) === 'here').subject.value
+        const next = append(doc, `${fenced(label, `=${P} .${C} rdfs:label`)}\n\n{=${s.curie(here)}}`, exact)
+        if (!next) throw new Error('That name cannot be stored safely')
+        return next
+      }
+
+      function answer(doc, offer, value = '') {
+        value = String(value).replace(/\r\n?/g, '\n').trim()
+        if (!value && (offer.kind === 'text' || offer.kind === 'entity')) throw new Error('Type something first')
+        if (offer.kind === 'entity') doc = join(doc, value)
+        const s = inspect(doc), { focus } = s.steps[0]
+        const { md, object } = snippet(s, offer, value)
+        const link = q => q.subject.value === focus && q.predicate.value === offer.predicate && q.object.value === object
+        const exact = fresh => fresh.some(link) && fresh.every(q => link(q) || (offer.kind === 'turn' && q.subject.value === object))
+        const next = append(doc, md, exact)
+          ?? (offer.kind === 'text' && append(doc, fenced(value, s.curie(offer.predicate)), exact))
+        if (!next) throw new Error('That answer cannot be stored safely')
+        return next
+      }
+
+      function agentPrompt(doc) {
+        const s = inspect(doc), [step] = s.steps
+        if (!step) return ''
+        const lines = step.offers.map(o => `${o.label}:  ${snippet(s, o, o.kind === 'entity' ? 'YourName' : 'your answer').md.replace(/(\.[\w-]+:[\w-]+)\}$/, '$1 label}')}`)
+        return `Resolve the open violation on ${s.curie(step.focus)}: ${step.question}\nReply with only one of these MD-LD lines, filled in:\n${lines.join('\n')}\n\n---\n${doc}`
+      }
+
+      return { inspect, answer, join, agentPrompt }
     }
-    const steps = violations.map(v => {
-      const path = v.path?.value ?? v.path
-      const subs = all('subPropertyOf', path)
-      const open = v.component.value.includes('MinCount')   // only missing facts can be appended
-      return { focus: v.focusNode.value, question: v.message, offers: open ? (subs.length ? subs : [path]).map(offer) : [] }
-    })
 
-    const nodes = list => [...list].flatMap(c => all('type', c))
-    const players = nodes(entityClasses).map(iri => ({ iri, name: name(iri) }))
-    const turns = nodes(turnClasses).map(iri => ({
-      iri, label: name(iri),
-      facts: quads.filter(q => q.subject.value === iri && g[q.predicate.value]?.type?.some(t => local(t) === 'Property'))
-        .map(q => ({ ...offer(q.predicate.value), object: q.object.value, shown: q.object.termType === 'NamedNode' ? name(q.object.value) : q.object.value }))
-    }))
-    return { quads, context, conforms, steps, players, turns, entityClasses, name, curie: iri => shortenIRI(iri, context) }
-  }
+    const E = createEngine(lib)
+    const SEED = $('rules').textContent.trimStart(), KEY = 'relay.mdld.v3'
+    const COLORS = ['#ffcf4a', '#5cc8ff', '#ff7ab6', '#63d6a0', '#b79bff', '#ff9d5c']
+    const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+    let doc = SEED, state, history = []
+    try { doc = localStorage.getItem(KEY) || SEED } catch { }
 
-  // The one MD-LD line that answers an offer.
-  function snippet(s, offer, value) {
-    const p = s.curie(offer.predicate), { focus } = s.steps[0]
-    if (offer.kind === 'text') return { object: value, md: `[${value}] {${p}}` }
-    if (offer.kind === 'link') return { object: offer.value, md: `[${offer.label}] {+${s.curie(offer.value)} ?${p}}` }
-    const C = s.curie(offer.range)
-    if (offer.kind === 'turn') {
-      const n = s.turns.length + 1, object = `${focus.split('#')[0]}#${local(offer.range)[0].toLowerCase()}${n}`
-      return { object, md: `# ${local(offer.range)} ${n} {=${s.curie(object)} .${C} ?${p} label}` }
+    function commit(next, fromEditor = false, remember = true) {
+      const s = E.inspect(next)                 // throws before anything is saved
+      if (state && next === doc) return
+      if (state && remember) history.push(doc)
+      doc = next; state = s; fail(''); $('manual').hidden = true
+      try { localStorage.setItem(KEY, doc) } catch { fail('This browser is not saving the game') }
+      draw(fromEditor)
     }
-    const id = slug(value), object = offer.range.replace(/[^\/#]*$/, id)
-    return { object, md: `[${clean(value) || id}] {+${s.curie(object)} ?${p} .${C}}` }
-  }
+    const attempt = fn => { try { fail(''); fn(); return true } catch (e) { fail(e.message); return false } }
+    const onEnter = (field, fn) => field.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); fn() } }
 
-  // Append, re-parse, and accept only if the new facts are exactly the intended ones.
-  function append(doc, md, allowed) {
-    const next = `${doc.trimEnd()}\n\n${md}\n`
-    const before = new Set(parse({ text: doc }).quads.map(key))
-    const after = parse({ text: next }).quads
-    const fresh = after.filter(q => !before.has(key(q)))
-    return after.length - fresh.length === before.size && allowed(fresh) ? next : null
-  }
-
-  // Register a player once: slug for the IRI, the exact input for rdfs:label.
-  function join(doc, value) {
-    const s = inspect(doc), range = s.entityClasses[0], label = String(value).trim()
-    if (!label) throw new Error('Type a name first')
-    const iri = range.replace(/[^\/#]*$/, slug(label))
-    if (s.players.some(p => p.iri === iri)) return doc
-    const P = s.curie(iri), C = s.curie(range)
-    const exact = f => f.every(q => q.subject.value === iri) && f.some(q => local(q.predicate.value) === 'label' && q.object.value === label)
-    const inline = append(doc, `[${label}] {+${P} .${C} label}`, exact)
-    if (inline) return inline
-    // A fenced label moves the current subject, so hand it back or the turn chain breaks
-    const here = parse({ text: `${doc}\n\n[.] {re:here}\n` }).quads.find(q => local(q.predicate.value) === 'here').subject.value
-    const next = append(doc, `${fenced(label, `=${P} .${C} rdfs:label`)}\n\n{=${s.curie(here)}}`, exact)
-    if (!next) throw new Error('That name cannot be stored safely')
-    return next
-  }
-
-  function answer(doc, offer, value = '') {
-    value = String(value).replace(/\r\n?/g, '\n').trim()
-    if (!value && (offer.kind === 'text' || offer.kind === 'entity')) throw new Error('Type something first')
-    if (offer.kind === 'entity') doc = join(doc, value)
-    const s = inspect(doc), { focus } = s.steps[0]
-    const { md, object } = snippet(s, offer, value)
-    const link = q => q.subject.value === focus && q.predicate.value === offer.predicate && q.object.value === object
-    const exact = fresh => fresh.some(link) && fresh.every(q => link(q) || (offer.kind === 'turn' && q.subject.value === object))
-    const next = append(doc, md, exact)
-      ?? (offer.kind === 'text' && append(doc, fenced(value, s.curie(offer.predicate)), exact))
-    if (!next) throw new Error('That answer cannot be stored safely')
-    return next
-  }
-
-  function agentPrompt(doc) {
-    const s = inspect(doc), [step] = s.steps
-    if (!step) return ''
-    const lines = step.offers.map(o => `${o.label}:  ${snippet(s, o, o.kind === 'entity' ? 'YourName' : 'your answer').md.replace(/(\.[\w-]+:[\w-]+)\}$/, '$1 label}')}`)
-    return `Resolve the open violation on ${s.curie(step.focus)}: ${step.question}\nReply with only one of these MD-LD lines, filled in:\n${lines.join('\n')}\n\n---\n${doc}`
-  }
-
-  return { inspect, answer, join, agentPrompt }
-}
-
-const E = createEngine(lib)
-const SEED = $('rules').textContent.trimStart(), KEY = 'relay.mdld.v3'
-const COLORS = ['#ffcf4a', '#5cc8ff', '#ff7ab6', '#63d6a0', '#b79bff', '#ff9d5c']
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
-let doc = SEED, state, history = []
-try { doc = localStorage.getItem(KEY) || SEED } catch {}
-
-function commit(next, fromEditor = false, remember = true) {
-  const s = E.inspect(next)                 // throws before anything is saved
-  if (state && next === doc) return
-  if (state && remember) history.push(doc)
-  doc = next; state = s; fail(''); $('manual').hidden = true
-  try { localStorage.setItem(KEY, doc) } catch { fail('This browser is not saving the game') }
-  draw(fromEditor)
-}
-const attempt = fn => { try { fail(''); fn(); return true } catch (e) { fail(e.message); return false } }
-const onEnter = (field, fn) => field.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); fn() } }
-
-// One widget per offer, chosen by what the graph says about the predicate.
-function widget(offer, primary) {
-  const send = v => attempt(() => commit(E.answer(doc, offer, v)))
-  const button = (textContent, onclick, go = primary) => el('button', { type: 'button', textContent, onclick, className: go ? 'go' : '' })
-  if (offer.kind === 'turn' || offer.kind === 'link') return el('div', { className: 'row' }, button(offer.label, () => send()))
-  const field = el(offer.kind === 'entity' ? 'input' : 'textarea', { id: 'answer', placeholder: offer.kind === 'entity' ? 'Name' : 'Your answer' })
-  field.setAttribute('aria-label', offer.label)
-  onEnter(field, () => send(field.value))
-  const known = offer.kind === 'entity' ? state.players.map(p => button(p.name, () => send(p.name), false)) : []
-  return el('div', { className: 'row' }, ...known, field, button(offer.label, () => send(field.value)))
-}
-
-function draw(fromEditor) {
-  const card = $('card'), [step] = state.steps
-  card.className = step ? '' : 'over'
-  card.style.animation = 'none'; card.offsetWidth; card.style.animation = ''
-  if (step) card.replaceChildren(
-    el('div', { className: 'dim', textContent: `${state.name(step.focus)} · ${state.steps.length} open violation(s)` }),
-    el('h2', { textContent: step.question }),
-    ...step.offers.map((o, i) => widget(o, i === 0 || o.kind === 'turn')),
-    ...(step.offers.length ? [] : [el('p', { textContent: 'Fix this with Undo or in the document below.' })]))
-  else card.replaceChildren(el('h2', { textContent: '🏆 Game over' }), el('p', { textContent: `${state.turns.length} turn(s), no open violations.` }))
-
-  const color = iri => COLORS[state.players.findIndex(p => p.iri === iri) % COLORS.length]
-  $('turns').replaceChildren(...state.turns.map(t => {
-    const li = el('li', {}, el('span', { className: 'dim', textContent: t.label }))
-    const line = el('div')
-    for (const f of t.facts) {
-      if (f.kind === 'turn') continue
-      if (f.kind === 'link') line.append('🏁 ')
-      else if (f.kind === 'entity') { li.style.setProperty('--c', color(f.object)); line.append(el('b', { textContent: f.shown }), ' ') }
-      else line.append(el('span', { className: 'move', textContent: f.shown }), ' ')
+    // One widget per offer, chosen by what the graph says about the predicate.
+    function widget(offer, primary) {
+      const send = v => attempt(() => commit(E.answer(doc, offer, v)))
+      const button = (textContent, onclick, go = primary) => el('button', { type: 'button', textContent, onclick, className: go ? 'go' : '' })
+      if (offer.kind === 'turn' || offer.kind === 'link') return el('div', { className: 'row' }, button(offer.label, () => send()))
+      const field = el(offer.kind === 'entity' ? 'input' : 'textarea', { id: 'answer', placeholder: offer.kind === 'entity' ? 'Name' : 'Your answer' })
+      field.setAttribute('aria-label', offer.label)
+      onEnter(field, () => send(field.value))
+      const known = offer.kind === 'entity' ? state.players.map(p => button(p.name, () => send(p.name), false)) : []
+      return el('div', { className: 'row' }, ...known, field, button(offer.label, () => send(field.value)))
     }
-    li.append(line)
-    return li
-  }).reverse())
 
-  if (!fromEditor && $('editor').value !== doc) $('editor').value = doc
-  drawGraph(); $('undo').disabled = !history.length
-}
+    function draw(fromEditor) {
+      const card = $('card'), [step] = state.steps
+      card.className = step ? '' : 'over'
+      card.style.animation = 'none'; card.offsetWidth; card.style.animation = ''
+      if (step) card.replaceChildren(
+        el('div', { className: 'dim', textContent: `${state.name(step.focus)} · ${state.steps.length} open violation(s)` }),
+        el('h2', { textContent: step.question }),
+        ...step.offers.map((o, i) => widget(o, i === 0 || o.kind === 'turn')),
+        ...(step.offers.length ? [] : [el('p', { textContent: 'Fix this with Undo or in the document below.' })]))
+      else card.replaceChildren(el('h2', { textContent: '🏆 Game over' }), el('p', { textContent: `${state.turns.length} turn(s), no open violations.` }))
 
-function drawGraph() {
-  if (!$('graphbox').open) return
-  const ids = new Set([...state.turns, ...state.players].map(x => x.iri))
-  state.turns.flatMap(t => t.facts).filter(f => f.kind === 'link').forEach(f => ids.add(f.object))
-  const graph = document.querySelector('quad-graph')
-  state.quads.filter(q => q.predicate.value.endsWith('hasFirst')).forEach(q => ids.add(q.subject.value))
-  graph.context = state.context; graph.quads = state.quads.filter(q => ids.has(q.subject.value))
-}
+      const color = iri => COLORS[state.players.findIndex(p => p.iri === iri) % COLORS.length]
+      $('turns').replaceChildren(...state.turns.map(t => {
+        const li = el('li', {}, el('span', { className: 'dim', textContent: t.label }))
+        const line = el('div')
+        for (const f of t.facts) {
+          if (f.kind === 'turn') continue
+          if (f.kind === 'link') line.append('🏁 ')
+          else if (f.kind === 'entity') { li.style.setProperty('--c', color(f.object)); line.append(el('b', { textContent: f.shown }), ' ') }
+          else line.append(el('span', { className: 'move', textContent: f.shown }), ' ')
+        }
+        li.append(line)
+        return li
+      }).reverse())
 
-function join() { if (attempt(() => commit(E.join(doc, $('name').value)))) $('name').value = '' }
-$('join').onclick = join
-onEnter($('name'), join)
-$('undo').onclick = () => history.length && attempt(() => commit(history.pop(), false, false))
-$('reset').onclick = () => attempt(() => commit(SEED))     // Undo brings the old game back
-$('copy').onclick = async () => {
-  const text = E.agentPrompt(doc) || doc
-  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied ✓' }
-  catch { Object.assign($('manual'), { value: text, hidden: false }); $('manual').select() }
-  setTimeout(() => $('copy').textContent = 'Copy agent prompt', 1500)
-}
-let timer
-$('editor').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => attempt(() => commit($('editor').value, true)), 300) })
-$('graphbox').addEventListener('toggle', drawGraph)
+      if (!fromEditor && $('editor').value !== doc) $('editor').value = doc
+      drawGraph(); $('undo').disabled = !history.length
+    }
 
-// Programmatic play: relay.act('Alice'), relay.act('e4'), relay.act('', 'hasNext')
-window.relay = {
-  get state() { return state }, get document() { return doc },
-  prompt: () => E.agentPrompt(doc),
-  join: name => commit(E.join(doc, name)),
-  act(value, predicate = '') {
-    const offer = state.steps[0]?.offers.find(o => o.predicate.endsWith(predicate))
-    if (!offer) throw new Error('Nothing to answer')
-    commit(E.answer(doc, offer, value))
-    return state.steps[0]?.question ?? null
-  }
-}
+    function drawGraph() {
+      if (!$('graphbox').open) return
+      const ids = new Set([...state.turns, ...state.players].map(x => x.iri))
+      state.turns.flatMap(t => t.facts).filter(f => f.kind === 'link').forEach(f => ids.add(f.object))
+      const graph = document.querySelector('quad-graph')
+      state.quads.filter(q => q.predicate.value.endsWith('hasFirst')).forEach(q => ids.add(q.subject.value))
+      graph.context = state.context; graph.quads = state.quads.filter(q => ids.has(q.subject.value))
+    }
 
-if (!attempt(() => commit(doc))) { commit(SEED); fail('The saved game could not be read, so a new one was started') }
-</script>
+    function join() { if (attempt(() => commit(E.join(doc, $('name').value)))) $('name').value = '' }
+    $('join').onclick = join
+    onEnter($('name'), join)
+    $('undo').onclick = () => history.length && attempt(() => commit(history.pop(), false, false))
+    $('reset').onclick = () => attempt(() => commit(SEED))     // Undo brings the old game back
+    $('copy').onclick = async () => {
+      const text = E.agentPrompt(doc) || doc
+      try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied ✓' }
+      catch { Object.assign($('manual'), { value: text, hidden: false }); $('manual').select() }
+      setTimeout(() => $('copy').textContent = 'Copy agent prompt', 1500)
+    }
+    let timer
+    $('editor').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => attempt(() => commit($('editor').value, true)), 300) })
+    $('graphbox').addEventListener('toggle', drawGraph)
+
+    // Programmatic play: relay.act('Alice'), relay.act('e4'), relay.act('', 'hasNext')
+    window.relay = {
+      get state() { return state }, get document() { return doc },
+      prompt: () => E.agentPrompt(doc),
+      join: name => commit(E.join(doc, name)),
+      act(value, predicate = '') {
+        const offer = state.steps[0]?.offers.find(o => o.predicate.endsWith(predicate))
+        if (!offer) throw new Error('Nothing to answer')
+        commit(E.answer(doc, offer, value))
+        return state.steps[0]?.question ?? null
+      }
+    }
+
+    if (!attempt(() => commit(doc))) { commit(SEED); fail('The saved game could not be read, so a new one was started') }
+  </script>
 </body>
+
 </html>
