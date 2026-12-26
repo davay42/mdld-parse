@@ -480,5 +480,51 @@ export const locateTests = [
             });
             assertEqual(unchangedText, mdld, 'Non-existent quad should return original text');
         }
+    },
+
+    // attrsRange spans the full {...} annotation for every carrier type
+    {
+        name: 'Locate - attrsRange covers {...} for all carrier and block types',
+        fn: () => {
+            const mdld = `[ex] <http://e/>
+# S {=ex:s}
+
+[span] {ex:a}
+*em* {ex:b}
+\`code\` {ex:c}
+[ln](http://u) {ex:d}
+<http://v> {?ex:e}
+> quote {ex:f}
+- item {ex:g}
+# H2 {ex:h}`;
+
+            const result = parse({ text: mdld });
+            for (const p of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+                const quad = result.quads.find(q =>
+                    q.predicate.value === `http://e/${p}`);
+                assert(quad, `Should find quad for ex:${p}`);
+                const loc = locate(quad, result.origin);
+                assert(loc?.attrsRange, `ex:${p} should have attrsRange`);
+                const slice = mdld.slice(loc.attrsRange.start, loc.attrsRange.end);
+                assert(slice.startsWith('{') && slice.endsWith('}'),
+                    `ex:${p} attrsRange should span {{...}}, got ${JSON.stringify(slice)}`);
+            }
+        }
+    },
+
+    // Each annotation block in a multi-annotation line gets its own range
+    {
+        name: 'Locate - multi-annotation lines resolve per-block attrsRange',
+        fn: () => {
+            const mdld = `[ex] <http://e/>
+# M {=ex:m} {+ex:o ?ex:p}`;
+
+            const result = parse({ text: mdld });
+            const pQuad = result.quads.find(q => q.predicate.value === 'http://e/p');
+            assert(pQuad, 'Should find ?ex:p quad');
+            const loc = locate(pQuad, result.origin);
+            const slice = mdld.slice(loc.attrsRange.start, loc.attrsRange.end);
+            assertEqual(slice, '{+ex:o ?ex:p}', 'Second annotation block should have its own attrsRange');
+        }
     }
 ];

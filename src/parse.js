@@ -31,6 +31,7 @@ import {
     calcAttrsRange,
     createToken,
     createListToken,
+    attrRanges,
     parseSemCached,
     extractCleanText,
     createLeanOriginEntry,
@@ -276,8 +277,10 @@ export function scanTokens(text) {
         const attrs = result.attrs;
         const afterHashes = result.depth;
         const rangeInfo = calcRangeInfo(line, attrs, lineStart, afterHashes, result.content.length);
+        const ann = attrRanges(result.annotations, lineStart);
         tokens.push(createToken('heading', [lineStart, pos - 1], result.content, attrs,
-            rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
+            ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange,
+            { depth: result.depth, extraAttrs: ann.extraAttrs }));
 
         const cleanHeading = `${'#'.repeat(result.depth)} ${result.mdContent ?? result.content}`;
         mdLines.push(cleanHeading);
@@ -307,10 +310,13 @@ export function scanTokens(text) {
         if (!qb.parts.length) return;
         const last = qb.parts[qb.parts.length - 1];
         const text = qb.parts.map(p => p.content).join('\n');
+        const lastAnn = last.annotations;
+        const ann = attrRanges(lastAnn, last.lineStart);
         tokens.push(createToken('blockquote', [qb.segStart, qb.end], text,
             last.attrs,
-            calcAttrsRange(last.line, last.attrs, last.lineStart),
-            [qb.segValueStart, qb.valueEnd]));
+            ann.attrsRange || calcAttrsRange(last.line, last.attrs, last.lineStart),
+            [qb.segValueStart, qb.valueEnd],
+            { extraAttrs: ann.extraAttrs }));
         qb.parts = [];
         qb.segStart = null;
     }
@@ -324,7 +330,7 @@ export function scanTokens(text) {
             segValueStart: lineStart + valueStartInLine,
             end: pos - 1,
             valueEnd: lineStart + valueStartInLine + result.content.length,
-            parts: [{ content: result.content, attrs: result.attrs, line, lineStart, valueStartInLine }]
+            parts: [{ content: result.content, attrs: result.attrs, annotations: result.annotations, line, lineStart, valueStartInLine }]
         };
         mdLines.push(`> ${result.mdContent ?? result.content}`);
         if (result.attrs) emitQuoteSegment(quoteBlock);
@@ -346,7 +352,7 @@ export function scanTokens(text) {
                 qb.segStart = lineStart;
                 qb.segValueStart = lineStart + valueStartInLine;
             }
-            qb.parts.push({ content: bq.content, attrs: bq.attrs, line, lineStart, valueStartInLine });
+            qb.parts.push({ content: bq.content, attrs: bq.attrs, annotations: bq.annotations, line, lineStart, valueStartInLine });
             qb.end = pos - 1;
             qb.valueEnd = lineStart + valueStartInLine + bq.content.length;
             mdLines.push(`> ${bq.mdContent ?? bq.content}`);
@@ -439,6 +445,7 @@ export function scanTokens(text) {
     flushQuoteBlock();
 
     const mdContent = mdLines.join('\n');
+
     return { tokens, md: mdContent };
 }
 
@@ -804,19 +811,28 @@ function processAnnotation(carrier, sem, state, options = {}) {
 }
 
 function processTokenAnnotations(token, state, tokenType) {
+    const asCarrier = (attrsRange) => ({
+        type: tokenType, text: token.text, range: token.range,
+        attrsRange, valueRange: token.valueRange || null
+    });
     if (token.attrs) {
         const sem = parseSemCached(token.attrs);
-        processAnnotation({
-            type: tokenType, text: token.text, range: token.range,
-            attrsRange: token.attrsRange || null, valueRange: token.valueRange || null
-        }, sem, state);
+        processAnnotation(asCarrier(token.attrsRange), sem, state);
     }
+    token.extraAttrs?.forEach(extra => {
+        const sem = parseSemCached(extra.attrs);
+        processAnnotation(asCarrier(extra.attrsRange), sem, state);
+    });
 
     getCarriers(token).forEach(carrier => {
         if (carrier.attrs) {
             const sem = parseSemCached(carrier.attrs);
             processAnnotation(carrier, sem, state);
         }
+        carrier.extraAnnotations?.forEach(extra => {
+            const sem = parseSemCached(extra.attrs);
+            processAnnotation({ ...carrier, attrs: extra.attrs, attrsRange: extra.range }, sem, state);
+        });
     });
 }
 
