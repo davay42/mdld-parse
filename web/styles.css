@@ -1895,8 +1895,16 @@
         text-decoration: none;
     }
 
+    .node-link:hover {
+        text-decoration: underline;
+    }
+
     .dark .node-link {
         color: #e5e7eb;
+    }
+
+    .record-title .record-title-link {
+        color: inherit;
     }
 
     .node-debug-role {

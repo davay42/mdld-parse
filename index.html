@@ -114,6 +114,12 @@
             text-underline-offset: 2px;
         }
 
+        #preview .mdld-iri-focus {
+            outline: 2px solid var(--mdld-iri-color, currentColor);
+            outline-offset: 2px;
+            border-radius: 2px;
+        }
+
         #preview .mdld-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: .88em;
@@ -459,12 +465,19 @@
             return shortenForDisplay(term.value, context) || term.value || '';
         }
 
+        // Clickable node reference — resolved by the delegated .node-link handler
+        function nodeLink(iri, label, cls = '') {
+            return `<a href="#${encodeURIComponent(iri)}" class="node-link ${cls}" data-node="${escapeHtml(iri)}" title="${escapeHtml(iri)}">${escapeHtml(label)}</a>`;
+        }
+
         function renderViolationCard(v, context = {}) {
             const severity = (v.severity?.value || '').split('#').pop() || 'Violation';
             const component = (v.component?.value || '').split('#').pop() || 'Constraint';
             const focus = termLabel(v.focusNode, context);
             const path = termLabel(v.path, context);
             const value = termLabel(v.value, context);
+            const focusIri = v.focusNode?.termType !== 'Literal' ? expandIRI(v.focusNode?.value, context) : null;
+            const valueIri = v.value?.termType !== 'Literal' ? expandIRI(v.value?.value, context) : null;
             return `
                 <div class="violation-card">
                     <div class="violation-message">${escapeHtml(v.message || component)}</div>
@@ -473,16 +486,19 @@
                         <span class="violation-component">${escapeHtml(component)}</span>
                         ${path ? `<span class="violation-path">${escapeHtml(path)}</span>` : ''}
                     </div>
-                    <div class="violation-focus">${escapeHtml(focus)}${value && value !== focus ? ` → ${escapeHtml(value)}` : ''}</div>
+                    <div class="violation-focus">${focusIri ? nodeLink(focusIri, focus) : escapeHtml(focus)}${value && value !== focus ? ` → ${valueIri ? nodeLink(valueIri, value) : escapeHtml(value)}` : ''}</div>
                 </div>`;
         }
 
         function renderRecordCards(byNode, context) {
-            return Object.entries(byNode || {}).map(([node, record]) => `
-                <div class="record-card" style="border-left:4px solid; border-color: ${escapeHtml(getColorHash(expandIRI(node, context)).lch)}">
-                    <div class="record-title" style="border-bottom:2px solid; border-color: ${escapeHtml(getColorHash(expandIRI(node, context)).lch)}" title="${escapeHtml(node)}">${escapeHtml(node)}</div>
+            return Object.entries(byNode || {}).map(([node, record]) => {
+                const iri = expandIRI(node, context);
+                return `
+                <div class="record-card" style="border-left:4px solid; border-color: ${escapeHtml(getColorHash(iri).lch)}">
+                    <div class="record-title" style="border-bottom:2px solid; border-color: ${escapeHtml(getColorHash(iri).lch)}">${nodeLink(iri, shortenForDisplay(node, context) || node, 'record-title-link')}</div>
                     ${recordTable(record)}
-                </div>`).join('');
+                </div>`;
+            }).join('');
         }
 
         function setNodeHash(nodeId) {
@@ -511,6 +527,24 @@
             // into view in the entity graph (deferred until quads are ingested).
             const g = document.getElementById('quad-graph');
             setTimeout(() => { if (g && !g._gs) g.focus?.(nodeId); }, 0);
+            focusPreviewIri(nodeId);
+        }
+
+        // Mirror the dialog's node in the rendered preview: ring + scroll the
+        // element whose data-iri matches (render() expands IRIs the same way).
+        // null clears the ring (deselection).
+        function focusPreviewIri(nodeId) {
+            const preview = document.getElementById('preview');
+            if (!preview || preview.style.display === 'none') return;
+            preview.querySelectorAll('.mdld-iri-focus').forEach(el => el.classList.remove('mdld-iri-focus'));
+            if (!nodeId) return;
+            let expanded = nodeId;
+            try { expanded = expandIRI(nodeId, lastParse?.result?.context || {}); } catch { /* keep raw */ }
+            const el = [...preview.querySelectorAll('[data-iri]')]
+                .find(el => el.dataset.iri === nodeId || el.dataset.iri === expanded);
+            if (!el) return;
+            el.classList.add('mdld-iri-focus');
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
 
         function openNodeFromHash() {
@@ -974,6 +1008,10 @@
                 // press-and-hold opens the entity card.
                 graphEl.addEventListener('node-hold', (event) => {
                     openNodeDialog(event.detail);
+                });
+                // Selection mirrors into the preview's IRI ring
+                graphEl.addEventListener('node-select', (event) => {
+                    focusPreviewIri(event.detail);
                 });
             }
 
