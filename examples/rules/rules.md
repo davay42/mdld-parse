@@ -1,4 +1,4 @@
-[re] <https://mdld.js.org/examples/games/relay/>
+[re] <https://mdld.js.org/examples/rules/>
 
 # The Universal Turn Based Relay {=re:TurnRelay .prov:Entity label}
 
