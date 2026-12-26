@@ -172,7 +172,7 @@
     </style>
 
     <script type="module">
-        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash } from './src/index.js';
+        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash, locate } from './src/index.js';
         import { render } from './src/render.js'
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import { loadExample as loadExampleData } from './web/examples.js';
@@ -200,6 +200,7 @@
         let lastParse = null;
         let lastQuads = null;
         let lastGraphText = null;
+        let dialogQuads = [];
 
         function shortenForDisplay(iri, context = {}) {
             if (!iri) return '';
@@ -271,7 +272,8 @@
                     value: q.object.value,
                     datatype: q.object?.datatype?.value ? shortenForDisplay(q.object.datatype.value, context) || q.object.datatype.value : null,
                     language: q.object?.language || null,
-                    raw: q.object
+                    raw: q.object,
+                    quad: q
                 }))
                 .sort((a, b) => a.predicate.localeCompare(b.predicate));
         }
@@ -346,7 +348,8 @@
                     iri: targetIri || null,
                     label: targetText,
                     predicate: shortenForDisplay(predicateText, context) || predicateText,
-                    kind: valueKind
+                    kind: valueKind,
+                    quad: q
                 });
             }
 
@@ -366,6 +369,7 @@
             const literalRows = getLiteralRows(nodeId, quads, context);
             const entries = Object.entries(roles).filter(([, items]) => items.length > 0);
             const displayTitle = summary.label || summary.shortIri || nodeId;
+            dialogQuads = [];
 
             const cards = entries.map(([role, items]) => {
                 const info = summarizeRole(nodeId, role, items, context);
@@ -377,17 +381,19 @@
                             <strong>${info.count}</strong>
                         </div>
                         <div class="node-debug-role-summary">
-                            ${info.values.map(({ iri, label, predicate, kind }) => {
+                            ${info.values.map((v) => {
+                    const { iri, label, predicate, kind, quad } = v;
+                    const qi = dialogQuads.push(quad) - 1;
                     if (kind === 'literal') {
                         return `
-                                        <span class="triple-use-case literal-use-case" title="${escapeHtml(label)}">
+                                        <span class="triple-use-case literal-use-case" data-q="${qi}" title="${escapeHtml(label)} — press and hold for source">
                                             <span class="predicate">${escapeHtml(predicate)}</span>
                                             <span class="target literal">${escapeHtml(label)}</span>
                                         </span>
                                     `;
                     }
                     return `
-                                    <a href="#${encodeURIComponent(iri)}" class="triple-use-case node-link" data-node="${escapeHtml(iri)}" title="${escapeHtml(iri)}">
+                                    <a href="#${encodeURIComponent(iri)}" class="triple-use-case node-link" data-node="${escapeHtml(iri)}" data-q="${qi}" title="${escapeHtml(iri)} — press and hold for source">
                                         <span class="predicate">${escapeHtml(predicate)}</span>
                                         <span class="target">${escapeHtml(label)}</span>
                                     </a>
@@ -401,7 +407,7 @@
             const literalMarkup = literalRows.length ? `
                 <div class="literal-data-list">
                     ${literalRows.map(row => `
-                        <div class="literal-data-row">
+                        <div class="literal-data-row has-source" data-q="${dialogQuads.push(row.quad) - 1}" title="press and hold for source">
                             <div class="literal-data-predicate">${escapeHtml(row.predicate)} ${row.datatype ? `<span class="literal-data-datatype" inert>${escapeHtml(row.datatype)}</span>` : ''} ${row.language ? `<span class="literal-data-datatype" inert>@${escapeHtml(row.language)}</span>` : ''}</div>
                             <div class="literal-data-value">${escapeHtml(row.value)}</div>
                         </div>
@@ -991,6 +997,83 @@
                         history.pushState(null, null, ' ');
                     }
                 });
+            }
+
+            // "Jump to source": press-and-hold (~500 ms, ≤8 px drift) on any
+            // dialog line resolves its quad through locate() and reveals the
+            // byte range in the editor. Clicks still navigate; drags select.
+            const debugBody = document.getElementById('node-debug-body');
+            if (debugBody) {
+                // Literal objects live in the carrier text (valueRange); IRI
+                // positions live inside {…} — scan each word, expand it against
+                // the parse context, and focus the first token matching the
+                // quad's object (+o/.C), then predicate (?p/!p/baw), then subject (=s).
+                const sourceRangeFor = (quad, loc) => {
+                    const text = lastParse?.input || '';
+                    if (!loc?.range) return loc?.valueRange || null;
+                    if (quad.object?.termType === 'Literal') return loc.valueRange || loc.range;
+                    const { start: rs, end: re } = loc.range;
+                    const seg = text.slice(rs, re);
+                    const open = seg.lastIndexOf('{');
+                    const close = open >= 0 ? text.indexOf('}', rs + open + 1) : -1;
+                    if (open < 0 || close < 0 || close > re) return loc.valueRange || loc.range;
+                    const annStart = rs + open;
+                    const ctx = loc.context || {};
+                    const base = (quad.subject?.value || '').split('#')[0];
+                    const expand = (term) => {
+                        try { return term.startsWith('#') ? base + '#' + term.slice(1) : expandIRI(term, ctx); }
+                        catch { return null; }
+                    };
+                    const hits = { obj: null, pred: null, subj: null };
+                    const want = { obj: quad.object?.value, pred: quad.predicate?.value, subj: quad.subject?.value };
+                    for (const m of text.slice(annStart + 1, close).matchAll(/\S+/g)) {
+                        const raw = m[0];
+                        const stripped = raw.startsWith('-') ? raw.slice(1) : raw;
+                        const sig = stripped[0];
+                        const term = sig === '+' || sig === '.' || sig === '?' || sig === '!' || sig === '=' ? stripped.slice(1) : stripped;
+                        if (!term || term[0] === '^' || term[0] === '@') continue;
+                        const iri = expand(term);
+                        if (!iri) continue;
+                        const role = (sig === '+' || sig === '.') ? 'obj'
+                            : sig === '=' ? 'subj'
+                            : 'pred';                                   // ? ! or bare literal-form
+                        if (!hits[role] && iri === want[role]) {
+                            const start = annStart + 1 + m.index;
+                            hits[role] = { start, end: start + raw.length };
+                        }
+                    }
+                    return hits.obj || hits.pred || hits.subj || loc.valueRange || loc.range;
+                };
+                const jumpToSource = (line) => {
+                    const quad = dialogQuads[Number(line.dataset.q)];
+                    const origin = lastParse?.result?.origin;
+                    const loc = quad && origin ? locate(quad, origin) : null;
+                    const range = loc ? sourceRangeFor(quad, loc) : null;
+                    if (!range) return;
+                    document.getElementById('node-debug-overlay').classList.remove('visible');
+                    document.getElementById('editor')?.revealRange?.(range.start, range.end);
+                };
+                let cardHold = 0, cardHoldX = 0, cardHoldY = 0, cardHoldEl = null;
+                const CARD_HOLD = 500, CARD_SLOP = 8;
+                const cancelCardHold = () => { clearTimeout(cardHold); cardHold = 0; cardHoldEl = null; };
+                debugBody.addEventListener('pointerdown', (event) => {
+                    const line = event.target && event.target.closest ? event.target.closest('[data-q]') : null;
+                    if (!line || (event.button !== undefined && event.button !== 0)) return;
+                    cardHoldEl = line;
+                    cardHoldX = event.clientX; cardHoldY = event.clientY;
+                    cardHold = setTimeout(() => {
+                        cardHold = 0;
+                        const el = cardHoldEl;
+                        cardHoldEl = null;
+                        if (el) jumpToSource(el);
+                    }, CARD_HOLD);
+                });
+                debugBody.addEventListener('pointermove', (event) => {
+                    if (cardHold && (Math.abs(event.clientX - cardHoldX) > CARD_SLOP || Math.abs(event.clientY - cardHoldY) > CARD_SLOP)) cancelCardHold();
+                });
+                debugBody.addEventListener('pointerup', cancelCardHold);
+                debugBody.addEventListener('pointercancel', cancelCardHold);
+                debugBody.addEventListener('pointerleave', cancelCardHold);
             }
 
             // Restore saved playground text, or load the default example on first visit
