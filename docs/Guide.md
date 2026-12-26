@@ -6,6 +6,54 @@ Think of it like highlighters. You pick a color scheme first (prefix declaration
 
 ---
 
+## 0. Get MD-LD
+
+Three ways to run the parser — all the same ~70 kB dependency-free script:
+
+**npm / Node** — any WinterTC-compatible environment:
+
+```bash
+pnpm add mdld-parse
+```
+
+```js
+import { parse, generate, evaluate } from 'mdld-parse';
+```
+
+**Single file** — [download mdld-parse.js](https://mdld.js.org/mdld-parse.js), one file, zero dependencies:
+
+```js
+import { parse } from './mdld-parse.js';
+```
+
+**Browser importmap** — no build step at all:
+
+```html
+<script type="importmap">
+  { "imports": { "mdld-parse": "https://mdld.js.org/mdld-parse.js" } }
+</script>
+<script type="module">
+  import { parse } from 'mdld-parse';
+</script>
+```
+
+For one-off migrations and sandbox testing use browser console:
+
+```sh
+const mdld = await import('https://mdld.js.org/mdld-parse.js');
+
+const mdldText = `...`;
+const {quads} = mdld.parse(mdldText);
+const {records, violations} = mdld.evaluate(mdldText);
+console.log(`Parsed ${quads.length} quads`);
+console.log(records);
+console.log(violations);
+```
+
+Or skip installing entirely: the [live playground](https://mdld.js.org/) parses graphs, validates, and navigates MD-LD in your browser — the default document is a self-describing MD-LD file about MD-LD itself.
+
+---
+
 ## 1. Your First Note
 
 Start with plain Markdown. This is always valid MD-LD — it just produces no graph data:
@@ -107,9 +155,7 @@ The `[value]` is the *carrier* — it can be a bracketed span, bold text, a code
 
 ## Alice {=my:alice .prov:Person label}
 
-Age: [34] {my:age ^^xsd:integer}
-City: [Berlin] {my:city @de}
-Bio: **Loves hiking and graph databases.** {my:bio @en}
+She is [34] {my:age ^^xsd:integer} years old. She lives in [Berlin] {my:city @de} since [2020] {my:since ^^xsd:integer}. She says she **loves hiking and graph databases.** {my:bio @en}
 ```
 
 Generates:
@@ -119,7 +165,7 @@ my:alice a prov:Person;
     rdfs:label "Alice";
     my:age "34"^^xsd:integer;
     my:city "Berlin"@de;
-    my:bio "Loves hiking and graph databases."@en.
+    my:bio "loves hiking and graph databases."@en.
 ```
 
 **Carriers at a glance:**
