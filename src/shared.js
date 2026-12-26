@@ -104,6 +104,7 @@ export function createLeanOriginEntry(block, subject, predicate, meta = null) {
     return {
         blockId: block.id,
         range: block.range,
+        attrsRange: block.attrsRange || null,
         valueRange: block.valueRange || null,
         carrierType: block.carrierType,
         subject: subject.value,

@@ -172,7 +172,7 @@
     </style>
 
     <script type="module">
-        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash, locate } from './src/index.js';
+        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash, locate, semanticSpans } from './src/index.js';
         import { render } from './src/render.js'
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import { loadExample as loadExampleData } from './web/examples.js';
@@ -1005,44 +1005,19 @@
             const debugBody = document.getElementById('node-debug-body');
             if (debugBody) {
                 // Literal objects live in the carrier text (valueRange); IRI
-                // positions live inside {…} — scan each word, expand it against
-                // the parse context, and focus the first token matching the
-                // quad's object (+o/.C), then predicate (?p/!p/baw), then subject (=s).
+                // positions are the annotation's own semantic spans — object
+                // (+o/.C) first, then predicate (?p/!p/bare), then subject (=s).
                 const sourceRangeFor = (quad, loc) => {
-                    const text = lastParse?.input || '';
-                    if (!loc?.range) return loc?.valueRange || null;
-                    if (quad.object?.termType === 'Literal') return loc.valueRange || loc.range;
-                    const { start: rs, end: re } = loc.range;
-                    const seg = text.slice(rs, re);
-                    const open = seg.lastIndexOf('{');
-                    const close = open >= 0 ? text.indexOf('}', rs + open + 1) : -1;
-                    if (open < 0 || close < 0 || close > re) return loc.valueRange || loc.range;
-                    const annStart = rs + open;
-                    const ctx = loc.context || {};
-                    const base = (quad.subject?.value || '').split('#')[0];
-                    const expand = (term) => {
-                        try { return term.startsWith('#') ? base + '#' + term.slice(1) : expandIRI(term, ctx); }
-                        catch { return null; }
-                    };
-                    const hits = { obj: null, pred: null, subj: null };
-                    const want = { obj: quad.object?.value, pred: quad.predicate?.value, subj: quad.subject?.value };
-                    for (const m of text.slice(annStart + 1, close).matchAll(/\S+/g)) {
-                        const raw = m[0];
-                        const stripped = raw.startsWith('-') ? raw.slice(1) : raw;
-                        const sig = stripped[0];
-                        const term = sig === '+' || sig === '.' || sig === '?' || sig === '!' || sig === '=' ? stripped.slice(1) : stripped;
-                        if (!term || term[0] === '^' || term[0] === '@') continue;
-                        const iri = expand(term);
-                        if (!iri) continue;
-                        const role = (sig === '+' || sig === '.') ? 'obj'
-                            : sig === '=' ? 'subj'
-                            : 'pred';                                   // ? ! or bare literal-form
-                        if (!hits[role] && iri === want[role]) {
-                            const start = annStart + 1 + m.index;
-                            hits[role] = { start, end: start + raw.length };
-                        }
-                    }
-                    return hits.obj || hits.pred || hits.subj || loc.valueRange || loc.range;
+                    if (!loc) return null;
+                    if (quad.object?.termType === 'Literal') return loc.valueRange || loc.range || null;
+                    const ann = loc.attrsRange;
+                    if (!ann) return loc.valueRange || loc.range || null;
+                    const spans = semanticSpans(lastParse?.input || '', { context: loc.context || lastParse?.result?.context })
+                        .filter(s => s.iri && s.start >= ann.start && s.end <= ann.end);
+                    const hit = spans.find(s => (s.kind === 'object' || s.kind === 'class') && s.iri === quad.object?.value)
+                        || spans.find(s => (s.kind === 'predicate' || s.kind === 'reverse' || s.kind === 'literal') && s.iri === quad.predicate?.value)
+                        || spans.find(s => s.kind === 'subject' && s.iri === quad.subject?.value);
+                    return hit ? { start: hit.start, end: hit.end } : (loc.valueRange || loc.range);
                 };
                 const jumpToSource = (line) => {
                     const quad = dialogQuads[Number(line.dataset.q)];
@@ -1449,7 +1424,7 @@
 
         </header>
 
-        <section class="section">
+        <!-- <section class="section">
             <section id="format">
                 <h3 class="section-title">📖 What is MD-LD?</h3>
                 <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">MD-LD extends ordinary Markdown with
@@ -1535,6 +1510,8 @@
             </section>
 
         </section>
+
+         -->
         <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
             <button class="button" onclick="loadExample('minimal')">Minimal</button>
             <button class="button" onclick="loadExample('stepByStep')">Step-by-Step</button>
