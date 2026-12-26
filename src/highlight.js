@@ -478,10 +478,12 @@ export function highlight(element, options = {}) {
     const redraw = () => { frame ||= requestAnimationFrame(draw); };
     const update = () => { stale = true; redraw(); };          // parse once per frame
 
-    // Scroll `element` so text range [start, end) is centered and select it.
+    // Scroll `element` so text range [start, end) is centered, focus it, and
+    // leave a backward selection — range stays highlighted, caret at `start`.
     function revealRange(start, end) {
         if (stale) read();
         if (!index) return false;
+        element.focus?.({ preventScroll: true });
         const range = index.select(start, end);
         const rects = range.getClientRects();
         const rect = rects.length ? rects[0] : null;
@@ -491,7 +493,9 @@ export function highlight(element, options = {}) {
             element.scrollTop += rect.top - target;
         }
         const sel = element.ownerDocument?.getSelection?.();
-        if (sel) {
+        if (sel && sel.setBaseAndExtent) {
+            sel.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+        } else if (sel) {
             sel.removeAllRanges();
             sel.addRange(range);
         }

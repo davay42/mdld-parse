@@ -200,6 +200,7 @@
         let lastParse = null;
         let lastQuads = null;
         let lastGraphText = null;
+        let lastPrimarySubject = null;
         let dialogQuads = [];
 
         function shortenForDisplay(iri, context = {}) {
@@ -498,6 +499,11 @@
             body.innerHTML = formatEntityCard(nodeId, quads);
             setNodeHash(nodeId);
             overlay.classList.add('visible');
+
+            // The dialog's node is the current selection — gently bring it
+            // into view in the entity graph (deferred until quads are ingested).
+            const g = document.getElementById('quad-graph');
+            setTimeout(() => { if (g && !g._gs) g.focus?.(nodeId); }, 0);
         }
 
         function openNodeFromHash() {
@@ -694,6 +700,15 @@
                     primarySubjectDiv.style.color = 'var(--text-secondary, #6b7280)';
                 }
 
+                // Gently bring the current subject into view when it changes —
+                // focus() selects + animates the viewport; deferred a tick so the
+                // graph has ingested the new quads first.
+                if (graphChanged && primarySubject && primarySubject !== lastPrimarySubject) {
+                    const g = document.getElementById('quad-graph');
+                    setTimeout(() => { if (g && !g._gs) g.focus?.(primarySubject); }, 0);
+                }
+                lastPrimarySubject = primarySubject;
+
                 if (graphChanged) updateGraphPanels(result, context, quads);
 
                 // Convert quads to readable format
@@ -888,6 +903,7 @@
             lastParse = null;
             lastQuads = null;
             lastGraphText = null;
+            lastPrimarySubject = null;
         };
 
         // Auto-parse on input change
@@ -926,7 +942,9 @@
 
             for (const graphEl of graphEls) {
                 graphEl.persist = true;
-                graphEl.addEventListener('node-click', (event) => {
+                // Short press selects the node (handled inside the graph);
+                // press-and-hold opens the entity card.
+                graphEl.addEventListener('node-hold', (event) => {
                     openNodeDialog(event.detail);
                 });
             }
