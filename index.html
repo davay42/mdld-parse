@@ -107,6 +107,13 @@
             color: #93c5fd;
         }
 
+        #preview .mdld-iri {
+            text-decoration-line: underline;
+            text-decoration-color: var(--mdld-iri-color, currentColor);
+            text-decoration-thickness: 1.5px;
+            text-underline-offset: 2px;
+        }
+
         #preview .mdld-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: .88em;
@@ -752,6 +759,12 @@
             }
             try {
                 preview.innerHTML = render(input);
+                // IRI-colored underlines on every annotated element — same
+                // color source as the editor highlight layer.
+                for (const el of preview.querySelectorAll('[data-iri]')) {
+                    el.classList.add('mdld-iri');
+                    el.style.setProperty('--mdld-iri-color', getIRIColor(el.dataset.iri));
+                }
             } catch (e) {
                 preview.textContent = `Preview error: ${e.message}`;
             }
@@ -759,8 +772,9 @@
 
         // Entity navigation inside the preview: rendered elements carry their
         // semantic payload (data-iri / data-annotation / link href), so a
-        // double-click resolves to the same node dialog quad-graph opens.
-        // Web links pass through; single clicks never trigger the dialog.
+        // Press-and-hold (~500 ms, ≤8 px drift) resolves to the same node
+        // dialog the editor and graph open — one gesture everywhere.
+        // Web links pass through; clicks and drags never trigger the dialog.
         function iriFromPreviewElement(el) {
             if (el.dataset && el.dataset.iri) return el.dataset.iri;
             const href = el.getAttribute ? el.getAttribute('href') || '' : '';
@@ -777,22 +791,36 @@
         }
         const previewArticle = document.getElementById('preview');
         if (previewArticle) {
-            previewArticle.addEventListener('dblclick', (event) => {
+            let pvHold = 0, pvHoldX = 0, pvHoldY = 0, pvHoldEl = null;
+            const PV_HOLD = 500, PV_SLOP = 8;
+            const cancelPvHold = () => { clearTimeout(pvHold); pvHold = 0; pvHoldEl = null; };
+            previewArticle.addEventListener('pointerdown', (event) => {
                 const el = event.target && event.target.closest
                     ? event.target.closest('a.mdld-link, [data-iri], [data-annotation]')
                     : null;
-                if (!el) return;
-                const href = el.getAttribute ? el.getAttribute('href') || '' : '';
-                if (/^(?:https?:|mailto:|tel:)/i.test(href)) return; // real web links navigate normally
-                let iri = iriFromPreviewElement(el);
-                if (!iri) return;
-                try {
-                    iri = expandIRI(iri, lastParse?.result?.context || {});
-                } catch { /* keep raw IRI */ }
-                event.preventDefault();
-                event.stopPropagation();
-                openNodeDialog(iri);
+                if (!el || (event.button !== undefined && event.button !== 0)) return;
+                pvHoldEl = el;
+                pvHoldX = event.clientX; pvHoldY = event.clientY;
+                pvHold = setTimeout(() => {
+                    pvHold = 0;
+                    const target = pvHoldEl;
+                    pvHoldEl = null;
+                    if (!target) return;
+                    const href = target.getAttribute ? target.getAttribute('href') || '' : '';
+                    if (/^(?:https?:|mailto:|tel:)/i.test(href)) return; // real web links navigate normally
+                    let iri = iriFromPreviewElement(target);
+                    if (!iri) return;
+                    try {
+                        iri = expandIRI(iri, lastParse?.result?.context || {});
+                    } catch { /* keep raw IRI */ }
+                    openNodeDialog(iri);
+                }, PV_HOLD);
             });
+            previewArticle.addEventListener('pointermove', (event) => {
+                if (pvHold && (Math.abs(event.clientX - pvHoldX) > PV_SLOP || Math.abs(event.clientY - pvHoldY) > PV_SLOP)) cancelPvHold();
+            });
+            previewArticle.addEventListener('pointerup', cancelPvHold);
+            previewArticle.addEventListener('pointercancel', cancelPvHold);
         }
 
         // TTL import functionality
@@ -983,6 +1011,8 @@
                 handleEntityNavigation(event);
             });
             document.addEventListener('dblclick', (event) => {
+                // #preview has its own press-and-hold gesture — don't hijack dblclick there
+                if (event.target && event.target.closest && event.target.closest('#preview')) return;
                 const iriLink = event.target && event.target.closest ? event.target.closest('[data-iri]') : null;
                 if (!iriLink) return;
                 handleEntityNavigation(event);
@@ -1044,7 +1074,11 @@
                     const range = loc ? sourceRangeFor(quad, loc) : null;
                     if (!range) return;
                     document.getElementById('node-debug-overlay').classList.remove('visible');
-                    document.getElementById('editor')?.revealRange?.(range.start, range.end);
+                    const editor = document.getElementById('editor');
+                    // Source lives in the editor — leave preview mode first if active
+                    const wasPreview = previewVisible;
+                    if (wasPreview) togglePreview();
+                    setTimeout(() => editor?.revealRange?.(range.start, range.end), wasPreview ? 50 : 0);
                 };
                 let cardHold = 0, cardHoldX = 0, cardHoldY = 0, cardHoldEl = null;
                 const CARD_HOLD = 500, CARD_SLOP = 8;
