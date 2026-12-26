@@ -56,39 +56,52 @@ function trailingAttrBlock(s) {
 }
 
 function splitTrailingAttrs(text) {
-    const annotations = [];
+    // Collect the trailing run of {...} blocks, end → start. Block offsets
+    // stay valid in `text` coordinates because only the tail is ever cut.
+    const run = [];
     let rest = text;
-
-    // Strip trailing {...} blocks from the end. An inline carrier ending at
-    // this annotation owns it — leave the {...} in the content so
-    // scanInlineCarriers binds it to the carrier (e.g. the emphasis in
-    // `- also known as _AI_{skos:altLabel}`), matching paragraph semantics.
-    // Only a bare trailing {...} stays a block-level annotation.
     for (;;) {
         const b = trailingAttrBlock(rest);
         if (!b) break;
-        const claimed = scanInlineCarriers(rest.slice(0, b.end)).some(c =>
-            c.attrs && c.attrsRange && c.attrsRange[1] === b.end);
-        if (claimed) {
-            rest = rest.slice(0, b.end);
-            break;
-        }
-        annotations.push({ attrs: rest.slice(b.openIdx + 1, b.closeIdx), start: b.openIdx, end: b.closeIdx + 1 });
-        rest = rest.slice(0, b.openIdx).trim();
+        run.unshift({ attrs: rest.slice(b.openIdx + 1, b.closeIdx), start: b.openIdx, end: b.closeIdx + 1 });
+        rest = rest.slice(0, b.openIdx);
     }
+    if (!run.length) return { text: rest.trim(), attrs: null, mdText: rest.trim(), annotations: null };
 
-    // mdText strips every remaining trailing {...} — block annotations are
-    // already gone from `rest`; what remains are carrier-owned blocks
-    let md = rest;
-    for (;;) {
-        const b = trailingAttrBlock(md);
-        if (!b) break;
-        md = md.slice(0, b.openIdx).trim();
+    // An inline carrier ending exactly at a {...} owns it — the block keeps it
+    // in the content so scanInlineCarriers binds it (e.g. the emphasis in
+    // `- also known as _AI_{skos:altLabel}`), matching paragraph semantics.
+    const carriers = scanInlineCarriers(text, 0);
+    const isClaimed = (b) => carriers.some(c => c.attrs && c.attrsRange && c.attrsRange[1] === b.end);
+
+    // One annotation per block token: the first unclaimed {...} in the run
+    // binds; claimed blocks belong to their carriers; anything after stays
+    // literal residue — visible in .md, never silently consumed.
+    const annIdx = run.findIndex(b => !isClaimed(b));
+    const annotation = annIdx === -1 ? null : run[annIdx];
+
+    // Remove [start,end) plus preceding horizontal whitespace so no double
+    // spaces remain where a {...} block was lifted out.
+    const lift = (s, start, end) => {
+        while (start > 0 && (s[start - 1] === ' ' || s[start - 1] === '\t')) start--;
+        return s.slice(0, start) + s.slice(end);
+    };
+
+    // Token text drops only the block annotation — claimed blocks stay for
+    // carrier binding, residue stays as literal text.
+    const textOut = (annotation ? lift(text, annotation.start, annotation.end) : text).trim();
+
+    // mdText additionally hides carrier-owned {...} — they are consumed as
+    // carrier annotations; residue blocks remain visible.
+    let mdOut = text;
+    for (let i = run.length - 1; i >= 0; i--) {
+        const b = run[i];
+        if (i === annIdx || isClaimed(b)) mdOut = lift(mdOut, b.start, b.end);
     }
+    mdOut = mdOut.trim();
 
-    if (!annotations.length) return { text: rest, attrs: null, mdText: md, annotations: null };
-    annotations.reverse();
-    return { text: rest, attrs: annotations[0].attrs, mdText: md, annotations };
+    if (!annotation) return { text: textOut, attrs: null, mdText: mdOut, annotations: null };
+    return { text: textOut, attrs: annotation.attrs, mdText: mdOut, annotations: [annotation] };
 }
 
 /**
@@ -792,22 +805,7 @@ export function scanInlineCarriers(text, baseOffset = 0) {
             continue;
         }
 
-        // Consecutive {...} blocks after the first are extra annotations on
-        // the same carrier — collect them so none are silently dropped
-        const extraAnnotations = [];
-        let endPos = detected.endPos;
-        if (attrs) {
-            let cursor = detected.endPos;
-            let next;
-            while ((next = extractAttributes(text, cursor))) {
-                extraAnnotations.push({
-                    attrs: next.attrs,
-                    range: [baseOffset + next.start, baseOffset + next.endPos]
-                });
-                cursor = next.endPos;
-            }
-            endPos = cursor;
-        }
+        const endPos = detected.endPos;
 
         // Calculate ranges once
         const absStart = baseOffset + pos;
@@ -832,11 +830,9 @@ export function scanInlineCarriers(text, baseOffset = 0) {
         };
 
         // Only add attrsRange if attrs exist (saves memory for carriers without attrs);
-        // it spans from the first '{' through the last '}' so clean-text stripping
-        // removes every annotation block at once
+        // it spans from the first '{' through the last '}' of the annotation
         if (attrs) {
             carrier.attrsRange = [baseOffset + detected.attrsStart, absEnd];
-            if (extraAnnotations.length) carrier.extraAnnotations = extraAnnotations;
         }
 
         carriers.push(carrier);

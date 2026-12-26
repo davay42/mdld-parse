@@ -280,7 +280,7 @@ export function scanTokens(text) {
         const ann = attrRanges(result.annotations, lineStart);
         tokens.push(createToken('heading', [lineStart, pos - 1], result.content, attrs,
             ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange,
-            { depth: result.depth, extraAttrs: ann.extraAttrs }));
+            { depth: result.depth }));
 
         const cleanHeading = `${'#'.repeat(result.depth)} ${result.mdContent ?? result.content}`;
         mdLines.push(cleanHeading);
@@ -316,7 +316,7 @@ export function scanTokens(text) {
             last.attrs,
             ann.attrsRange || calcAttrsRange(last.line, last.attrs, last.lineStart),
             [qb.segValueStart, qb.valueEnd],
-            { extraAttrs: ann.extraAttrs }));
+            {}));
         qb.parts = [];
         qb.segStart = null;
     }
@@ -394,20 +394,26 @@ export function scanTokens(text) {
             return `__VUE_INTERPOLATION_${mustaches.length - 1}__`;
         });
 
-        // 3. Remove inline carriers in REVERSE order to preserve character ranges
+        // 3. Strip consumed {...} annotations, right-to-left. Emphasis/code/
+        // span carriers drop their whole span (markers + annotation → inner
+        // text); link/image carriers lose only the {...} block. Any {...} not
+        // claimed by a carrier stays — unparsed residue remains visible in .md.
         const carriers = scanInlineCarriers(cleanPara, 0);
-        for (let i = carriers.length - 1; i >= 0; i--) {
-            const carrier = carriers[i];
-            if (carrier.attrs && (carrier.type === 'emphasis' || carrier.type === 'code')) {
-                const before = cleanPara.substring(0, carrier.range[0]);
-                const after = cleanPara.substring(carrier.range[1]);
-                cleanPara = before + (carrier.text || '') + after;
+        const edits = [];
+        for (const carrier of carriers) {
+            if (!carrier.attrs || !carrier.attrsRange) continue;
+            if (carrier.type === 'emphasis' || carrier.type === 'code' || carrier.type === 'span') {
+                edits.push({ start: carrier.range[0], end: carrier.range[1], text: carrier.text || '' });
+            } else {
+                let start = carrier.attrsRange[0];
+                while (start > 0 && (cleanPara[start - 1] === ' ' || cleanPara[start - 1] === '\t')) start--;
+                edits.push({ start, end: carrier.attrsRange[1], text: '' });
             }
         }
-
-        // 4. Remove MD-LD bracket & single-brace annotations (Lookbehind-safe)
-        cleanPara = cleanPara.replace(/\[([^\]]+)\]\s*\{[^}]+\}/g, '$1');
-        cleanPara = cleanPara.replace(/([^{]|^)\{[^{}]+\}(?=[^}]|$)/g, '$1');
+        edits.sort((a, b) => b.start - a.start);
+        for (const e of edits) {
+            cleanPara = cleanPara.slice(0, e.start) + e.text + cleanPara.slice(e.end);
+        }
 
         // 5. Restore Vue interpolations & inline code
         cleanPara = cleanPara.replace(/__VUE_INTERPOLATION_(\d+)__/g, (_, idx) => mustaches[Number(idx)]);
@@ -819,20 +825,12 @@ function processTokenAnnotations(token, state, tokenType) {
         const sem = parseSemCached(token.attrs);
         processAnnotation(asCarrier(token.attrsRange), sem, state);
     }
-    token.extraAttrs?.forEach(extra => {
-        const sem = parseSemCached(extra.attrs);
-        processAnnotation(asCarrier(extra.attrsRange), sem, state);
-    });
 
     getCarriers(token).forEach(carrier => {
         if (carrier.attrs) {
             const sem = parseSemCached(carrier.attrs);
             processAnnotation(carrier, sem, state);
         }
-        carrier.extraAnnotations?.forEach(extra => {
-            const sem = parseSemCached(extra.attrs);
-            processAnnotation({ ...carrier, attrs: extra.attrs, attrsRange: extra.range }, sem, state);
-        });
     });
 }
 

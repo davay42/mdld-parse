@@ -250,6 +250,44 @@ const config = { enabled: true };
                 throw new Error(`Mixed paragraph rendering failed. Got: "${result.md}"`);
             }
         }
+    },
+    {
+        name: 'One {...} per position — extra blocks stay as visible residue',
+        fn: () => {
+            const mdld = `[ex] <tag:ex,2026:>
+
+# Head {=ex:head .ex:Type name} {+ex:o ?ex:p}
+- item {=ex:item} {+ex:o2 ?ex:p2}
+> quote {=ex:q .ex:T} {+ex:o3 ?ex:p3}
+[x](http://e.com) {=ex:x .ex:T} {+ex:o4 ?ex:p4}
+pre *em* {ex:lbl} {+ex:o5 ?ex:p5} post
+plain {world} braces`;
+
+            const result = parse(mdld);
+            const md = result.md;
+
+            // First {...} on each line binds; the second stays literal residue
+            for (const residue of ['{+ex:o ?ex:p}', '{+ex:o2 ?ex:p2}', '{+ex:o3 ?ex:p3}', '{+ex:o4 ?ex:p4}', '{+ex:o5 ?ex:p5}', '{world}']) {
+                if (!md.includes(residue)) throw new Error(`Residue ${residue} should remain visible in .md. Got: "${md}"`);
+            }
+
+            // Consumed annotations are hidden
+            for (const gone of ['{=ex:head', '{=ex:item', '{=ex:q', '{=ex:x', '{ex:lbl}']) {
+                if (md.includes(gone)) throw new Error(`Consumed/unparsed-check ${gone} handling wrong. Got: "${md}"`);
+            }
+
+            // First blocks emitted their quads
+            if (!result.quads.some(q => q.subject.value === 'tag:ex,2026:head' && q.predicate.value.endsWith('#type'))) {
+                throw new Error('Heading annotation should emit type quad');
+            }
+            if (!result.quads.some(q => q.subject.value === 'tag:ex,2026:x')) {
+                throw new Error('Carrier annotation should emit quad for ex:x');
+            }
+            // Residue blocks emitted nothing
+            if (result.quads.some(q => q.predicate.value === 'tag:ex,2026:p' || q.predicate.value === 'tag:ex,2026:p2' || q.predicate.value === 'tag:ex,2026:p4' || q.predicate.value === 'tag:ex,2026:p5')) {
+                throw new Error('Residue {...} blocks must not emit quads');
+            }
+        }
     }
 ];
 

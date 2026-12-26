@@ -1,6 +1,24 @@
 # MD-LD evolution
 
 
+## v1.3.6 Origin-precise navigation — graph ⇄ text through the entity card
+
+### Added
+- **`attrsRange` in origin entries** — `locate()` results now carry the annotation's `{...}` byte range for every quad path (block tokens, inline carriers, standalone subjects); `createBlock` no longer drops it and `merge()` inherits it via `existingOrigin`. Per spec v2 §3, carrier `attrsRange` now spans exactly `{...}` (was `] {...}` / `* {...}` / `` ` {...}`` / `](url) {...}`) and block tokens share the same semantics — which also fixes `extractCleanText` mangling every annotated carrier (`[Actor`, `*em`, `[ln` lost their closing delimiters; link URLs were eaten)
+- **One `{...}` per position — residue stays visible** — a carrier or block token consumes at most one annotation block (the first unclaimed in the trailing run); any further `{...}` remains literal text and shows up in `.md` output, honoring the invariant "braces in `parse().md` were not parsed". Paragraph cleanup no longer strips `{...}` wholesale: only spans claimed by a carrier's `attrsRange` are removed, so unparsed residue survives in prose too (previously every `{...}` in a paragraph vanished from `.md` regardless of whether it parsed)
+- **`MdldEditor` semantic gestures** — double-click selects the narrowest semantic unit under the cursor (CURIEs split at `:` so `ex`/`foo` select independently; carriers select inner text; gaps select the whole `{...}`) with `preventDefault` only on semantic hits so plain prose keeps native word-selection; press-and-hold (~500 ms, ≤8 px drift, pointer-based) dispatches `mdld-iri` → entity card
+- **`revealRange(start, end)`** — highlight-layer primitive: focuses the editor (`preventScroll`), scrolls the byte range to vertical center via live `Range` rects, and leaves a *backward* selection — range stays highlighted, caret lands at segment start
+- **Card → source jump** — press-and-hold any line in the entity card resolves its quad through `locate()` + `semanticSpans` and reveals exactly that triple's position: literal objects → `valueRange`, IRI objects → the `+o`/`.C` token, falling back through predicate (`?p`/`!p`/bare) to subject (`=s`) — each dialog line lands on its own IRI even when quads share a carrier
+- **Graph press-and-hold** — `quad-graph`/`statements-graph` adopt the same gesture grammar: short press selects the node (the `node-click`→dialog wiring removed), press-and-hold dispatches `node-hold` → entity card; drag/pinch/dblclick-pin unchanged
+- **Graph follows selection** — `quad-graph.focus()` glides the viewport to center a node; it fires when `primarySubject` changes (deferred a tick for quad ingestion, skipped mid-drag) and whenever the entity card opens, so the dialog's node — the URL-hash selection — drifts to center from any entry point (graph hold, editor hold, hash navigation, card links)
+
+### Changed
+- **Parser is a pure input→output transform** — every `console.warn`/`console.error` removed from the parse path (undefined-prefix, `-=`/`-+`/`-^^`/`-@` polarity notes, semantic-block parse errors). Diagnostics are consumer concerns — expressible as shapes/checks over the output graph; the only remaining `console.*` in `src/` is the editor widget's style-config warning
+- **`sourceRangeFor` uses origin data, not string surgery** — the brace-search hack is gone; IRI positions resolve through `loc.attrsRange` bounds + `semanticSpans` role filtering
+
+### Verification
+- 231 tests pass (2 new `attrsRange` tests covering all carrier/block types + per-block precision on multi-annotation lines); both vite bundles build clean
+
 ## v1.3.5 Block-carrier annotation precedence
 
 ### Fixed

@@ -512,19 +512,18 @@ export const locateTests = [
         }
     },
 
-    // Each annotation block in a multi-annotation line gets its own range
+    // One {...} per block token: the first binds, later blocks stay literal
+    // residue in .md — never silently consumed as extra annotations.
     {
-        name: 'Locate - multi-annotation lines resolve per-block attrsRange',
+        name: 'Locate - second {...} on a block line stays unparsed residue',
         fn: () => {
             const mdld = `[ex] <http://e/>
-# M {=ex:m} {+ex:o ?ex:p}`;
+# M {=ex:m .ex:T} {+ex:o ?ex:p}`;
 
             const result = parse({ text: mdld });
-            const pQuad = result.quads.find(q => q.predicate.value === 'http://e/p');
-            assert(pQuad, 'Should find ?ex:p quad');
-            const loc = locate(pQuad, result.origin);
-            const slice = mdld.slice(loc.attrsRange.start, loc.attrsRange.end);
-            assertEqual(slice, '{+ex:o ?ex:p}', 'Second annotation block should have its own attrsRange');
+            assert(result.quads.some(q => q.predicate.value.endsWith('#type')), 'First annotation should bind');
+            assert(!result.quads.some(q => q.predicate.value === 'http://e/p'), 'Residue block must not emit quads');
+            assert(result.md.includes('{+ex:o ?ex:p}'), 'Residue block should remain visible in .md');
         }
     }
 ];

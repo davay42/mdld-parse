@@ -40,15 +40,10 @@ export function createToken(type, range, text, attrs = null, attrsRange = null, 
 }
 
 // List token creation - shared logic
-// annotations: [{attrs, start, end}] line-relative '{...}' spans in document order
+// annotations: [{attrs, start, end}] — at most one '{...}' block per line
 export function attrRanges(annotations, lineStart) {
-    if (!annotations?.length) return { attrsRange: null, extraAttrs: null };
-    return {
-        attrsRange: [lineStart + annotations[0].start, lineStart + annotations[0].end],
-        extraAttrs: annotations.length > 1
-            ? annotations.slice(1).map(a => ({ attrs: a.attrs, attrsRange: [lineStart + a.start, lineStart + a.end] }))
-            : null
-    };
+    const a = annotations?.[0];
+    return { attrsRange: a ? [lineStart + a.start, lineStart + a.end] : null };
 }
 
 export function createListToken(type, line, lineStart, pos, result) {
@@ -59,7 +54,7 @@ export function createListToken(type, line, lineStart, pos, result) {
     const ann = attrRanges(result.annotations, lineStart);
     return createToken(type, [lineStart, pos - 1], content, attrs,
         ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange,
-        { indent: result.indent, extraAttrs: ann.extraAttrs });
+        { indent: result.indent });
 }
 
 // Semantic block parsing - shared between parser and renderer
