@@ -310,9 +310,6 @@ export function expandIRI(term, ctx) {
         result = t;
     } else if (t.includes(':')) {
         const [prefix, ref] = t.split(':', 2);
-        if (prefix && !ctx[prefix] && prefix !== '@vocab') {
-            console.warn(`Undefined prefix "${prefix}" in IRI "${t}" - treating as literal`);
-        }
         result = ctx[prefix] ? ctx[prefix] + ref : t;
     } else {
         result = (ctx['@vocab'] || '') + t;
@@ -380,18 +377,12 @@ export function parseSemanticBlock(raw) {
 
             // Handle special tokens
             if (token === '=') {
-                if (remove) {
-                    console.warn('-= is not valid, subject declarations have no polarity');
-                }
                 result.subject = 'RESET';
                 result.entries.push({ kind: 'subjectReset', relRange: { start: relStart, end: relEnd }, raw: token });
                 continue;
             }
 
             if (token.startsWith('=') && !token.startsWith('=#')) {
-                if (remove) {
-                    console.warn('-= is not valid, subject declarations have no polarity');
-                }
                 const iri = token.substring(1);
                 result.subject = iri;
                 result.entries.push({ kind: 'subject', iri, relRange: { start: relStart, end: relEnd }, raw: token });
@@ -412,24 +403,15 @@ export function parseSemanticBlock(raw) {
                         result.object = `#${extracted}`;
                         entry.fragment = extracted;
                     } else if (config.kind === 'object') {
-                        if (remove) {
-                            console.warn('-+ is not valid, object declarations have no polarity');
-                            remove = false;
-                        }
+                        remove = false;
                         result.object = extracted;
                         entry.iri = extracted;
                     } else if (config.kind === 'datatype') {
-                        if (remove) {
-                            console.warn('-^^ is not valid, datatype modifiers have no polarity');
-                            remove = false;
-                        }
+                        remove = false;
                         if (!result.language) result.datatype = extracted;
                         entry.datatype = extracted;
                     } else if (config.kind === 'language') {
-                        if (remove) {
-                            console.warn('-@ is not valid, language modifiers have no polarity');
-                            remove = false;
-                        }
+                        remove = false;
                         result.language = extracted;
                         result.datatype = null;
                         entry.language = extracted;
@@ -458,8 +440,7 @@ export function parseSemanticBlock(raw) {
         }
 
         return result;
-    } catch (error) {
-        console.error(`Error parsing semantic block ${raw}:`, error);
+    } catch {
         return { subject: null, object: null, types: [], predicates: [], datatype: null, language: null, entries: [] };
     }
 }

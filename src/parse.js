@@ -31,6 +31,7 @@ import {
     calcAttrsRange,
     createToken,
     createListToken,
+    attrRanges,
     parseSemCached,
     extractCleanText,
     createLeanOriginEntry,
@@ -276,8 +277,10 @@ export function scanTokens(text) {
         const attrs = result.attrs;
         const afterHashes = result.depth;
         const rangeInfo = calcRangeInfo(line, attrs, lineStart, afterHashes, result.content.length);
+        const ann = attrRanges(result.annotations, lineStart);
         tokens.push(createToken('heading', [lineStart, pos - 1], result.content, attrs,
-            rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
+            ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange,
+            { depth: result.depth }));
 
         const cleanHeading = `${'#'.repeat(result.depth)} ${result.mdContent ?? result.content}`;
         mdLines.push(cleanHeading);
@@ -307,10 +310,13 @@ export function scanTokens(text) {
         if (!qb.parts.length) return;
         const last = qb.parts[qb.parts.length - 1];
         const text = qb.parts.map(p => p.content).join('\n');
+        const lastAnn = last.annotations;
+        const ann = attrRanges(lastAnn, last.lineStart);
         tokens.push(createToken('blockquote', [qb.segStart, qb.end], text,
             last.attrs,
-            calcAttrsRange(last.line, last.attrs, last.lineStart),
-            [qb.segValueStart, qb.valueEnd]));
+            ann.attrsRange || calcAttrsRange(last.line, last.attrs, last.lineStart),
+            [qb.segValueStart, qb.valueEnd],
+            {}));
         qb.parts = [];
         qb.segStart = null;
     }
@@ -324,7 +330,7 @@ export function scanTokens(text) {
             segValueStart: lineStart + valueStartInLine,
             end: pos - 1,
             valueEnd: lineStart + valueStartInLine + result.content.length,
-            parts: [{ content: result.content, attrs: result.attrs, line, lineStart, valueStartInLine }]
+            parts: [{ content: result.content, attrs: result.attrs, annotations: result.annotations, line, lineStart, valueStartInLine }]
         };
         mdLines.push(`> ${result.mdContent ?? result.content}`);
         if (result.attrs) emitQuoteSegment(quoteBlock);
@@ -346,7 +352,7 @@ export function scanTokens(text) {
                 qb.segStart = lineStart;
                 qb.segValueStart = lineStart + valueStartInLine;
             }
-            qb.parts.push({ content: bq.content, attrs: bq.attrs, line, lineStart, valueStartInLine });
+            qb.parts.push({ content: bq.content, attrs: bq.attrs, annotations: bq.annotations, line, lineStart, valueStartInLine });
             qb.end = pos - 1;
             qb.valueEnd = lineStart + valueStartInLine + bq.content.length;
             mdLines.push(`> ${bq.mdContent ?? bq.content}`);
@@ -388,20 +394,26 @@ export function scanTokens(text) {
             return `__VUE_INTERPOLATION_${mustaches.length - 1}__`;
         });
 
-        // 3. Remove inline carriers in REVERSE order to preserve character ranges
+        // 3. Strip consumed {...} annotations, right-to-left. Emphasis/code/
+        // span carriers drop their whole span (markers + annotation → inner
+        // text); link/image carriers lose only the {...} block. Any {...} not
+        // claimed by a carrier stays — unparsed residue remains visible in .md.
         const carriers = scanInlineCarriers(cleanPara, 0);
-        for (let i = carriers.length - 1; i >= 0; i--) {
-            const carrier = carriers[i];
-            if (carrier.attrs && (carrier.type === 'emphasis' || carrier.type === 'code')) {
-                const before = cleanPara.substring(0, carrier.range[0]);
-                const after = cleanPara.substring(carrier.range[1]);
-                cleanPara = before + (carrier.text || '') + after;
+        const edits = [];
+        for (const carrier of carriers) {
+            if (!carrier.attrs || !carrier.attrsRange) continue;
+            if (carrier.type === 'emphasis' || carrier.type === 'code' || carrier.type === 'span') {
+                edits.push({ start: carrier.range[0], end: carrier.range[1], text: carrier.text || '' });
+            } else {
+                let start = carrier.attrsRange[0];
+                while (start > 0 && (cleanPara[start - 1] === ' ' || cleanPara[start - 1] === '\t')) start--;
+                edits.push({ start, end: carrier.attrsRange[1], text: '' });
             }
         }
-
-        // 4. Remove MD-LD bracket & single-brace annotations (Lookbehind-safe)
-        cleanPara = cleanPara.replace(/\[([^\]]+)\]\s*\{[^}]+\}/g, '$1');
-        cleanPara = cleanPara.replace(/([^{]|^)\{[^{}]+\}(?=[^}]|$)/g, '$1');
+        edits.sort((a, b) => b.start - a.start);
+        for (const e of edits) {
+            cleanPara = cleanPara.slice(0, e.start) + e.text + cleanPara.slice(e.end);
+        }
 
         // 5. Restore Vue interpolations & inline code
         cleanPara = cleanPara.replace(/__VUE_INTERPOLATION_(\d+)__/g, (_, idx) => mustaches[Number(idx)]);
@@ -439,6 +451,7 @@ export function scanTokens(text) {
     flushQuoteBlock();
 
     const mdContent = mdLines.join('\n');
+
     return { tokens, md: mdContent };
 }
 
@@ -635,6 +648,7 @@ function createBlock(subject, types, predicates, range, attrsRange, valueRange, 
     return {
         id: blockId,
         range: { start: range[0], end: range[1] },
+        attrsRange: attrsRange ? { start: attrsRange[0], end: attrsRange[1] } : null,
         valueRange: valueRange ? { start: valueRange[0], end: valueRange[1] } : null,
         carrierType: carrierType || null,
         subject,
@@ -803,12 +817,13 @@ function processAnnotation(carrier, sem, state, options = {}) {
 }
 
 function processTokenAnnotations(token, state, tokenType) {
+    const asCarrier = (attrsRange) => ({
+        type: tokenType, text: token.text, range: token.range,
+        attrsRange, valueRange: token.valueRange || null
+    });
     if (token.attrs) {
         const sem = parseSemCached(token.attrs);
-        processAnnotation({
-            type: tokenType, text: token.text, range: token.range,
-            attrsRange: token.attrsRange || null, valueRange: token.valueRange || null
-        }, sem, state);
+        processAnnotation(asCarrier(token.attrsRange), sem, state);
     }
 
     getCarriers(token).forEach(carrier => {

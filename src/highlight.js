@@ -14,8 +14,11 @@
  * Two kinds describe structure: 'heading' (with `level`) and 'scope' (the lines
  * on which `iri` is the current subject).
  *
- * Double-clicking a term or annotated text dispatches a bubbling `mdld-iri`
- * event: detail = { iri, predicate, kind, retract, start, end, text }.
+ * Double-clicking selects the semantic unit under the cursor (a CURIE token,
+ * carrier text, or whole {...} annotation) for fast editing; plain text falls
+ * through to native word selection. Press-and-hold (~500 ms, pointer stays
+ * within 8 px) dispatches a bubbling `mdld-iri` event instead:
+ * detail = { iri, predicate, kind, retract, start, end, text }.
  */
 import { scanTokens } from './parse.js';
 import { scanInlineCarriers } from './tokenizers.js';
@@ -268,7 +271,7 @@ function normalize(styles = {}) {
 
 const CSS_TEXT = `.mdld-overlay{position:absolute;margin:0;padding:0;overflow:hidden;pointer-events:none;z-index:1;mix-blend-mode:var(--mdld-blend,multiply)}
 .dark,[data-mdld-theme="dark"]{--mdld-blend:screen}[data-mdld-theme="light"]{--mdld-blend:multiply}
-mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
+mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text;-webkit-touch-callout:none;touch-action:manipulation}
 mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
 mdld-editor:focus[data-empty]::before{content:none}
 mdld-editor[readonly]{cursor:default}
@@ -336,6 +339,7 @@ const rectsOf = (range, block) => block ? [range.getBoundingClientRect()] : rang
  * @param {{ styles?: object, width?: number, context?: object }} [options]
  * @returns {{ update(): void, redraw(): void, configure(options): void,
  *             spanAt(x: number, y: number): object|undefined,
+ *             revealRange(start: number, end: number): boolean,
  *             spans: object[], connected: boolean, destroy(): void }}
  */
 export function highlight(element, options = {}) {
@@ -474,6 +478,30 @@ export function highlight(element, options = {}) {
     const redraw = () => { frame ||= requestAnimationFrame(draw); };
     const update = () => { stale = true; redraw(); };          // parse once per frame
 
+    // Scroll `element` so text range [start, end) is centered, focus it, and
+    // leave a backward selection — range stays highlighted, caret at `start`.
+    function revealRange(start, end) {
+        if (stale) read();
+        if (!index) return false;
+        element.focus?.({ preventScroll: true });
+        const range = index.select(start, end);
+        const rects = range.getClientRects();
+        const rect = rects.length ? rects[0] : null;
+        const area = element.getBoundingClientRect();
+        if (rect && area.height) {
+            const target = area.top + area.height / 2 - rect.height / 2;
+            element.scrollTop += rect.top - target;
+        }
+        const sel = element.ownerDocument?.getSelection?.();
+        if (sel && sel.setBaseAndExtent) {
+            sel.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+        } else if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        return true;
+    }
+
     // Narrowest span with an IRI at a viewport point; looks only at what is drawn.
     function spanAt(x, y) {
         if (stale) draw();
@@ -488,12 +516,65 @@ export function highlight(element, options = {}) {
         return hit && { ...hit, text: index.text.slice(hit.start, hit.end) };
     }
 
-    const onDoubleClick = ({ clientX, clientY }) => {
-        const detail = spanAt(clientX, clientY);
-        if (!detail) return;
-        detail.iri ||= detail.predicate;
-        element.dispatchEvent(new CustomEvent('mdld-iri', { bubbles: true, composed: true, detail }));
+    // Index of ':' in a CURIE-shaped token (+ex:foo, ?sh:path, .ex:Type, ^^xsd:int),
+    // sigils excluded from the prefix check. Prose and absolute IRIs don't qualify.
+    const curieColon = (word) => {
+        const sigils = /^[-+?.!@^=]*/.exec(word)[0].length;
+        const body = word.slice(sigils);
+        const at = body.lastIndexOf(':');
+        if (at <= 0 || at === body.length - 1) return -1;
+        if (!/^[A-Za-z_][\w-]*$/.test(body.slice(0, at))) return -1;
+        const next = body[at + 1];
+        if (next === '/' || next === ':') return -1;
+        return sigils + at;
     };
+
+    // Double-click selects the semantic unit under the cursor for editing —
+    // narrowest span wins: a CURIE token (split at ':' so only the clicked
+    // side is taken), a carrier's text, or the whole {...} when the point
+    // lands between tokens. Plain text keeps native word selection.
+    const onDoubleClick = (event) => {
+        const detail = spanAt(event.clientX, event.clientY);
+        if (!detail || !index) return;
+        let { start, end } = detail;
+        const word = index.text.slice(start, end);
+        const colon = curieColon(word);
+        if (colon >= 0) {
+            const at = index.select(start + colon, start + colon + 1).getBoundingClientRect();
+            if (at.width) {
+                const sigils = /^[-+?.!@^=]*/.exec(word)[0].length;
+                const base = start;
+                if (event.clientX < at.left + at.width / 2) { start = base + sigils; end = base + colon; }
+                else start = base + colon + 1;
+            }
+        }
+        const selection = element.ownerDocument?.getSelection?.();
+        if (!selection) return;
+        selection.removeAllRanges();
+        selection.addRange(index.select(start, end));
+        event.preventDefault();
+    };
+
+    // Press-and-hold (~500 ms, pointer stays within 8 px) dispatches `mdld-iri`.
+    let hold = 0, holdX = 0, holdY = 0, holding = false;
+    const LONG_PRESS = 500, SLOP = 8;
+    const cancelHold = () => { clearTimeout(hold); hold = 0; };
+    const onPointerDown = (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        holding = true;
+        holdX = event.clientX; holdY = event.clientY;
+        hold = setTimeout(() => {
+            hold = 0;
+            const detail = spanAt(holdX, holdY);
+            if (!detail) return;
+            detail.iri ||= detail.predicate;
+            element.dispatchEvent(new CustomEvent('mdld-iri', { bubbles: true, composed: true, detail }));
+        }, LONG_PRESS);
+    };
+    const onPointerMove = (event) => {
+        if (holding && (Math.abs(event.clientX - holdX) > SLOP || Math.abs(event.clientY - holdY) > SLOP)) cancelHold();
+    };
+    const onPointerEnd = () => { holding = false; cancelHold(); };
 
     // Scrolling moves what is already drawn; we measure again only near its edge.
     // The viewport check costs a layout read, so it runs at most once per frame
@@ -531,6 +612,10 @@ export function highlight(element, options = {}) {
     observer.observe(element);
     observer.observe(element.parentElement || element);
     element.addEventListener('dblclick', onDoubleClick);
+    element.addEventListener('pointerdown', onPointerDown);
+    element.addEventListener('pointermove', onPointerMove);
+    element.addEventListener('pointerup', onPointerEnd);
+    element.addEventListener('pointercancel', onPointerEnd);
     element.addEventListener('contentvisibilityautostatechange', redraw);
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     window.addEventListener('resize', redraw);
@@ -543,6 +628,7 @@ export function highlight(element, options = {}) {
         spanAt,
         configure(next) { apply(next); stale = true; redraw(); },
         get spans() { if (stale) read(); return [...spans, ...scopes].sort((a, b) => a.start - b.start || b.end - a.end); },
+        revealRange,
         get connected() { return svg.parentNode === element.parentNode; },
         destroy() {
             cancelAnimationFrame(frame);
@@ -550,6 +636,11 @@ export function highlight(element, options = {}) {
             io?.disconnect();
             observer.disconnect();
             element.removeEventListener('dblclick', onDoubleClick);
+            element.removeEventListener('pointerdown', onPointerDown);
+            element.removeEventListener('pointermove', onPointerMove);
+            element.removeEventListener('pointerup', onPointerEnd);
+            element.removeEventListener('pointercancel', onPointerEnd);
+            cancelHold();
             element.removeEventListener('contentvisibilityautostatechange', redraw);
             document.removeEventListener('scroll', onScroll, { capture: true });
             window.removeEventListener('resize', redraw);
@@ -585,8 +676,8 @@ export const TOKEN_COLORS = { retraction: STYLES.retract.color };
 
 /* ─── <mdld-editor> ─────────────────────────────────────────────────────────
  * Attributes: value, placeholder, readonly, height, line-width.
- * Properties: value, styles, context, spans. Method: spanAt(x, y).
- * Events: input (native), mdld-iri. Tab inserts two spaces. */
+ * Properties: value, styles, context, spans. Methods: spanAt(x, y), revealRange(start, end).
+ * Events: input (native), mdld-iri (press-and-hold on a term). Tab inserts two spaces. */
 const Base = typeof HTMLElement !== 'undefined' ? HTMLElement : class { };
 
 class MdldEditorImpl extends Base {
@@ -655,6 +746,7 @@ class MdldEditorImpl extends Base {
     set context(context) { this._configure({ context }); }
     get spans() { return this._layer?.spans ?? semanticSpans(this.value, this._options); }
     spanAt(x, y) { return this._layer?.spanAt(x, y); }
+    revealRange(start, end) { return this._layer?.revealRange(start, end) ?? false; }
 }
 
 if (DOM && typeof customElements !== 'undefined' && !customElements.get('mdld-editor')) customElements.define('mdld-editor', MdldEditorImpl);

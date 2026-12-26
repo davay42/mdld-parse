@@ -11,8 +11,9 @@
  * Methods:    focus(iri) select(iri|null) fit() pin(iri,on) reheat() getNode(iri)
  * Props:      quads, context, positions ({iri:[x,y]} get/set — persist & restore layouts),
  *             persist (bool — save node positions + viewport to localStorage, opt-in)
- * Events:     node-click (detail = iri) · node-select (iri|null) · node-hover (iri|null) · settled
- * Input:      wheel/pinch zoom, drag background = pan, drag node = move, dblclick node = pin/unpin
+ * Events:     node-click (detail = iri) · node-hold (iri, press-and-hold ~500 ms) · node-select (iri|null) · node-hover (iri|null) · settled
+ * Input:      wheel/pinch zoom, drag background = pan, drag node = move, press-and-hold node = card,
+ *             dblclick node = pin/unpin
  * Theming:    labels use the CSS `color` of the element; background is transparent.
  *
  * Design: typed-array Barnes-Hut quadtree, time-sliced across frames (never blocks > ~8ms),
@@ -765,14 +766,22 @@ export class QuadGraph extends Base {
         t.style.transform = `translate(${ex + 14 + tw > this._w ? Math.max(0, ex - 14 - tw) : ex + 14}px,${Math.max(0, Math.min(ey + 14, this._h - th - 4))}px)`;
     }
     _xy(e) { const b = this._cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
-    _release() { const g = this._gs; if (g && g.i >= 0) { this._L.pin[g.i] &= 1; this._L.target = 0; } this._gs = null; }
+    _release() { clearTimeout(this._holdT); this._holdT = 0; const g = this._gs; if (g && g.i >= 0) { this._L.pin[g.i] &= 1; this._L.target = 0; } this._gs = null; }
     _bind() {
         const cv = this._cv, P = this._ptrs;
         cv.addEventListener('pointerdown', e => {
             cv.setPointerCapture(e.pointerId); const p = this._xy(e); P.set(e.pointerId, { x: p.x, y: p.y }); this._auto = false; this._anim = null;
             if (P.size > 1) { this._release(); return; }
-            const i = this._pick(p.x, p.y); this._gs = { i, sx: p.x, sy: p.y, moved: false };
-            if (i >= 0) { this._L.pin[i] |= 2; this._L.target = 0.3; this._L.reheat(0.3); cv.style.cursor = 'grabbing'; this._showTip(-1); this._wake(); } else cv.style.cursor = 'grabbing';
+            const i = this._pick(p.x, p.y); const gs = this._gs = { i, sx: p.x, sy: p.y, moved: false };
+            if (i >= 0) {
+                this._L.pin[i] |= 2; this._L.target = 0.3; this._L.reheat(0.3); cv.style.cursor = 'grabbing'; this._showTip(-1); this._wake();
+                // Press-and-hold (~500 ms, no drag) opens the node card;
+                // a short press just selects the node (handled on pointerup).
+                this._holdT = setTimeout(() => {
+                    this._holdT = 0;
+                    if (this._gs === gs && !gs.moved) this.dispatchEvent(new CustomEvent('node-hold', { detail: this._names[i], bubbles: true }));
+                }, 500);
+            } else cv.style.cursor = 'grabbing';
         });
         cv.addEventListener('pointermove', e => {
             const p = this._xy(e), rec = P.get(e.pointerId), L = this._L, v = this._v;

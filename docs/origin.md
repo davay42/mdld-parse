@@ -43,6 +43,7 @@ Each `OriginEntry` connects a quad back to its source location:
 {
   blockId: string,        // Containing block identifier
   range: { start: number, end: number },      // Character range including carrier markers
+  attrsRange: { start: number, end: number } | null,  // Character range spanning the full {...} annotation (first '{' through last '}')
   valueRange: { start: number, end: number } | null,  // Character range excluding markers
   carrierType: string,    // 'heading', 'blockquote', 'list', 'para', 'code'
   subject: string,        // Subject IRI of the quad

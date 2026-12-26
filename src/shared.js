@@ -21,8 +21,13 @@ export function calcRangeInfo(line, attrs, lineStart, prefixLength, valueLength)
 
 export function calcAttrsRange(line, attrs, lineStart) {
     if (!attrs) return null;
-    const attrsStartInLine = line.lastIndexOf(attrs);
-    return attrsStartInLine >= 0 ? [lineStart + attrsStartInLine, lineStart + attrsStartInLine + attrs.length] : null;
+    const innerStart = line.lastIndexOf(attrs);
+    if (innerStart < 0) return null;
+    // attrsRange always spans the full {...} annotation, matching carrier attrsRange
+    const open = line.lastIndexOf('{', innerStart);
+    const close = line.indexOf('}', innerStart + attrs.length);
+    if (open < 0 || close < 0) return [lineStart + innerStart, lineStart + innerStart + attrs.length];
+    return [lineStart + open, lineStart + close + 1];
 }
 
 // Token creation utilities - shared structure
@@ -35,13 +40,21 @@ export function createToken(type, range, text, attrs = null, attrsRange = null, 
 }
 
 // List token creation - shared logic
+// annotations: [{attrs, start, end}] — at most one '{...}' block per line
+export function attrRanges(annotations, lineStart) {
+    const a = annotations?.[0];
+    return { attrsRange: a ? [lineStart + a.start, lineStart + a.end] : null };
+}
+
 export function createListToken(type, line, lineStart, pos, result) {
     const attrs = result.attrs || null;
     const content = result.content.trim();
     const prefix = result.indent + result.marker.length;
     const rangeInfo = calcRangeInfo(line, attrs, lineStart, prefix, content.length);
+    const ann = attrRanges(result.annotations, lineStart);
     return createToken(type, [lineStart, pos - 1], content, attrs,
-        rangeInfo.attrsRange, rangeInfo.valueRange, { indent: result.indent });
+        ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange,
+        { indent: result.indent });
 }
 
 // Semantic block parsing - shared between parser and renderer
@@ -104,6 +117,7 @@ export function createLeanOriginEntry(block, subject, predicate, meta = null) {
     return {
         blockId: block.id,
         range: block.range,
+        attrsRange: block.attrsRange || null,
         valueRange: block.valueRange || null,
         carrierType: block.carrierType,
         subject: subject.value,

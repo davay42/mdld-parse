@@ -39,29 +39,69 @@ function hasUrlScheme(url) {
     return true;
 }
 
-function splitTrailingAttrs(text) {
-    let end = text.length;
-    while (end > 0 && isSpaceChar(text[end - 1])) end--;
-    if (end === 0 || text[end - 1] !== '}') return { text, attrs: null, mdText: text };
+// Find a trailing {...} block at the end of s; returns brace offsets or null
+function trailingAttrBlock(s) {
+    let end = s.length;
+    while (end > 0 && isSpaceChar(s[end - 1])) end--;
+    if (end === 0 || s[end - 1] !== '}') return null;
 
     const closeIdx = end - 1;
-    const prevClose = text.lastIndexOf('}', closeIdx - 1);
+    const prevClose = s.lastIndexOf('}', closeIdx - 1);
     let openIdx = -1;
     for (let i = prevClose + 1; i < closeIdx; i++) {
-        if (text[i] === '{') { openIdx = i; break; }
+        if (s[i] === '{') { openIdx = i; break; }
     }
-    if (openIdx === -1 || openIdx + 1 === closeIdx) return { text, attrs: null, mdText: text };
+    if (openIdx === -1 || openIdx + 1 === closeIdx) return null;
+    return { openIdx, closeIdx, end };
+}
 
-    const stripped = text.slice(0, openIdx).trim();
-    // An inline carrier ending at this annotation owns it — leave the {...}
-    // in the content so scanInlineCarriers binds it to the carrier (e.g. the
-    // emphasis in `- also known as _AI_{skos:altLabel}`), matching paragraph
-    // semantics. Only a bare trailing {...} stays a block-level annotation.
-    const claimed = scanInlineCarriers(text.slice(0, end)).some(c =>
-        c.attrs && c.attrsRange && c.attrsRange[1] === end);
-    if (claimed) return { text: text.slice(0, end), attrs: null, mdText: stripped };
+function splitTrailingAttrs(text) {
+    // Collect the trailing run of {...} blocks, end → start. Block offsets
+    // stay valid in `text` coordinates because only the tail is ever cut.
+    const run = [];
+    let rest = text;
+    for (;;) {
+        const b = trailingAttrBlock(rest);
+        if (!b) break;
+        run.unshift({ attrs: rest.slice(b.openIdx + 1, b.closeIdx), start: b.openIdx, end: b.closeIdx + 1 });
+        rest = rest.slice(0, b.openIdx);
+    }
+    if (!run.length) return { text: rest.trim(), attrs: null, mdText: rest.trim(), annotations: null };
 
-    return { text: stripped, attrs: text.slice(openIdx + 1, closeIdx), mdText: stripped };
+    // An inline carrier ending exactly at a {...} owns it — the block keeps it
+    // in the content so scanInlineCarriers binds it (e.g. the emphasis in
+    // `- also known as _AI_{skos:altLabel}`), matching paragraph semantics.
+    const carriers = scanInlineCarriers(text, 0);
+    const isClaimed = (b) => carriers.some(c => c.attrs && c.attrsRange && c.attrsRange[1] === b.end);
+
+    // One annotation per block token: the first unclaimed {...} in the run
+    // binds; claimed blocks belong to their carriers; anything after stays
+    // literal residue — visible in .md, never silently consumed.
+    const annIdx = run.findIndex(b => !isClaimed(b));
+    const annotation = annIdx === -1 ? null : run[annIdx];
+
+    // Remove [start,end) plus preceding horizontal whitespace so no double
+    // spaces remain where a {...} block was lifted out.
+    const lift = (s, start, end) => {
+        while (start > 0 && (s[start - 1] === ' ' || s[start - 1] === '\t')) start--;
+        return s.slice(0, start) + s.slice(end);
+    };
+
+    // Token text drops only the block annotation — claimed blocks stay for
+    // carrier binding, residue stays as literal text.
+    const textOut = (annotation ? lift(text, annotation.start, annotation.end) : text).trim();
+
+    // mdText additionally hides carrier-owned {...} — they are consumed as
+    // carrier annotations; residue blocks remain visible.
+    let mdOut = text;
+    for (let i = run.length - 1; i >= 0; i--) {
+        const b = run[i];
+        if (i === annIdx || isClaimed(b)) mdOut = lift(mdOut, b.start, b.end);
+    }
+    mdOut = mdOut.trim();
+
+    if (!annotation) return { text: textOut, attrs: null, mdText: mdOut, annotations: null };
+    return { text: textOut, attrs: annotation.attrs, mdText: mdOut, annotations: [annotation] };
 }
 
 /**
@@ -156,6 +196,11 @@ export function detectHeading(line) {
     let content = split.text;
     const attrs = split.attrs;
     let mdContent = split.mdText;
+    const annotations = split.annotations?.map(a => ({
+        attrs: a.attrs,
+        start: a.start + contentStart,
+        end: a.end + contentStart
+    })) || null;
 
     // CommonMark closing sequence: optional spaces + #+ + optional spaces
     content = content.replace(/[ \t]+#+[ \t]*$/, '');
@@ -163,7 +208,7 @@ export function detectHeading(line) {
     mdContent = mdContent.replace(/[ \t]+#+[ \t]*$/, '');
     if (/^#+$/.test(mdContent)) mdContent = '';
 
-    return { depth, content, attrs, mdContent };
+    return { depth, content, attrs, mdContent, annotations };
 }
 
 /**
@@ -209,8 +254,13 @@ export function detectList(line) {
     const content = split.text;
     const attrs = split.attrs;
     const mdContent = split.mdText;
+    const annotations = split.annotations?.map(a => ({
+        attrs: a.attrs,
+        start: a.start + contentStart,
+        end: a.end + contentStart
+    })) || null;
 
-    return { indent, marker, content, attrs, mdContent };
+    return { indent, marker, content, attrs, mdContent, annotations };
 }
 
 /**
@@ -231,8 +281,13 @@ export function detectBlockquote(line) {
     const content = split.text;
     const attrs = split.attrs;
     const mdContent = split.mdText;
+    const annotations = split.annotations?.map(a => ({
+        attrs: a.attrs,
+        start: a.start + contentStart,
+        end: a.end + contentStart
+    })) || null;
 
-    return { content, attrs, mdContent };
+    return { content, attrs, mdContent, annotations };
 }
 
 /**
@@ -365,7 +420,7 @@ export function extractAttributes(text, startPos) {
     const attrs = text.slice(pos + 1, closeBrace);
     const endPos = closeBrace + 1;
 
-    return { attrs, endPos };
+    return { attrs, start: pos, endPos };
 }
 
 /**
@@ -471,6 +526,7 @@ export function detectEmphasis(text, startPos) {
                     type,
                     content,
                     attrs: attrsResult?.attrs || null,
+                    attrsStart: attrsResult?.start,
                     endPos: finalPos,
                     contentStart,
                     contentEnd: pos
@@ -525,6 +581,7 @@ export function detectCodeSpan(text, startPos) {
                 type: 'code',
                 content,
                 attrs: attrsResult?.attrs || null,
+                attrsStart: attrsResult?.start,
                 endPos: finalPos,
                 contentStart,
                 contentEnd: pos
@@ -636,6 +693,7 @@ export function detectBracketLink(text, startPos) {
         url,
         title,
         attrs: attrsResult?.attrs || null,
+        attrsStart: attrsResult?.start,
         endPos: finalPos,
         contentStart: startPos + 1,
         contentEnd: bracketEnd
@@ -710,6 +768,7 @@ export function scanInlineCarriers(text, baseOffset = 0) {
                     const attrsResult = extractAttributes(text, detected.endPos);
                     if (attrsResult) {
                         detected.attrs = attrsResult.attrs;
+                        detected.attrsStart = attrsResult.start;
                         detected.endPos = attrsResult.endPos;
                     }
                     detected.type = 'link';
@@ -746,10 +805,11 @@ export function scanInlineCarriers(text, baseOffset = 0) {
             continue;
         }
 
+        const endPos = detected.endPos;
+
         // Calculate ranges once
         const absStart = baseOffset + pos;
-        const absEnd = baseOffset + detected.endPos;
-        const absContentEnd = baseOffset + detected.contentEnd;
+        const absEnd = baseOffset + endPos;
 
         // Calculate valueRange using detected contentStart/contentEnd (all detection functions now provide these)
         const valueRange = [
@@ -766,16 +826,17 @@ export function scanInlineCarriers(text, baseOffset = 0) {
             attrs: attrs,
             url: url,
             title: detected.title || null,
-            pos: detected.endPos
+            pos: endPos
         };
 
-        // Only add attrsRange if attrs exist (saves memory for carriers without attrs)
+        // Only add attrsRange if attrs exist (saves memory for carriers without attrs);
+        // it spans from the first '{' through the last '}' of the annotation
         if (attrs) {
-            carrier.attrsRange = [absContentEnd, absEnd];
+            carrier.attrsRange = [baseOffset + detected.attrsStart, absEnd];
         }
 
         carriers.push(carrier);
-        pos = detected.endPos;
+        pos = endPos;
     }
 
     return carriers;

@@ -239,7 +239,6 @@ function expandIRI(term, ctx) {
 	if (t.match(URL_REGEX)) result = t;
 	else if (t.includes(":")) {
 		const [prefix, ref] = t.split(":", 2);
-		if (prefix && !ctx[prefix] && prefix !== "@vocab") console.warn(`Undefined prefix "${prefix}" in IRI "${t}" - treating as literal`);
 		result = ctx[prefix] ? ctx[prefix] + ref : t;
 	} else result = (ctx["@vocab"] || "") + t;
 	if (nfc) result = result.normalize("NFC");
@@ -324,7 +323,6 @@ function parseSemanticBlock(raw) {
 				token = token.slice(1);
 			}
 			if (token === "=") {
-				if (remove) console.warn("-= is not valid, subject declarations have no polarity");
 				result.subject = "RESET";
 				result.entries.push({
 					kind: "subjectReset",
@@ -337,7 +335,6 @@ function parseSemanticBlock(raw) {
 				continue;
 			}
 			if (token.startsWith("=") && !token.startsWith("=#")) {
-				if (remove) console.warn("-= is not valid, subject declarations have no polarity");
 				const iri = token.substring(1);
 				result.subject = iri;
 				result.entries.push({
@@ -369,24 +366,15 @@ function parseSemanticBlock(raw) {
 					result.object = `#${extracted}`;
 					entry.fragment = extracted;
 				} else if (config.kind === "object") {
-					if (remove) {
-						console.warn("-+ is not valid, object declarations have no polarity");
-						remove = false;
-					}
+					remove = false;
 					result.object = extracted;
 					entry.iri = extracted;
 				} else if (config.kind === "datatype") {
-					if (remove) {
-						console.warn("-^^ is not valid, datatype modifiers have no polarity");
-						remove = false;
-					}
+					remove = false;
 					if (!result.language) result.datatype = extracted;
 					entry.datatype = extracted;
 				} else if (config.kind === "language") {
-					if (remove) {
-						console.warn("-@ is not valid, language modifiers have no polarity");
-						remove = false;
-					}
+					remove = false;
 					result.language = extracted;
 					result.datatype = null;
 					entry.language = extracted;
@@ -434,8 +422,7 @@ function parseSemanticBlock(raw) {
 			}
 		}
 		return result;
-	} catch (error) {
-		console.error(`Error parsing semantic block ${raw}:`, error);
+	} catch {
 		return {
 			subject: null,
 			object: null,
@@ -504,36 +491,69 @@ function hasUrlScheme(url) {
 	}
 	return true;
 }
-function splitTrailingAttrs(text) {
-	let end = text.length;
-	while (end > 0 && isSpaceChar(text[end - 1])) end--;
-	if (end === 0 || text[end - 1] !== "}") return {
-		text,
-		attrs: null,
-		mdText: text
-	};
+function trailingAttrBlock(s) {
+	let end = s.length;
+	while (end > 0 && isSpaceChar(s[end - 1])) end--;
+	if (end === 0 || s[end - 1] !== "}") return null;
 	const closeIdx = end - 1;
-	const prevClose = text.lastIndexOf("}", closeIdx - 1);
+	const prevClose = s.lastIndexOf("}", closeIdx - 1);
 	let openIdx = -1;
-	for (let i = prevClose + 1; i < closeIdx; i++) if (text[i] === "{") {
+	for (let i = prevClose + 1; i < closeIdx; i++) if (s[i] === "{") {
 		openIdx = i;
 		break;
 	}
-	if (openIdx === -1 || openIdx + 1 === closeIdx) return {
-		text,
-		attrs: null,
-		mdText: text
+	if (openIdx === -1 || openIdx + 1 === closeIdx) return null;
+	return {
+		openIdx,
+		closeIdx,
+		end
 	};
-	const stripped = text.slice(0, openIdx).trim();
-	if (scanInlineCarriers(text.slice(0, end)).some((c) => c.attrs && c.attrsRange && c.attrsRange[1] === end)) return {
-		text: text.slice(0, end),
+}
+function splitTrailingAttrs(text) {
+	const run = [];
+	let rest = text;
+	for (;;) {
+		const b = trailingAttrBlock(rest);
+		if (!b) break;
+		run.unshift({
+			attrs: rest.slice(b.openIdx + 1, b.closeIdx),
+			start: b.openIdx,
+			end: b.closeIdx + 1
+		});
+		rest = rest.slice(0, b.openIdx);
+	}
+	if (!run.length) return {
+		text: rest.trim(),
 		attrs: null,
-		mdText: stripped
+		mdText: rest.trim(),
+		annotations: null
+	};
+	const carriers = scanInlineCarriers(text, 0);
+	const isClaimed = (b) => carriers.some((c) => c.attrs && c.attrsRange && c.attrsRange[1] === b.end);
+	const annIdx = run.findIndex((b) => !isClaimed(b));
+	const annotation = annIdx === -1 ? null : run[annIdx];
+	const lift = (s, start, end) => {
+		while (start > 0 && (s[start - 1] === " " || s[start - 1] === "	")) start--;
+		return s.slice(0, start) + s.slice(end);
+	};
+	const textOut = (annotation ? lift(text, annotation.start, annotation.end) : text).trim();
+	let mdOut = text;
+	for (let i = run.length - 1; i >= 0; i--) {
+		const b = run[i];
+		if (i === annIdx || isClaimed(b)) mdOut = lift(mdOut, b.start, b.end);
+	}
+	mdOut = mdOut.trim();
+	if (!annotation) return {
+		text: textOut,
+		attrs: null,
+		mdText: mdOut,
+		annotations: null
 	};
 	return {
-		text: stripped,
-		attrs: text.slice(openIdx + 1, closeIdx),
-		mdText: stripped
+		text: textOut,
+		attrs: annotation.attrs,
+		mdText: mdOut,
+		annotations: [annotation]
 	};
 }
 /**
@@ -595,6 +615,11 @@ function detectHeading(line) {
 	let content = split.text;
 	const attrs = split.attrs;
 	let mdContent = split.mdText;
+	const annotations = split.annotations?.map((a) => ({
+		attrs: a.attrs,
+		start: a.start + contentStart,
+		end: a.end + contentStart
+	})) || null;
 	content = content.replace(/[ \t]+#+[ \t]*$/, "");
 	if (/^#+$/.test(content)) content = "";
 	mdContent = mdContent.replace(/[ \t]+#+[ \t]*$/, "");
@@ -603,7 +628,8 @@ function detectHeading(line) {
 		depth,
 		content,
 		attrs,
-		mdContent
+		mdContent,
+		annotations
 	};
 }
 /**
@@ -631,12 +657,18 @@ function detectList(line) {
 	const content = split.text;
 	const attrs = split.attrs;
 	const mdContent = split.mdText;
+	const annotations = split.annotations?.map((a) => ({
+		attrs: a.attrs,
+		start: a.start + contentStart,
+		end: a.end + contentStart
+	})) || null;
 	return {
 		indent,
 		marker,
 		content,
 		attrs,
-		mdContent
+		mdContent,
+		annotations
 	};
 }
 /**
@@ -651,7 +683,12 @@ function detectBlockquote(line) {
 	return {
 		content: split.text,
 		attrs: split.attrs,
-		mdContent: split.mdText
+		mdContent: split.mdText,
+		annotations: split.annotations?.map((a) => ({
+			attrs: a.attrs,
+			start: a.start + contentStart,
+			end: a.end + contentStart
+		})) || null
 	};
 }
 /**
@@ -807,6 +844,7 @@ function extractAttributes(text, startPos) {
 	if (closeBrace === -1) return null;
 	return {
 		attrs: text.slice(pos + 1, closeBrace),
+		start: pos,
 		endPos: closeBrace + 1
 	};
 }
@@ -880,6 +918,7 @@ function detectEmphasis(text, startPos) {
 					type,
 					content,
 					attrs: attrsResult?.attrs || null,
+					attrsStart: attrsResult?.start,
 					endPos: finalPos,
 					contentStart,
 					contentEnd: pos
@@ -916,6 +955,7 @@ function detectCodeSpan(text, startPos) {
 				type: "code",
 				content,
 				attrs: attrsResult?.attrs || null,
+				attrsStart: attrsResult?.start,
 				endPos: finalPos,
 				contentStart,
 				contentEnd: pos
@@ -1010,6 +1050,7 @@ function detectBracketLink(text, startPos) {
 		url,
 		title,
 		attrs: attrsResult?.attrs || null,
+		attrsStart: attrsResult?.start,
 		endPos: finalPos,
 		contentStart: startPos + 1,
 		contentEnd: bracketEnd
@@ -1055,6 +1096,7 @@ function scanInlineCarriers(text, baseOffset = 0) {
 					const attrsResult = extractAttributes(text, detected.endPos);
 					if (attrsResult) {
 						detected.attrs = attrsResult.attrs;
+						detected.attrsStart = attrsResult.start;
 						detected.endPos = attrsResult.endPos;
 					}
 					detected.type = "link";
@@ -1081,9 +1123,9 @@ function scanInlineCarriers(text, baseOffset = 0) {
 			pos = detected.endPos;
 			continue;
 		}
+		const endPos = detected.endPos;
 		const absStart = baseOffset + pos;
-		const absEnd = baseOffset + detected.endPos;
-		const absContentEnd = baseOffset + detected.contentEnd;
+		const absEnd = baseOffset + endPos;
 		const valueRange = [baseOffset + detected.contentStart, baseOffset + detected.contentEnd];
 		const carrier = {
 			type,
@@ -1093,11 +1135,11 @@ function scanInlineCarriers(text, baseOffset = 0) {
 			attrs,
 			url,
 			title: detected.title || null,
-			pos: detected.endPos
+			pos: endPos
 		};
-		if (attrs) carrier.attrsRange = [absContentEnd, absEnd];
+		if (attrs) carrier.attrsRange = [baseOffset + detected.attrsStart, absEnd];
 		carriers.push(carrier);
-		pos = detected.endPos;
+		pos = endPos;
 	}
 	return carriers;
 }
@@ -1117,8 +1159,12 @@ function calcRangeInfo(line, attrs, lineStart, prefixLength, valueLength) {
 }
 function calcAttrsRange(line, attrs, lineStart) {
 	if (!attrs) return null;
-	const attrsStartInLine = line.lastIndexOf(attrs);
-	return attrsStartInLine >= 0 ? [lineStart + attrsStartInLine, lineStart + attrsStartInLine + attrs.length] : null;
+	const innerStart = line.lastIndexOf(attrs);
+	if (innerStart < 0) return null;
+	const open = line.lastIndexOf("{", innerStart);
+	const close = line.indexOf("}", innerStart + attrs.length);
+	if (open < 0 || close < 0) return [lineStart + innerStart, lineStart + innerStart + attrs.length];
+	return [lineStart + open, lineStart + close + 1];
 }
 function createToken(type, range, text, attrs = null, attrsRange = null, valueRange = null, extra = {}) {
 	const token = {
@@ -1137,11 +1183,16 @@ function createToken(type, range, text, attrs = null, attrsRange = null, valueRa
 	});
 	return token;
 }
+function attrRanges(annotations, lineStart) {
+	const a = annotations?.[0];
+	return { attrsRange: a ? [lineStart + a.start, lineStart + a.end] : null };
+}
 function createListToken(type, line, lineStart, pos, result) {
 	const attrs = result.attrs || null;
 	const content = result.content.trim();
 	const rangeInfo = calcRangeInfo(line, attrs, lineStart, result.indent + result.marker.length, content.length);
-	return createToken(type, [lineStart, pos - 1], content, attrs, rangeInfo.attrsRange, rangeInfo.valueRange, { indent: result.indent });
+	const ann = attrRanges(result.annotations, lineStart);
+	return createToken(type, [lineStart, pos - 1], content, attrs, ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange, { indent: result.indent });
 }
 var semCache = {};
 var EMPTY_SEM = Object.freeze({
@@ -1175,6 +1226,7 @@ function createLeanOriginEntry(block, subject, predicate, meta = null) {
 	return {
 		blockId: block.id,
 		range: block.range,
+		attrsRange: block.attrsRange || null,
 		valueRange: block.valueRange || null,
 		carrierType: block.carrierType,
 		subject: subject.value,
@@ -1625,7 +1677,8 @@ function scanTokens(text) {
 		const result = detectHeading(line);
 		const attrs = result.attrs;
 		const rangeInfo = calcRangeInfo(line, attrs, lineStart, result.depth, result.content.length);
-		tokens.push(createToken("heading", [lineStart, pos - 1], result.content, attrs, rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
+		const ann = attrRanges(result.annotations, lineStart);
+		tokens.push(createToken("heading", [lineStart, pos - 1], result.content, attrs, ann.attrsRange || rangeInfo.attrsRange, rangeInfo.valueRange, { depth: result.depth }));
 		const cleanHeading = `${"#".repeat(result.depth)} ${result.mdContent ?? result.content}`;
 		mdLines.push(cleanHeading);
 		return true;
@@ -1645,7 +1698,8 @@ function scanTokens(text) {
 		if (!qb.parts.length) return;
 		const last = qb.parts[qb.parts.length - 1];
 		const text = qb.parts.map((p) => p.content).join("\n");
-		tokens.push(createToken("blockquote", [qb.segStart, qb.end], text, last.attrs, calcAttrsRange(last.line, last.attrs, last.lineStart), [qb.segValueStart, qb.valueEnd]));
+		const ann = attrRanges(last.annotations, last.lineStart);
+		tokens.push(createToken("blockquote", [qb.segStart, qb.end], text, last.attrs, ann.attrsRange || calcAttrsRange(last.line, last.attrs, last.lineStart), [qb.segValueStart, qb.valueEnd], {}));
 		qb.parts = [];
 		qb.segStart = null;
 	}
@@ -1660,6 +1714,7 @@ function scanTokens(text) {
 			parts: [{
 				content: result.content,
 				attrs: result.attrs,
+				annotations: result.annotations,
 				line,
 				lineStart,
 				valueStartInLine
@@ -1686,6 +1741,7 @@ function scanTokens(text) {
 			qb.parts.push({
 				content: bq.content,
 				attrs: bq.attrs,
+				annotations: bq.annotations,
 				line,
 				lineStart,
 				valueStartInLine
@@ -1717,16 +1773,26 @@ function scanTokens(text) {
 			return `__VUE_INTERPOLATION_${mustaches.length - 1}__`;
 		});
 		const carriers = scanInlineCarriers(cleanPara, 0);
-		for (let i = carriers.length - 1; i >= 0; i--) {
-			const carrier = carriers[i];
-			if (carrier.attrs && (carrier.type === "emphasis" || carrier.type === "code")) {
-				const before = cleanPara.substring(0, carrier.range[0]);
-				const after = cleanPara.substring(carrier.range[1]);
-				cleanPara = before + (carrier.text || "") + after;
+		const edits = [];
+		for (const carrier of carriers) {
+			if (!carrier.attrs || !carrier.attrsRange) continue;
+			if (carrier.type === "emphasis" || carrier.type === "code" || carrier.type === "span") edits.push({
+				start: carrier.range[0],
+				end: carrier.range[1],
+				text: carrier.text || ""
+			});
+			else {
+				let start = carrier.attrsRange[0];
+				while (start > 0 && (cleanPara[start - 1] === " " || cleanPara[start - 1] === "	")) start--;
+				edits.push({
+					start,
+					end: carrier.attrsRange[1],
+					text: ""
+				});
 			}
 		}
-		cleanPara = cleanPara.replace(/\[([^\]]+)\]\s*\{[^}]+\}/g, "$1");
-		cleanPara = cleanPara.replace(/([^{]|^)\{[^{}]+\}(?=[^}]|$)/g, "$1");
+		edits.sort((a, b) => b.start - a.start);
+		for (const e of edits) cleanPara = cleanPara.slice(0, e.start) + e.text + cleanPara.slice(e.end);
 		cleanPara = cleanPara.replace(/__VUE_INTERPOLATION_(\d+)__/g, (_, idx) => mustaches[Number(idx)]);
 		cleanPara = cleanPara.replace(/__INLINE_CODE_(\d+)__/g, (_, idx) => codeSpans[Number(idx)]);
 		const trailingSpaces = cleanPara.match(/ {2,}$/);
@@ -1906,6 +1972,10 @@ function createBlock(subject, types, predicates, range, attrsRange, valueRange, 
 			start: range[0],
 			end: range[1]
 		},
+		attrsRange: attrsRange ? {
+			start: attrsRange[0],
+			end: attrsRange[1]
+		} : null,
 		valueRange: valueRange ? {
 			start: valueRange[0],
 			end: valueRange[1]
@@ -2037,15 +2107,16 @@ function processAnnotation(carrier, sem, state, options = {}) {
 	processAnnotationWithBlockTracking(carrier, sem, state, options);
 }
 function processTokenAnnotations(token, state, tokenType) {
+	const asCarrier = (attrsRange) => ({
+		type: tokenType,
+		text: token.text,
+		range: token.range,
+		attrsRange,
+		valueRange: token.valueRange || null
+	});
 	if (token.attrs) {
 		const sem = parseSemCached(token.attrs);
-		processAnnotation({
-			type: tokenType,
-			text: token.text,
-			range: token.range,
-			attrsRange: token.attrsRange || null,
-			valueRange: token.valueRange || null
-		}, sem, state);
+		processAnnotation(asCarrier(token.attrsRange), sem, state);
 	}
 	getCarriers(token).forEach((carrier) => {
 		if (carrier.attrs) processAnnotation(carrier, parseSemCached(carrier.attrs), state);
@@ -3249,8 +3320,9 @@ function unescapeHtml(s) {
 * Methods:    focus(iri) select(iri|null) fit() pin(iri,on) reheat() getNode(iri)
 * Props:      quads, context, positions ({iri:[x,y]} get/set — persist & restore layouts),
 *             persist (bool — save node positions + viewport to localStorage, opt-in)
-* Events:     node-click (detail = iri) · node-select (iri|null) · node-hover (iri|null) · settled
-* Input:      wheel/pinch zoom, drag background = pan, drag node = move, dblclick node = pin/unpin
+* Events:     node-click (detail = iri) · node-hold (iri, press-and-hold ~500 ms) · node-select (iri|null) · node-hover (iri|null) · settled
+* Input:      wheel/pinch zoom, drag background = pan, drag node = move, press-and-hold node = card,
+*             dblclick node = pin/unpin
 * Theming:    labels use the CSS `color` of the element; background is transparent.
 *
 * Design: typed-array Barnes-Hut quadtree, time-sliced across frames (never blocks > ~8ms),
@@ -4595,6 +4667,8 @@ var QuadGraph = class extends Base$1 {
 		};
 	}
 	_release() {
+		clearTimeout(this._holdT);
+		this._holdT = 0;
 		const g = this._gs;
 		if (g && g.i >= 0) {
 			this._L.pin[g.i] &= 1;
@@ -4618,7 +4692,7 @@ var QuadGraph = class extends Base$1 {
 				return;
 			}
 			const i = this._pick(p.x, p.y);
-			this._gs = {
+			const gs = this._gs = {
 				i,
 				sx: p.x,
 				sy: p.y,
@@ -4631,6 +4705,13 @@ var QuadGraph = class extends Base$1 {
 				cv.style.cursor = "grabbing";
 				this._showTip(-1);
 				this._wake();
+				this._holdT = setTimeout(() => {
+					this._holdT = 0;
+					if (this._gs === gs && !gs.moved) this.dispatchEvent(new CustomEvent("node-hold", {
+						detail: this._names[i],
+						bubbles: true
+					}));
+				}, 500);
 			} else cv.style.cursor = "grabbing";
 		});
 		cv.addEventListener("pointermove", (e) => {
@@ -6726,8 +6807,11 @@ var Validator = class {
 * Two kinds describe structure: 'heading' (with `level`) and 'scope' (the lines
 * on which `iri` is the current subject).
 *
-* Double-clicking a term or annotated text dispatches a bubbling `mdld-iri`
-* event: detail = { iri, predicate, kind, retract, start, end, text }.
+* Double-clicking selects the semantic unit under the cursor (a CURIE token,
+* carrier text, or whole {...} annotation) for fast editing; plain text falls
+* through to native word selection. Press-and-hold (~500 ms, pointer stays
+* within 8 px) dispatches a bubbling `mdld-iri` event instead:
+* detail = { iri, predicate, kind, retract, start, end, text }.
 */
 var LINE_WIDTH = 1.5;
 var CARRIER = "var(--mdld-carrier,rgba(99,102,241,.13))";
@@ -6983,7 +7067,7 @@ function normalize(styles = {}) {
 }
 var CSS_TEXT = `.mdld-overlay{position:absolute;margin:0;padding:0;overflow:hidden;pointer-events:none;z-index:1;mix-blend-mode:var(--mdld-blend,multiply)}
 .dark,[data-mdld-theme="dark"]{--mdld-blend:screen}[data-mdld-theme="light"]{--mdld-blend:multiply}
-mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text}
+mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text;-webkit-touch-callout:none;touch-action:manipulation}
 mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
 mdld-editor:focus[data-empty]::before{content:none}
 mdld-editor[readonly]{cursor:default}
@@ -7045,6 +7129,7 @@ var rectsOf = (range, block) => block ? [range.getBoundingClientRect()] : range.
 * @param {{ styles?: object, width?: number, context?: object }} [options]
 * @returns {{ update(): void, redraw(): void, configure(options): void,
 *             spanAt(x: number, y: number): object|undefined,
+*             revealRange(start: number, end: number): boolean,
 *             spans: object[], connected: boolean, destroy(): void }}
 */
 function highlight(element, options = {}) {
@@ -7199,6 +7284,26 @@ function highlight(element, options = {}) {
 		stale = true;
 		redraw();
 	};
+	function revealRange(start, end) {
+		if (stale) read();
+		if (!index) return false;
+		element.focus?.({ preventScroll: true });
+		const range = index.select(start, end);
+		const rects = range.getClientRects();
+		const rect = rects.length ? rects[0] : null;
+		const area = element.getBoundingClientRect();
+		if (rect && area.height) {
+			const target = area.top + area.height / 2 - rect.height / 2;
+			element.scrollTop += rect.top - target;
+		}
+		const sel = element.ownerDocument?.getSelection?.();
+		if (sel && sel.setBaseAndExtent) sel.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+		else if (sel) {
+			sel.removeAllRanges();
+			sel.addRange(range);
+		}
+		return true;
+	}
 	function spanAt(x, y) {
 		if (stale) draw();
 		if (!index) return;
@@ -7214,15 +7319,68 @@ function highlight(element, options = {}) {
 			text: index.text.slice(hit.start, hit.end)
 		};
 	}
-	const onDoubleClick = ({ clientX, clientY }) => {
-		const detail = spanAt(clientX, clientY);
-		if (!detail) return;
-		detail.iri ||= detail.predicate;
-		element.dispatchEvent(new CustomEvent("mdld-iri", {
-			bubbles: true,
-			composed: true,
-			detail
-		}));
+	const curieColon = (word) => {
+		const sigils = /^[-+?.!@^=]*/.exec(word)[0].length;
+		const body = word.slice(sigils);
+		const at = body.lastIndexOf(":");
+		if (at <= 0 || at === body.length - 1) return -1;
+		if (!/^[A-Za-z_][\w-]*$/.test(body.slice(0, at))) return -1;
+		const next = body[at + 1];
+		if (next === "/" || next === ":") return -1;
+		return sigils + at;
+	};
+	const onDoubleClick = (event) => {
+		const detail = spanAt(event.clientX, event.clientY);
+		if (!detail || !index) return;
+		let { start, end } = detail;
+		const word = index.text.slice(start, end);
+		const colon = curieColon(word);
+		if (colon >= 0) {
+			const at = index.select(start + colon, start + colon + 1).getBoundingClientRect();
+			if (at.width) {
+				const sigils = /^[-+?.!@^=]*/.exec(word)[0].length;
+				const base = start;
+				if (event.clientX < at.left + at.width / 2) {
+					start = base + sigils;
+					end = base + colon;
+				} else start = base + colon + 1;
+			}
+		}
+		const selection = element.ownerDocument?.getSelection?.();
+		if (!selection) return;
+		selection.removeAllRanges();
+		selection.addRange(index.select(start, end));
+		event.preventDefault();
+	};
+	let hold = 0, holdX = 0, holdY = 0, holding = false;
+	const LONG_PRESS = 500, SLOP = 8;
+	const cancelHold = () => {
+		clearTimeout(hold);
+		hold = 0;
+	};
+	const onPointerDown = (event) => {
+		if (event.button !== void 0 && event.button !== 0) return;
+		holding = true;
+		holdX = event.clientX;
+		holdY = event.clientY;
+		hold = setTimeout(() => {
+			hold = 0;
+			const detail = spanAt(holdX, holdY);
+			if (!detail) return;
+			detail.iri ||= detail.predicate;
+			element.dispatchEvent(new CustomEvent("mdld-iri", {
+				bubbles: true,
+				composed: true,
+				detail
+			}));
+		}, LONG_PRESS);
+	};
+	const onPointerMove = (event) => {
+		if (holding && (Math.abs(event.clientX - holdX) > SLOP || Math.abs(event.clientY - holdY) > SLOP)) cancelHold();
+	};
+	const onPointerEnd = () => {
+		holding = false;
+		cancelHold();
 	};
 	let nearViewport = true, scrollFrame = 0;
 	const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
@@ -7253,6 +7411,10 @@ function highlight(element, options = {}) {
 	observer.observe(element);
 	observer.observe(element.parentElement || element);
 	element.addEventListener("dblclick", onDoubleClick);
+	element.addEventListener("pointerdown", onPointerDown);
+	element.addEventListener("pointermove", onPointerMove);
+	element.addEventListener("pointerup", onPointerEnd);
+	element.addEventListener("pointercancel", onPointerEnd);
 	element.addEventListener("contentvisibilityautostatechange", redraw);
 	document.addEventListener("scroll", onScroll, {
 		capture: true,
@@ -7274,6 +7436,7 @@ function highlight(element, options = {}) {
 			if (stale) read();
 			return [...spans, ...scopes].sort((a, b) => a.start - b.start || b.end - a.end);
 		},
+		revealRange,
 		get connected() {
 			return svg.parentNode === element.parentNode;
 		},
@@ -7283,6 +7446,11 @@ function highlight(element, options = {}) {
 			io?.disconnect();
 			observer.disconnect();
 			element.removeEventListener("dblclick", onDoubleClick);
+			element.removeEventListener("pointerdown", onPointerDown);
+			element.removeEventListener("pointermove", onPointerMove);
+			element.removeEventListener("pointerup", onPointerEnd);
+			element.removeEventListener("pointercancel", onPointerEnd);
+			cancelHold();
 			element.removeEventListener("contentvisibilityautostatechange", redraw);
 			document.removeEventListener("scroll", onScroll, { capture: true });
 			window.removeEventListener("resize", redraw);
@@ -7388,6 +7556,9 @@ var MdldEditorImpl = class extends Base {
 	}
 	spanAt(x, y) {
 		return this._layer?.spanAt(x, y);
+	}
+	revealRange(start, end) {
+		return this._layer?.revealRange(start, end) ?? false;
 	}
 };
 if (DOM && typeof customElements !== "undefined" && !customElements.get("mdld-editor")) customElements.define("mdld-editor", MdldEditorImpl);
