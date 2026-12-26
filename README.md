@@ -487,7 +487,7 @@ Declare resources inline with `{+iri}`:
 
 ### Block vs Inline Carrier Precedence
 
-Inside headings, list items, and blockquotes, a trailing `{...}` binds to an inline carrier it touches; only a bare trailing `{...}` is claimed by the block itself:
+Inside headings, list items, and blockquotes, a trailing `{...}` binds to an inline carrier it touches; only a bare trailing `{...}` is claimed by the block itself. **One `{...}` binds per position** — any additional `{...}` blocks after it are not consumed and remain as literal residue in `md` (and in rendered prose):
 
 ```markdown
 [ex] <tag:ex.org,2026:>
@@ -550,7 +550,7 @@ Parse MDLD to RDF quads with lean origin tracking.
 - `context` — Final context with prefixes
 - `primarySubject` — String IRI or null (canonical append identity)
 - `primary` — Primary metadata quartet: `{ subject, type, label, comment }`
-- `md` — Clean Markdown with annotations stripped
+- `md` — Clean Markdown: consumed `{...}` annotations stripped, unparsed residue preserved verbatim — any `{...}` surviving in `md` was not parsed
 
 `primarySubject` is useful to allow each iri have it's page and vice versa - so we can have arbitrary MD content attached to it. This is where we can render the `md` on the entity page if we have it in our custom `const pages = new Map()`. 
 
@@ -963,6 +963,10 @@ Set `graph.persist = true` and the component remembers where you left off:
 ```javascript
 graph.addEventListener('node-click', (e) => {
   console.log('Clicked:', e.detail); // IRI string
+});
+
+graph.addEventListener('node-hold', (e) => {
+  console.log('Held:', e.detail); // IRI string — press-and-hold ~500ms without dragging
 });
 
 graph.addEventListener('node-select', (e) => {
