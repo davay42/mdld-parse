@@ -146,6 +146,45 @@ function getCarriers(token) {
     return token._carriers || (token._carriers = extractInlineCarriers(token.text, baseOffset));
 }
 
+
+function isAlphaNum(c) {
+    if (!c) return false
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_'
+}
+
+function findCloseTag(line, tag) {
+    const low = line.toLowerCase()
+    const key = tag.toLowerCase()
+    let i = 0
+    while (true) {
+        const pos = low.indexOf('</', i)
+        if (pos === -1) return false
+        // Skip whitespace after </
+        let j = pos + 2
+        while (j < low.length && (low[j] === ' ' || low[j] === '\t')) j++
+        // Read tag name
+        let end = j
+        while (end < low.length && low[end] !== '>' && low[end] !== ' ' && low[end] !== '\t') end++
+        if (low.slice(j, end) === key) {
+            // Skip whitespace before >
+            let k = end
+            while (k < low.length && (low[k] === ' ' || low[k] === '\t')) k++
+            if (low[k] === '>') return true
+        }
+        i = pos + 1
+    }
+}
+
+function countStr(haystack, needle) {
+    let count = 0, i = 0
+    while (true) {
+        const pos = haystack.toLowerCase().indexOf(needle, i)
+        if (pos === -1) return count
+        count++
+        i = pos + 1
+    }
+}
+
 export function scanTokens(text) {
     const tokens = [];
     const mdLines = [];
@@ -156,38 +195,45 @@ export function scanTokens(text) {
     let quoteBlock = null;
 
     function detectSfcStart(trimmed) {
-        if (trimmed.startsWith('<!--')) return true;
-        return /^<(script|style|template)\b/i.test(trimmed);
+        if (trimmed.startsWith('<!--')) return true
+        const low = trimmed.toLowerCase()
+        if (!low.startsWith('<')) return false
+        const after = low.slice(1)
+        if (after.startsWith('script') && !isAlphaNum(after[6])) return true
+        if (after.startsWith('style') && !isAlphaNum(after[5])) return true
+        if (after.startsWith('template') && !isAlphaNum(after[8])) return true
+        return false
     }
 
     function checkSfcClose(line) {
-        if (!sfcBlock) return;
+        if (!sfcBlock) return
         if (sfcBlock.tag === 'comment') {
-            if (line.includes('-->')) sfcBlock = null;
+            if (line.includes('-->')) sfcBlock = null
         } else if (sfcBlock.tag === 'script' || sfcBlock.tag === 'style') {
-            const closeReg = new RegExp(`</\\s*${sfcBlock.tag}\\s*>`, 'i');
-            if (closeReg.test(line)) sfcBlock = null;
+            if (findCloseTag(line, sfcBlock.tag)) sfcBlock = null
         } else if (sfcBlock.tag === 'template') {
-            const openMatches = (line.match(/<template\b/gi) || []).length;
-            const closeMatches = (line.match(/<\/template>/gi) || []).length;
-            sfcBlock.depth += openMatches - closeMatches;
-            if (sfcBlock.depth <= 0) sfcBlock = null;
+            sfcBlock.depth += countStr(line, '<template') - countStr(line, '</template>')
+            if (sfcBlock.depth <= 0) sfcBlock = null
         }
     }
 
     function handleSfcStart(line) {
-        const trimmed = line.trim();
+        const trimmed = line.trim()
         if (trimmed.startsWith('<!--')) {
-            sfcBlock = { tag: 'comment', depth: 1 };
+            sfcBlock = { tag: 'comment', depth: 1 }
         } else {
-            const match = trimmed.match(/^<(script|style|template)\b/i);
-            if (!match) return false;
-            const tag = match[1].toLowerCase();
-            sfcBlock = { tag, depth: tag === 'template' ? 0 : 1 };
+            const low = trimmed.toLowerCase()
+            const after = low.slice(1)
+            let tag = null
+            if (after.startsWith('script') && !isAlphaNum(after[6])) tag = 'script'
+            else if (after.startsWith('style') && !isAlphaNum(after[5])) tag = 'style'
+            else if (after.startsWith('template') && !isAlphaNum(after[8])) tag = 'template'
+            if (!tag) return false
+            sfcBlock = { tag, depth: tag === 'template' ? 0 : 1 }
         }
-        mdLines.push(line);
-        checkSfcClose(line);
-        return true;
+        mdLines.push(line)
+        checkSfcClose(line)
+        return true
     }
 
     function handleSfcContent(line) {

@@ -1658,6 +1658,46 @@ List items:
         }
     },
 
+    {
+        name: 'SFC blocks are treated as opaque content',
+        fn: () => {
+            const md = `[ex] <http://example.org/>
+
+# Document {=ex:doc}
+
+<script>
+[NotAQuad] {ex:fake}
+</script>
+
+<style>
+.AlsoNotAQuad { color: red; }
+</style>
+
+<!-- [CommentedOut] {ex:hidden} -->
+
+<template>
+  <div>[NestedFake] {ex:nested}</div>
+  <template>
+    [DeepFake] {ex:deep}
+  </template>
+</template>
+
+[RealQuad] {ex:real}`;
+            const { quads } = parse({ text: md });
+
+            // Core assertion: only 1 quad should survive — all SFC content is opaque
+            assert(quads.length === 1, `Should emit exactly 1 quad, got ${quads.length}`);
+
+            // Verify the surviving quad is the one outside SFC blocks
+            assert(quads[0].subject.value === 'http://example.org/doc',
+                `Subject should be ex:doc, got ${quads[0].subject.value}`);
+            assert(quads[0].predicate.value === 'http://example.org/real',
+                `Predicate should be ex:real, got ${quads[0].predicate.value}`);
+            assert(quads[0].object.value === 'RealQuad',
+                `Object should be "RealQuad", got ${quads[0].object.value}`);
+        }
+    },
+
     // Round-trip safety with visual styles and duplicate labels
     {
         name: 'Generate - round-trip safety with labels, numbers, dates, booleans',

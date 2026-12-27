@@ -827,10 +827,25 @@ function deconstructInlineElement(tagName, attrs, inner, inCode = false) {
 }
 
 function extractAttr(tag, name) {
-  const re = new RegExp(`(?:\\s|^)${name}=(["'])(.*?)\\1`, 'is');
-  const m = tag.match(re);
-  if (!m) return null;
-  return unescapeHtml(m[2]);
+  const isWs = c => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v'
+  const low = tag.toLowerCase()
+  const key = name.toLowerCase()
+  let i = 0
+  while (true) {
+    const idx = low.indexOf(key, i)
+    if (idx === -1) return null
+    const precededOk = idx === 0 || isWs(tag[idx - 1])
+    const afterName = idx + name.length
+    const hasEq = tag[afterName] === '='
+    if (precededOk && hasEq) {
+      const q = tag[afterName + 1]
+      if (q === '"' || q === "'") {
+        const end = tag.indexOf(q, afterName + 2)
+        if (end !== -1) return unescapeHtml(tag.slice(afterName + 2, end))
+      }
+    }
+    i = idx + 1
+  }
 }
 
 function unescapeHtml(s) {
