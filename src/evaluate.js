@@ -981,10 +981,43 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
     }
     case 'PatternConstraintComponent': {
       if (!isLiteral(value)) { violations.push(viol()); break }
-      try {
-        const re = new RegExp(params.pattern, params.flags)
-        if (!re.test(value.value)) violations.push(viol())
-      } catch { violations.push(viol()) }
+      const ci = params.flags && params.flags.includes('i')
+      const pat = params.pattern, raw = String(value.value)
+      const str = ci ? raw.toLowerCase() : raw
+      const hasAnchor = pat[0] === '^'
+      const starts = hasAnchor ? [0] : Array.from({ length: str.length + 1 }, (_, i) => i)
+      let matched = false
+      for (const s0 of starts) {
+        let si = s0, pi = hasAnchor ? 1 : 0, ok = true
+        while (pi < pat.length && ok) {
+          const c = pat[pi]
+          if (c === '$') { ok = si === str.length; pi++; continue }
+          if (si >= str.length) { ok = false; break }
+          if (c === '\\' && pi + 1 < pat.length) {
+            const esc = pat[++pi]
+            ok = str[si] === (ci ? esc.toLowerCase() : esc); si++; pi++; continue
+          }
+          if (c === '.') { si++; pi++; continue }
+          if (c === '[') {
+            const end = pat.indexOf(']', pi + 1)
+            if (end === -1) { ok = false; break }
+            const body = pat.slice(pi + 1, end), ch = str.charCodeAt(si)
+            let hit = false
+            for (let j = 0; j < body.length && !hit; j++) {
+              if (body[j + 1] === '-' && body[j + 2]) {
+                const lo = body.charCodeAt(j), hi = body.charCodeAt(j + 2)
+                if (ch >= lo && ch <= hi) hit = true
+                j += 2
+              } else if (body.charCodeAt(j) === ch) hit = true
+            }
+            ok = hit; si++; pi = end + 1; continue
+          }
+          const pc = ci ? c.toLowerCase() : c
+          ok = str[si] === pc; si++; pi++
+        }
+        if (ok && pi >= pat.length) { matched = true; break }
+      }
+      if (!matched) violations.push(viol())
       break
     }
     case 'LanguageInConstraintComponent': {
