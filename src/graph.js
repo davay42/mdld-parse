@@ -21,7 +21,7 @@
  * viewport culling, density-adaptive alpha, greedy collision-free label placement.
  * Limits: < ~1M nodes, < 4096 distinct predicates (dedupe key).
  */
-const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+import { RDF_TYPE } from "./constants.js";
 const LABEL_RANK = new Map([
     'http://www.w3.org/2000/01/rdf-schema#label', 'http://www.w3.org/2004/02/skos/core#prefLabel',
     'http://schema.org/name', 'https://schema.org/name', 'http://xmlns.com/foaf/0.1/name',

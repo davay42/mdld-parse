@@ -128,8 +128,8 @@ export function merge(docs, options = {}) {
     }
 
     // Build final result
-    const finalQuads = Array.from(sessionBuffer.values());
-    const finalRemove = Array.from(sessionRemoveSet);
+    const finalQuads = [...sessionBuffer.values()];
+    const finalRemove = [...sessionRemoveSet];
 
     // Build merge origin
     const mergeOrigin = {

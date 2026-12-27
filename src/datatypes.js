@@ -25,7 +25,6 @@ const BOOL_LEX = /^(?:true|false|1|0)$/
 const HEX_LEX = /^(?:[0-9a-fA-F]{2})*$/
 const B64_LEX = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
-const TZ_PART = String.raw`(?:Z|[+-]\d{2}:\d{2})`
 const DATE_RE = /^(-?\d{4,})-(\d{2})-(\d{2})$/
 const TIME_RE = /^(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/
 const DATETIME_RE = /^(-?\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/

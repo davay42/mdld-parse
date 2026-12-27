@@ -2486,7 +2486,7 @@ We keep the staff directory for a small company. Every [employee] {+member ?sh:t
 **Employee must have exactly one work email** {=#workEmailRule .sh:PropertyShape sh:message}
 Our [email] {+ex:email ?sh:path} must number exactly [1] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} work address matching the **Work Email Shape** {=ex:WorkEmailShape .sh:NodeShape ?sh:qualifiedValueShape}.
 
-**Work Email Shape** {=ex:WorkEmailShape .sh:NodeShape} requires a [literal] {+sh:Literal ?sh:nodeKind} ending in [company.org] {sh:pattern}.
+**Work Email Shape** {=ex:WorkEmailShape .sh:NodeShape} requires a [literal] {+sh:Literal ?sh:nodeKind} ending in [company[.]org$] {sh:pattern}.
 
 ## Test Data {=ex:data .Container}
 
@@ -2746,7 +2746,7 @@ Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Email address 
 We triage intake forms at a small vet clinic, and every problem gets graded by urgency. All [users] {+ex:User ?sh:targetClass} — pets and owners alike — face three checks at different severity levels: critical **email** {+ex:CriticalRule ?sh:property sh:name}, warning **age** {+ex:WarningRule ?sh:property sh:name}, info **name** {+ex:InfoNameRule ?sh:property sh:name}.
 
 **Email address is required and must be valid** {=ex:CriticalRule .sh:PropertyShape sh:message}
-Contact [email] {+ex:email ?sh:path} must be a [string] {+xsd:string ?sh:datatype}, at least [1] {sh:minCount ^^xsd:integer} of them, matching corporate [example.com] {sh:pattern} — graded [Violation severity] {+sh:Violation ?sh:severity}.
+Contact [email] {+ex:email ?sh:path} must be a [string] {+xsd:string ?sh:datatype}, at least [1] {sh:minCount ^^xsd:integer} of them, matching corporate [example[.]com$] {sh:pattern} — graded [Violation severity] {+sh:Violation ?sh:severity}.
 
 **Age should be between 18 and 120** {=ex:WarningRule .sh:PropertyShape sh:message}
 [Age] {+ex:age ?sh:path} must be [integer] {+xsd:integer ?sh:datatype}, more than [18] {sh:minInclusive ^^xsd:integer}, less than [120] {sh:maxInclusive ^^xsd:integer} — graded [Warning severity] {+sh:Warning ?sh:severity}.
@@ -3067,7 +3067,7 @@ Validates all [Product] {+ex:Product ?sh:targetClass} instances to have mandator
 
 **Product** {=ex:ProductShape} must have an [SKU] {+ex:SKURule ?sh:property sh:name}.
 
-**Product SKU must match pattern** {=ex:SKURule .sh:PropertyShape sh:message}: [sku] {+ex:sku ?sh:path} must match [PROD-\d{5}] {sh:pattern}.
+**Product SKU must match pattern** {=ex:SKURule .sh:PropertyShape sh:message}: [sku] {+ex:sku ?sh:path} must match [PROD-[0-9][0-9][0-9][0-9][0-9]] {sh:pattern}.
 ~~~~~~
 
 ## Complete Shape
@@ -3093,7 +3093,7 @@ Every listing's [category] {+ex:category ?sh:path} must have exactly [1] {sh:min
 If a listing has a [description] {+ex:description ?sh:path}, it must run at least [10] {sh:minLength ^^xsd:integer} characters.
 
 **Product SKU must match pattern** {=ex:SKURule .sh:PropertyShape}
-Every [sku] {+ex:sku ?sh:path} must look like [PROD-\d{5}] {sh:pattern}.
+Every [sku] {+ex:sku ?sh:path} must look like [PROD-[0-9][0-9][0-9][0-9][0-9]] {sh:pattern}.
 
 ======
 

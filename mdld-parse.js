@@ -11,14 +11,14 @@ var DEFAULT_CONTEXT = {
 	sh: "http://www.w3.org/ns/shacl#",
 	prov: "http://www.w3.org/ns/prov#"
 };
-var RDF_TYPE$2 = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+var RDF_TYPE$1 = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 var RDF_LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString";
 var XSD_STRING = "http://www.w3.org/2001/XMLSchema#string";
 var XSD_BOOLEAN = "http://www.w3.org/2001/XMLSchema#boolean";
 var XSD_INTEGER = "http://www.w3.org/2001/XMLSchema#integer";
 var XSD_DOUBLE = "http://www.w3.org/2001/XMLSchema#double";
-var URL_REGEX = /^(https?|ftp|mailto|tag|nih|urn|uuid|did|web|ipfs|ipns|data|file|urn:uuid):/;
 // src/utils.js
+var URL_REGEX = /^(https?|ftp|mailto|tag|nih|urn|uuid|did|web|ipfs|ipns|data|file|urn:uuid):/;
 var Term = class {
 	constructor(id) {
 		this.id = id;
@@ -458,6 +458,18 @@ function createLiteral(value, datatype, language, context, dataFactory) {
 	if (language) return dataFactory.literal(value, language);
 	return dataFactory.literal(value);
 }
+function isNamedNode(t) {
+	return t?.termType === "NamedNode";
+}
+function isBlankNode(t) {
+	return t?.termType === "BlankNode";
+}
+function isLiteral(t) {
+	return t?.termType === "Literal";
+}
+function isRdfType(term) {
+	return term?.value === RDF_TYPE$1;
+}
 // src/tokenizers.js
 /**
 * Character-based Tokenizers for MDLD
@@ -865,13 +877,29 @@ function detectAngleBracketUrl(text, startPos) {
 		contentEnd: closeAngle
 	};
 }
-var UNICODE_PUNCT_RE = /\p{P}/u;
-var UNICODE_WS_RE = /\s/;
+function isUnicodePunc(c) {
+	const code = c.charCodeAt(0);
+	if (code >= 33 && code <= 47) return true;
+	if (code >= 58 && code <= 64) return true;
+	if (code >= 91 && code <= 96) return true;
+	if (code >= 123 && code <= 126) return true;
+	if (code >= 8192 && code <= 8303) return true;
+	if (code >= 11776 && code <= 11903) return true;
+	if (code >= 12289 && code <= 12291) return true;
+	if (code >= 65281 && code <= 65295) return true;
+	if (code >= 65306 && code <= 65312) return true;
+	if (code >= 65339 && code <= 65344) return true;
+	if (code >= 65371 && code <= 65381) return true;
+	return false;
+}
+function isWhitespace(c) {
+	return c === " " || c === "	" || c === "\n" || c === "\r" || c === "\f" || c === "\v" || c === "\xA0" || c === " " || c === " " || c === " " || c === " " || c === " " || c === " " || c === " " || c === " " || c === " " || c === " " || c === " " || c === "\u2028" || c === "\u2029" || c === " " || c === " " || c === "　";
+}
 function isUnicodeWs(ch) {
-	return ch === void 0 || UNICODE_WS_RE.test(ch);
+	return ch === void 0 || isWhitespace(ch);
 }
 function isUnicodePunct(ch) {
-	return ch !== void 0 && UNICODE_PUNCT_RE.test(ch);
+	return ch !== void 0 && isUnicodePunc(ch);
 }
 function delimiterFlags(text, start, len, char) {
 	const before = start > 0 ? text[start - 1] : void 0;
@@ -1261,15 +1289,6 @@ function escapeHtml(text) {
 	if (!text) return "";
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 }
-function isLiteral$1(term) {
-	return term?.termType === "Literal";
-}
-function isNamedNode$1(term) {
-	return term?.termType === "NamedNode";
-}
-function isRdfType(term) {
-	return term?.value === RDF_TYPE$2;
-}
 function getPrefixFromIRI(iri, context) {
 	if (!iri) return null;
 	const shortened = shortenIRI(iri, context);
@@ -1283,7 +1302,7 @@ function collectUsedPrefixes(subjectGroups, context) {
 		if (subjectPrefix) usedPrefixes.add(subjectPrefix);
 		const predicatePrefix = getPrefixFromIRI(quad.predicate.value, context);
 		if (predicatePrefix) usedPrefixes.add(predicatePrefix);
-		if (isNamedNode$1(quad.object)) {
+		if (isNamedNode(quad.object)) {
 			const objectPrefix = getPrefixFromIRI(quad.object.value, context);
 			if (objectPrefix) usedPrefixes.add(objectPrefix);
 		}
@@ -1396,8 +1415,8 @@ var generateObjectText = (quad, context, labelLookup = null, filteredGroups = nu
 function filterQuadsByType(subjectQuads) {
 	const types = [], literals = [], objects = [];
 	for (const q of subjectQuads) if (isRdfType(q.predicate)) types.push(q);
-	else if (isLiteral$1(q.object)) literals.push(q);
-	else if (isNamedNode$1(q.object)) objects.push(q);
+	else if (isLiteral(q.object)) literals.push(q);
+	else if (isNamedNode(q.object)) objects.push(q);
 	return {
 		types,
 		literals,
@@ -1410,7 +1429,7 @@ function generateRetractionText(quad, context) {
 	if (quad.predicate.value === "http://www.w3.org/1999/02/22-rdf-syntax-ns#type") {
 		annotation = `-.${shortenIRI(quad.object.value, context)}`;
 		return `> {${annotation}}\n`;
-	} else if (isNamedNode$1(quad.object)) {
+	} else if (isNamedNode(quad.object)) {
 		const objShort = shortenIRI(quad.object.value, context);
 		annotation = `-?${predShort}`;
 		return `[${objShort}] {+${objShort} ${annotation}}\n`;
@@ -1516,6 +1535,38 @@ function getCarriers(token) {
 	const baseOffset = token.valueRange ? token.valueRange[0] : token.range[0];
 	return token._carriers || (token._carriers = extractInlineCarriers(token.text, baseOffset));
 }
+function isAlphaNum(c) {
+	if (!c) return false;
+	return c >= "a" && c <= "z" || c >= "A" && c <= "Z" || c >= "0" && c <= "9" || c === "_";
+}
+function findCloseTag(line, tag) {
+	const low = line.toLowerCase();
+	const key = tag.toLowerCase();
+	let i = 0;
+	while (true) {
+		const pos = low.indexOf("</", i);
+		if (pos === -1) return false;
+		let j = pos + 2;
+		while (j < low.length && (low[j] === " " || low[j] === "	")) j++;
+		let end = j;
+		while (end < low.length && low[end] !== ">" && low[end] !== " " && low[end] !== "	") end++;
+		if (low.slice(j, end) === key) {
+			let k = end;
+			while (k < low.length && (low[k] === " " || low[k] === "	")) k++;
+			if (low[k] === ">") return true;
+		}
+		i = pos + 1;
+	}
+}
+function countStr(haystack, needle) {
+	let count = 0, i = 0;
+	while (true) {
+		const pos = haystack.toLowerCase().indexOf(needle, i);
+		if (pos === -1) return count;
+		count++;
+		i = pos + 1;
+	}
+}
 function scanTokens(text) {
 	const tokens = [];
 	const mdLines = [];
@@ -1526,18 +1577,22 @@ function scanTokens(text) {
 	let quoteBlock = null;
 	function detectSfcStart(trimmed) {
 		if (trimmed.startsWith("<!--")) return true;
-		return /^<(script|style|template)\b/i.test(trimmed);
+		const low = trimmed.toLowerCase();
+		if (!low.startsWith("<")) return false;
+		const after = low.slice(1);
+		if (after.startsWith("script") && !isAlphaNum(after[6])) return true;
+		if (after.startsWith("style") && !isAlphaNum(after[5])) return true;
+		if (after.startsWith("template") && !isAlphaNum(after[8])) return true;
+		return false;
 	}
 	function checkSfcClose(line) {
 		if (!sfcBlock) return;
 		if (sfcBlock.tag === "comment") {
 			if (line.includes("-->")) sfcBlock = null;
 		} else if (sfcBlock.tag === "script" || sfcBlock.tag === "style") {
-			if (new RegExp(`</\\s*${sfcBlock.tag}\\s*>`, "i").test(line)) sfcBlock = null;
+			if (findCloseTag(line, sfcBlock.tag)) sfcBlock = null;
 		} else if (sfcBlock.tag === "template") {
-			const openMatches = (line.match(/<template\b/gi) || []).length;
-			const closeMatches = (line.match(/<\/template>/gi) || []).length;
-			sfcBlock.depth += openMatches - closeMatches;
+			sfcBlock.depth += countStr(line, "<template") - countStr(line, "</template>");
 			if (sfcBlock.depth <= 0) sfcBlock = null;
 		}
 	}
@@ -1548,9 +1603,12 @@ function scanTokens(text) {
 			depth: 1
 		};
 		else {
-			const match = trimmed.match(/^<(script|style|template)\b/i);
-			if (!match) return false;
-			const tag = match[1].toLowerCase();
+			const after = trimmed.toLowerCase().slice(1);
+			let tag = null;
+			if (after.startsWith("script") && !isAlphaNum(after[6])) tag = "script";
+			else if (after.startsWith("style") && !isAlphaNum(after[5])) tag = "style";
+			else if (after.startsWith("template") && !isAlphaNum(after[8])) tag = "template";
+			if (!tag) return false;
 			sfcBlock = {
 				tag,
 				depth: tag === "template" ? 0 : 1
@@ -2228,8 +2286,8 @@ function merge(docs, options = {}) {
 			});
 		}
 	}
-	const finalQuads = Array.from(sessionBuffer.values());
-	const finalRemove = Array.from(sessionRemoveSet);
+	const finalQuads = [...sessionBuffer.values()];
+	const finalRemove = [...sessionRemoveSet];
 	const mergeOrigin = {
 		documents: allDocuments,
 		quadIndex
@@ -2319,7 +2377,7 @@ function generateNode({ quads, focusIRI, context = {}, compactInline = true, ren
 	const fullContext = Object.assign({}, DEFAULT_CONTEXT, context);
 	const normalizedQuads = normalizeAndSortQuads(quads.filter((q) => q.subject.value === focusIRI || q.predicate.value === focusIRI || q.object.value === focusIRI || q.object.termType === "Literal" && q.object.datatype && (q.object.datatype.value || q.object.datatype) === focusIRI));
 	const { subjectGroups: nodeGroups, reverseIndex } = groupQuadsBySubject(normalizedQuads);
-	const subjectRoots = Array.from(new Set(normalizedQuads.map((q) => q.subject.value)));
+	const subjectRoots = [...new Set(normalizedQuads.map((q) => q.subject.value))];
 	if (subjectRoots.length === 0) return {
 		text: "",
 		context: fullContext,
@@ -3108,7 +3166,7 @@ function deconstruct(html) {
 			const ann = extractAttr(html.slice(pos, end + 6), "data-annotation");
 			if (ann) blocks.push(ann);
 			pos = end + 6;
-		} else if (html.startsWith("<pre><code", pos)) {
+		} else if (html.slice(pos).startsWith("<pre><code")) {
 			const preClose = html.indexOf(">", pos) + 1;
 			const codeOpenEnd = html.indexOf(">", preClose) + 1;
 			const codeTag = html.slice(preClose, codeOpenEnd);
@@ -3138,7 +3196,7 @@ function deconstruct(html) {
 			const ann = extractAttr(openTag, "data-annotation");
 			blocks.push(`${hashes} ${deconstructInline(content)}${ann ? " " + ann : ""}`);
 			pos = close + closeTag.length;
-		} else if (html.startsWith("<blockquote", pos) && extractAttr(openTag, "class")?.includes("mdld-quote")) {
+		} else if (html.slice(pos).startsWith("<blockquote") && extractAttr(openTag, "class")?.includes("mdld-quote")) {
 			const close = html.indexOf("</blockquote>", pos);
 			if (close === -1) break;
 			const full = html.slice(pos, close + 13);
@@ -3298,10 +3356,24 @@ function deconstructInlineElement(tagName, attrs, inner, inCode = false) {
 	}
 }
 function extractAttr(tag, name) {
-	const re = new RegExp(`(?:\\s|^)${name}=(["'])(.*?)\\1`, "is");
-	const m = tag.match(re);
-	if (!m) return null;
-	return unescapeHtml(m[2]);
+	const low = tag.toLowerCase();
+	const key = name.toLowerCase();
+	let i = 0;
+	while (true) {
+		const idx = low.indexOf(key, i);
+		if (idx === -1) return null;
+		const precededOk = idx === 0 || isWhitespace(tag[idx - 1]);
+		const afterName = idx + name.length;
+		const hasEq = tag[afterName] === "=";
+		if (precededOk && hasEq) {
+			const q = tag[afterName + 1];
+			if (q === "\"" || q === "'") {
+				const end = tag.indexOf(q, afterName + 2);
+				if (end !== -1) return unescapeHtml(tag.slice(afterName + 2, end));
+			}
+		}
+		i = idx + 1;
+	}
 }
 function unescapeHtml(s) {
 	return String(s).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'");
@@ -3330,7 +3402,6 @@ function unescapeHtml(s) {
 * viewport culling, density-adaptive alpha, greedy collision-free label placement.
 * Limits: < ~1M nodes, < 4096 distinct predicates (dedupe key).
 */
-var RDF_TYPE$1 = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 var LABEL_RANK = new Map([
 	"http://www.w3.org/2000/01/rdf-schema#label",
 	"http://www.w3.org/2004/02/skos/core#prefLabel",
@@ -3998,7 +4069,7 @@ var QuadGraph = class extends Base$1 {
 			edgeGraph.push(gi);
 			nodeGraphs[si].add(gi);
 			nodeGraphs[ti].add(gi);
-			if (p === RDF_TYPE$1 && o.termType === "NamedNode" && !typ[si]) {
+			if (p === "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" && o.termType === "NamedNode" && !typ[si]) {
 				let c = classIdx.get(o.value);
 				if (c === void 0) {
 					c = classes.length;
@@ -4014,7 +4085,7 @@ var QuadGraph = class extends Base$1 {
 		}
 		const n = names.length, m = ls.length, LS = Int32Array.from(ls), LT = Int32Array.from(lt), LP = Int32Array.from(lp);
 		const isType = new Uint8Array(m);
-		for (let e = 0; e < m; e++) if (preds[LP[e]] === RDF_TYPE$1) isType[e] = 1;
+		for (let e = 0; e < m; e++) if (preds[LP[e]] === "http://www.w3.org/1999/02/22-rdf-syntax-ns#type") isType[e] = 1;
 		this._visibleGraphs = new Set(graphs.map((_, i) => i));
 		this._nodeVisible = new Uint8Array(n);
 		for (let i = 0; i < n; i++) {
@@ -4095,7 +4166,7 @@ var QuadGraph = class extends Base$1 {
 		seedLayout(n, LS, LT, off, adj, order, x, y, placed, oL.linkDist);
 		const [pOff, pList] = group(LP, preds.length), [cOff, cList] = group(typ, classes.length);
 		const color = this._color || lch;
-		this._pc = preds.map((p) => p === RDF_TYPE$1 ? "hsl(220 8% 55%)" : color(p));
+		this._pc = preds.map((p) => p === "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" ? "hsl(220 8% 55%)" : color(p));
 		this._fill = classes.map((c, i) => i ? color(c) : "hsl(215 12% 62%)");
 		this._ring = classes.map((c, i) => i ? color(c, 20) : "hsl(215 12% 42%)");
 		Object.assign(this, {
@@ -4839,7 +4910,6 @@ var FLOAT_LEX = /^(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?INF|NaN)
 var BOOL_LEX = /^(?:true|false|1|0)$/;
 var HEX_LEX = /^(?:[0-9a-fA-F]{2})*$/;
 var B64_LEX = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-String.raw`(?:Z|[+-]\d{2}:\d{2})`;
 var DATE_RE = /^(-?\d{4,})-(\d{2})-(\d{2})$/;
 var TIME_RE = /^(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
 var DATETIME_RE = /^(-?\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
@@ -5051,6 +5121,9 @@ var RDF = DEFAULT_CONTEXT.rdf;
 var RDFS = DEFAULT_CONTEXT.rdfs;
 var SH = DEFAULT_CONTEXT.sh;
 var nn = (v) => DataFactory.namedNode(v);
+function isDate(v) {
+	return Object.prototype.toString.call(v) === "[object Date]";
+}
 var RDF_TYPE = nn(RDF + "type");
 var RDF_LIST = nn(RDF + "List");
 var RDF_FIRST = nn(RDF + "first");
@@ -5081,15 +5154,6 @@ function termEquals(a, b) {
 	}
 	return true;
 }
-function isNamedNode(t) {
-	return t?.termType === "NamedNode";
-}
-function isBlankNode(t) {
-	return t?.termType === "BlankNode";
-}
-function isLiteral(t) {
-	return t?.termType === "Literal";
-}
 var Store = class Store {
 	#quads = /* @__PURE__ */ new Set();
 	#bySubject = /* @__PURE__ */ new Map();
@@ -5113,7 +5177,7 @@ var Store = class Store {
 		this.#propsCache?.clear();
 		return this;
 	}
-	delete(q) {
+	"delete"(q) {
 		for (const x of this.matchArr(q.subject, q.predicate, q.object)) {
 			if (!quadEq(x, q)) continue;
 			this.#quads.delete(x);
@@ -6058,17 +6122,73 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 		case "NodeKindConstraintComponent":
 			if (!checkNodeKind(value, params.nodeKind)) violations.push(viol());
 			break;
-		case "PatternConstraintComponent":
+		case "PatternConstraintComponent": {
 			if (!isLiteral(value)) {
 				violations.push(viol());
 				break;
 			}
-			try {
-				if (!new RegExp(params.pattern, params.flags).test(value.value)) violations.push(viol());
-			} catch {
-				violations.push(viol());
+			const ci = params.flags && params.flags.includes("i");
+			const pat = params.pattern, raw = String(value.value);
+			const str = ci ? raw.toLowerCase() : raw;
+			const hasAnchor = pat[0] === "^";
+			const starts = hasAnchor ? [0] : Array.from({ length: str.length + 1 }, (_, i) => i);
+			let matched = false;
+			for (const s0 of starts) {
+				let si = s0, pi = hasAnchor ? 1 : 0, ok = true;
+				while (pi < pat.length && ok) {
+					const c = pat[pi];
+					if (c === "$") {
+						ok = si === str.length;
+						pi++;
+						continue;
+					}
+					if (si >= str.length) {
+						ok = false;
+						break;
+					}
+					if (c === "\\" && pi + 1 < pat.length) {
+						const esc = pat[++pi];
+						ok = str[si] === (ci ? esc.toLowerCase() : esc);
+						si++;
+						pi++;
+						continue;
+					}
+					if (c === ".") {
+						si++;
+						pi++;
+						continue;
+					}
+					if (c === "[") {
+						const end = pat.indexOf("]", pi + 1);
+						if (end === -1) {
+							ok = false;
+							break;
+						}
+						const body = pat.slice(pi + 1, end), ch = str.charCodeAt(si);
+						let hit = false;
+						for (let j = 0; j < body.length && !hit; j++) if (body[j + 1] === "-" && body[j + 2]) {
+							const lo = body.charCodeAt(j), hi = body.charCodeAt(j + 2);
+							if (ch >= lo && ch <= hi) hit = true;
+							j += 2;
+						} else if (body.charCodeAt(j) === ch) hit = true;
+						ok = hit;
+						si++;
+						pi = end + 1;
+						continue;
+					}
+					const pc = ci ? c.toLowerCase() : c;
+					ok = str[si] === pc;
+					si++;
+					pi++;
+				}
+				if (ok && pi >= pat.length) {
+					matched = true;
+					break;
+				}
 			}
+			if (!matched) violations.push(viol());
 			break;
+		}
 		case "LanguageInConstraintComponent": {
 			if (!isLiteral(value) || !value.language) {
 				violations.push(viol());
@@ -6443,7 +6563,7 @@ function projectionPlanFor(shapesDS, shapeTerm, shapeCache) {
 	return plan;
 }
 function isEmptyPOJO(v) {
-	return v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date) && Object.keys(v).length === 0;
+	return v !== null && typeof v === "object" && !Array.isArray(v) && !isDate(v) && Object.keys(v).length === 0;
 }
 function isListHead(ds, term) {
 	if (!isNamedNode(term) && !isBlankNode(term)) return false;
@@ -6509,7 +6629,7 @@ function recordValueHTML(v) {
 	if (v === null || v === void 0 || v === "") return "<i>—</i>";
 	if (typeof v === "boolean") return v ? "true" : "false";
 	if (typeof v === "number" || typeof v === "bigint") return String(v);
-	if (v instanceof Date) {
+	if (isDate(v)) {
 		if (isNaN(v)) return "<i>invalid date</i>";
 		const iso = v.toISOString();
 		const txt = !(v % 864e5) ? v.toLocaleDateString(void 0, {

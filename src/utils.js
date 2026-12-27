@@ -1,4 +1,7 @@
-import { URL_REGEX, DEFAULT_CONTEXT, RDF_LANG_STRING, XSD_STRING, XSD_BOOLEAN, XSD_INTEGER, XSD_DOUBLE } from './constants.js';
+import { RDF_LANG_STRING, XSD_STRING, XSD_BOOLEAN, XSD_INTEGER, XSD_DOUBLE, RDF_TYPE } from './constants.js';
+
+export const URL_REGEX = /^(https?|ftp|mailto|tag|nih|urn|uuid|did|web|ipfs|ipns|data|file|urn:uuid):/;
+
 
 // Base Term class for RDF/JS compatibility
 export class Term {
@@ -460,4 +463,13 @@ export function createLiteral(value, datatype, language, context, dataFactory) {
     if (datatype) return dataFactory.literal(value, dataFactory.namedNode(expandIRI(datatype, context)));
     if (language) return dataFactory.literal(value, language);
     return dataFactory.literal(value);
+}
+
+
+export function isNamedNode(t) { return t?.termType === 'NamedNode' }
+export function isBlankNode(t) { return t?.termType === 'BlankNode' }
+export function isLiteral(t) { return t?.termType === 'Literal' }
+export function isIRI(t) { return isNamedNode(t) }
+export function isRdfType(term) {
+    return term?.value === RDF_TYPE;
 }

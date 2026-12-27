@@ -60,7 +60,7 @@ function splitTrailingAttrs(text) {
     // stay valid in `text` coordinates because only the tail is ever cut.
     const run = [];
     let rest = text;
-    for (;;) {
+    for (; ;) {
         const b = trailingAttrBlock(rest);
         if (!b) break;
         run.unshift({ attrs: rest.slice(b.openIdx + 1, b.closeIdx), start: b.openIdx, end: b.closeIdx + 1 });
@@ -446,15 +446,34 @@ export function detectAngleBracketUrl(text, startPos) {
     };
 }
 
-const UNICODE_PUNCT_RE = /\p{P}/u;
-const UNICODE_WS_RE = /\s/;
+export function isUnicodePunc(c) {
+    const code = c.charCodeAt(0)
+    // ASCII punctuation
+    if (code >= 33 && code <= 47) return true   // ! " # $ % & ' ( ) * + , - . /
+    if (code >= 58 && code <= 64) return true   // : ; < = > ? @
+    if (code >= 91 && code <= 96) return true   // [ \ ] ^ _ `
+    if (code >= 123 && code <= 126) return true // { | } ~
+    // Common Unicode punctuation blocks
+    if (code >= 0x2000 && code <= 0x206F) return true // General Punctuation
+    if (code >= 0x2E00 && code <= 0x2E7F) return true // Supplemental Punctuation
+    if (code >= 0x3001 && code <= 0x3003) return true // CJK Symbols
+    if (code >= 0xFF01 && code <= 0xFF0F) return true // Fullwidth Forms (punct)
+    if (code >= 0xFF1A && code <= 0xFF20) return true // Fullwidth Forms (punct)
+    if (code >= 0xFF3B && code <= 0xFF40) return true // Fullwidth Forms (punct)
+    if (code >= 0xFF5B && code <= 0xFF65) return true // Halfwidth Forms
+    return false
+}
+
+export function isWhitespace(c) {
+    return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v' || c === '\u00A0' || c === '\u2000' || c === '\u2001' || c === '\u2002' || c === '\u2003' || c === '\u2004' || c === '\u2005' || c === '\u2006' || c === '\u2007' || c === '\u2008' || c === '\u2009' || c === '\u200A' || c === '\u2028' || c === '\u2029' || c === '\u202F' || c === '\u205F' || c === '\u3000'
+}
 
 function isUnicodeWs(ch) {
-    return ch === undefined || UNICODE_WS_RE.test(ch);
+    return ch === undefined || isWhitespace(ch);
 }
 
 function isUnicodePunct(ch) {
-    return ch !== undefined && UNICODE_PUNCT_RE.test(ch);
+    return ch !== undefined && isUnicodePunc(ch);
 }
 
 // CommonMark flanking rules for a delimiter run of `char` over [start, start+len)

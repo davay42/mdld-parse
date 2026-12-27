@@ -10,7 +10,7 @@
  *   const report = validate({ shapes, data })     // pre-separated
  */
 
-import { DataFactory } from './utils.js'
+import { DataFactory, isNamedNode, isBlankNode, isLiteral, isIRI } from './utils.js'
 import { checkLiterals, DATATYPES } from './datatypes.js'
 import { DEFAULT_CONTEXT } from './constants.js'
 import { parse } from './parse.js'
@@ -25,6 +25,10 @@ const SH = DEFAULT_CONTEXT.sh
 // Canonical named nodes via the interning factory — identity (===) is
 // equality, and termKey below memoizes on the shared instance.
 const nn = (v) => DataFactory.namedNode(v)
+
+function isDate(v) {
+  return Object.prototype.toString.call(v) === '[object Date]'
+}
 
 const RDF_TYPE = nn(RDF + 'type')
 const RDF_LIST = nn(RDF + 'List')
@@ -64,10 +68,6 @@ function termEquals(a, b) {
   return true
 }
 
-function isNamedNode(t) { return t?.termType === 'NamedNode' }
-function isBlankNode(t) { return t?.termType === 'BlankNode' }
-function isLiteral(t) { return t?.termType === 'Literal' }
-function isIRI(t) { return isNamedNode(t) }
 
 // ─── Store ─────────────────────────────────────────────────────────────────────
 
@@ -96,7 +96,7 @@ class Store {
     return this
   }
 
-  delete(q) {
+  "delete"(q) {
     for (const x of this.matchArr(q.subject, q.predicate, q.object)) {
       if (!quadEq(x, q)) continue
       this.#quads.delete(x)
@@ -981,10 +981,43 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
     }
     case 'PatternConstraintComponent': {
       if (!isLiteral(value)) { violations.push(viol()); break }
-      try {
-        const re = new RegExp(params.pattern, params.flags)
-        if (!re.test(value.value)) violations.push(viol())
-      } catch { violations.push(viol()) }
+      const ci = params.flags && params.flags.includes('i')
+      const pat = params.pattern, raw = String(value.value)
+      const str = ci ? raw.toLowerCase() : raw
+      const hasAnchor = pat[0] === '^'
+      const starts = hasAnchor ? [0] : Array.from({ length: str.length + 1 }, (_, i) => i)
+      let matched = false
+      for (const s0 of starts) {
+        let si = s0, pi = hasAnchor ? 1 : 0, ok = true
+        while (pi < pat.length && ok) {
+          const c = pat[pi]
+          if (c === '$') { ok = si === str.length; pi++; continue }
+          if (si >= str.length) { ok = false; break }
+          if (c === '\\' && pi + 1 < pat.length) {
+            const esc = pat[++pi]
+            ok = str[si] === (ci ? esc.toLowerCase() : esc); si++; pi++; continue
+          }
+          if (c === '.') { si++; pi++; continue }
+          if (c === '[') {
+            const end = pat.indexOf(']', pi + 1)
+            if (end === -1) { ok = false; break }
+            const body = pat.slice(pi + 1, end), ch = str.charCodeAt(si)
+            let hit = false
+            for (let j = 0; j < body.length && !hit; j++) {
+              if (body[j + 1] === '-' && body[j + 2]) {
+                const lo = body.charCodeAt(j), hi = body.charCodeAt(j + 2)
+                if (ch >= lo && ch <= hi) hit = true
+                j += 2
+              } else if (body.charCodeAt(j) === ch) hit = true
+            }
+            ok = hit; si++; pi = end + 1; continue
+          }
+          const pc = ci ? c.toLowerCase() : c
+          ok = str[si] === pc; si++; pi++
+        }
+        if (ok && pi >= pat.length) { matched = true; break }
+      }
+      if (!matched) violations.push(viol())
       break
     }
     case 'LanguageInConstraintComponent': {
@@ -1421,7 +1454,7 @@ function projectionPlanFor(shapesDS, shapeTerm, shapeCache) {
 }
 
 function isEmptyPOJO(v) {
-  return v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && Object.keys(v).length === 0
+  return v !== null && typeof v === 'object' && !Array.isArray(v) && !isDate(v) && Object.keys(v).length === 0
 }
 
 function isListHead(ds, term) {
@@ -1500,7 +1533,7 @@ function recordValueHTML(v) {
   if (v === null || v === undefined || v === '') return '<i>—</i>'
   if (typeof v === 'boolean') return v ? 'true' : 'false'
   if (typeof v === 'number' || typeof v === 'bigint') return String(v)
-  if (v instanceof Date) {
+  if (isDate(v)) {
     if (isNaN(v)) return '<i>invalid date</i>'
     const iso = v.toISOString()
     const txt = !(v % 86400000)
