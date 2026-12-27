@@ -26,6 +26,10 @@ const SH = DEFAULT_CONTEXT.sh
 // equality, and termKey below memoizes on the shared instance.
 const nn = (v) => DataFactory.namedNode(v)
 
+function isDate(v) {
+  return Object.prototype.toString.call(v) === '[object Date]'
+}
+
 const RDF_TYPE = nn(RDF + 'type')
 const RDF_LIST = nn(RDF + 'List')
 const RDF_FIRST = nn(RDF + 'first')
@@ -96,7 +100,7 @@ class Store {
     return this
   }
 
-  delete(q) {
+  "delete"(q) {
     for (const x of this.matchArr(q.subject, q.predicate, q.object)) {
       if (!quadEq(x, q)) continue
       this.#quads.delete(x)
@@ -1454,7 +1458,7 @@ function projectionPlanFor(shapesDS, shapeTerm, shapeCache) {
 }
 
 function isEmptyPOJO(v) {
-  return v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && Object.keys(v).length === 0
+  return v !== null && typeof v === 'object' && !Array.isArray(v) && !isDate(v) && Object.keys(v).length === 0
 }
 
 function isListHead(ds, term) {
@@ -1533,7 +1537,7 @@ function recordValueHTML(v) {
   if (v === null || v === undefined || v === '') return '<i>—</i>'
   if (typeof v === 'boolean') return v ? 'true' : 'false'
   if (typeof v === 'number' || typeof v === 'bigint') return String(v)
-  if (v instanceof Date) {
+  if (isDate(v)) {
     if (isNaN(v)) return '<i>invalid date</i>'
     const iso = v.toISOString()
     const txt = !(v % 86400000)

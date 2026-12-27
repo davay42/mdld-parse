@@ -112,7 +112,7 @@ export function generateNode({ quads, focusIRI, context = {}, compactInline = tr
 
     // SAFETY: If focusIRI not in graph, return empty - NEVER fall back to all data
     // This prevents accidental rendering of entire databases on misspelled IRIs
-    const subjectRoots = Array.from(new Set(normalizedQuads.map(q => q.subject.value)));
+    const subjectRoots = [...new Set(normalizedQuads.map(q => q.subject.value))];
     if (subjectRoots.length === 0) {
         return { text: '', context: fullContext, compactStats: null };
     }
