@@ -1,5 +1,5 @@
-import { DEFAULT_CONTEXT, RDFS_LABEL, RDF_TYPE, RDF_STATEMENT, RDF_SUBJECT, RDF_PREDICATE, RDF_OBJECT, XSD_STRING, XSD_BOOLEAN, XSD_INTEGER, XSD_DOUBLE } from './constants.js';
-import { parseSemanticBlock, expandIRI, shortenIRI, IRI_NFC } from './utils.js';
+import { parseSemanticBlock, expandIRI, shortenIRI, IRI_NFC, isLiteral, isNamedNode, isRdfType } from './utils.js';
+import { XSD_STRING, RDF_TYPE } from './constants.js';
 
 export function matchFenceClose(line, fenceChar) {
     if (line[0] !== fenceChar) return null;
@@ -165,18 +165,9 @@ export function escapeHtml(text) {
         .replace(/'/g, '&#x27;');
 }
 
-// RDF term type checking utilities - shared across modules
-export function isLiteral(term) {
-    return term?.termType === 'Literal';
-}
 
-export function isNamedNode(term) {
-    return term?.termType === 'NamedNode';
-}
 
-export function isRdfType(term) {
-    return term?.value === RDF_TYPE;
-}
+
 
 // IRI prefix extraction utility
 export function getPrefixFromIRI(iri, context) {

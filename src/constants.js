@@ -27,6 +27,3 @@ export const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string';
 export const XSD_BOOLEAN = 'http://www.w3.org/2001/XMLSchema#boolean';
 export const XSD_INTEGER = 'http://www.w3.org/2001/XMLSchema#integer';
 export const XSD_DOUBLE = 'http://www.w3.org/2001/XMLSchema#double';
-
-// URI scheme pattern used by IRI expansion/shortening
-export const URL_REGEX = /^(https?|ftp|mailto|tag|nih|urn|uuid|did|web|ipfs|ipns|data|file|urn:uuid):/;

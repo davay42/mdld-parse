@@ -10,7 +10,7 @@
  *   const report = validate({ shapes, data })     // pre-separated
  */
 
-import { DataFactory } from './utils.js'
+import { DataFactory, isNamedNode, isBlankNode, isLiteral, isIRI } from './utils.js'
 import { checkLiterals, DATATYPES } from './datatypes.js'
 import { DEFAULT_CONTEXT } from './constants.js'
 import { parse } from './parse.js'
@@ -68,10 +68,6 @@ function termEquals(a, b) {
   return true
 }
 
-function isNamedNode(t) { return t?.termType === 'NamedNode' }
-function isBlankNode(t) { return t?.termType === 'BlankNode' }
-function isLiteral(t) { return t?.termType === 'Literal' }
-function isIRI(t) { return isNamedNode(t) }
 
 // ─── Store ─────────────────────────────────────────────────────────────────────
 

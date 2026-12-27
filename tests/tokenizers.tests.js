@@ -19,7 +19,7 @@ import {
     scanInlineCarriers
 } from '../src/tokenizers.js';
 
-import { URL_REGEX } from '../src/constants.js';
+import { URL_REGEX } from '../src/utils.js';
 
 // Test-only oracles kept out of the runtime bundle
 const FENCE_REGEX = /^(\`{3,}|~{3,})(.*)/;
