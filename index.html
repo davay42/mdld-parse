@@ -174,12 +174,6 @@
             border-radius: 4px;
         }
 
-        /* Let a one-finger vertical swipe scroll the page over the graphs */
-        @media (pointer: coarse) {
-            quad-graph {
-                touch-action: pan-y;
-            }
-        }
     </style>
 
 
@@ -3285,7 +3279,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
         margin-inline: auto;
         width: min(900px, 100%);
         height: 62vh;
-        height: 62dvh;
+        height: 62svh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -3312,7 +3306,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     .sheet.tall {
         height: 92vh;
-        height: 92dvh;
+        height: 92svh;
     }
 
     .sheet.floating {
