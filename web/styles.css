@@ -1655,7 +1655,7 @@
         margin-inline: auto;
         width: min(900px, 100%);
         height: 62vh;
-        height: 62dvh;
+        height: 62svh;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -1682,7 +1682,7 @@
 
     .sheet.tall {
         height: 92vh;
-        height: 92dvh;
+        height: 92svh;
     }
 
     .sheet.floating {
