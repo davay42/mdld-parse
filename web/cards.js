@@ -97,11 +97,7 @@ export function nodeCard(iri, quads, names) {
     const grouped = (rows, pick) => {
         const by = new Map();
         for (const q of rows) by.has(q.predicate.value) ? by.get(q.predicate.value).push(q) : by.set(q.predicate.value, [q]);
-        // literal-valued properties first, then mixed, then pure node references
-        const litTier = (qs) => qs.every(q => q.object.termType === 'Literal') ? 0
-            : qs.some(q => q.object.termType === 'Literal') ? 1 : 2;
-        const entries = [...by].sort((a, b) => litTier(a[1]) - litTier(b[1]));
-        return `<dl class="facts">${entries.map(([p, qs]) =>
+        return `<dl class="facts">${[...by].map(([p, qs]) =>
             `<dt>${ref(p, names, { cls: 'predicate' })}</dt><dd>${list(qs.map(q => item(q, value(pick(q), names))))}</dd>`).join('')}</dl>`;
     };
     const flat = (heading, rows, pick) => section(heading, rows.length, list(rows.map(q => item(q, value(pick(q), names)))));
@@ -119,13 +115,17 @@ export function nodeCard(iri, quads, names) {
     const [subClasses, i2] = take(i1, p => p === T.subClassOf);
     const [subProps, i3] = take(i2, p => p === T.subPropertyOf);
     const [memberOf, referrers] = take(i3, isMember);
+    // Properties carry literal values; References carry outbound node links
+    const litFacts = facts.filter(q => q.object.termType === 'Literal');
+    const refFacts = facts.filter(q => q.object.termType !== 'Literal');
 
     const triples = (heading, rows, withPredicate) => section(heading, rows.length, list(rows.map(q => item(q,
         `${ref(q.subject.value, names)}<span class="arrow">→</span>${withPredicate
             ? `${ref(q.predicate.value, names, { cls: 'predicate' })}<span class="arrow">→</span>` : ''}${value(q.object, names)}`))));
 
     const sections = [
-        section('Properties', facts.length, grouped(facts, object)),
+        section('Properties', litFacts.length, grouped(litFacts, object)),
+        section('References', refFacts.length, grouped(refFacts, object)),
         flat('Subclass of', superClasses, object),
         flat('Subclasses', subClasses, subject),
         flat('Subproperty of', superProps, object),

@@ -2154,6 +2154,7 @@
         text-transform: uppercase;
         letter-spacing: 0.02em;
         color: #fff;
+        background-color: var(--text-secondary); /* fallback for non-standard severities */
     }
 
     .severity-badge.severity-violation {
@@ -2342,37 +2343,44 @@
         margin-bottom: .5rem;
     }
 
-    /* Records: shape chips stay put, only the record list scrolls */
-    #view-records.view {
+    /* Records/Messages: chip bar stays put, only the list scrolls */
+    #view-records.view,
+    #view-messages.view {
         display: flex;
         flex-direction: column;
         overflow: hidden;
     }
 
-    #view-records.view[hidden] {
+    #view-records.view[hidden],
+    #view-messages.view[hidden] {
         display: none;
     }
 
-    #view-records .view-bar {
+    #view-records .view-bar,
+    #view-messages .view-bar {
         flex: none;
     }
 
-    #view-records .chip-row {
+    #view-records .chip-row,
+    #view-messages .chip-row {
         scrollbar-width: none;
     }
 
-    #view-records .chip-row::-webkit-scrollbar {
+    #view-records .chip-row::-webkit-scrollbar,
+    #view-messages .chip-row::-webkit-scrollbar {
         display: none;
     }
 
-    #view-records .record-list {
+    #view-records .record-list,
+    #view-messages .result-list {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
         scrollbar-width: none;
     }
 
-    #view-records .record-list::-webkit-scrollbar {
+    #view-records .record-list::-webkit-scrollbar,
+    #view-messages .result-list::-webkit-scrollbar {
         display: none;
     }
 
@@ -2477,18 +2485,18 @@
         white-space: nowrap;
     }
 
-    /* Shape chips: IRI color as outline+text; active chip fills with it */
-    #pojo-tabs .button {
+    /* Chips: accent color as outline+text; active chip fills with it */
+    .chip-row .button {
         background: transparent;
         color: var(--chip, var(--text-primary));
         border-color: var(--chip, var(--border-primary));
     }
 
-    #pojo-tabs .button:hover {
+    .chip-row .button:hover {
         border-color: var(--chip, var(--border-primary));
     }
 
-    #pojo-tabs .button.primary {
+    .chip-row .button.primary {
         background: var(--chip-fill, var(--success));
         border-color: var(--chip-fill, var(--success));
         color: #fff;

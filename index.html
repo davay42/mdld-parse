@@ -309,6 +309,7 @@
         let lastGraphText = null;
         let lastPrimarySubject = null;
         let selectedShapeIri = null;
+        let messageViolations = [], selectedSeverity = null;
         let dialogQuads = [];
         let names = createNames();
 
@@ -554,6 +555,9 @@
             document.getElementById('pojo-tabs').innerHTML = '';
             document.getElementById('pojo-output').innerHTML = '<div class="notice">No extractable shape in this document.</div>';
             document.getElementById('shacl-output').innerHTML = '<div class="notice">No SHACL shapes in this document.</div>';
+            document.getElementById('msg-tabs').innerHTML = '';
+            messageViolations = [];
+            selectedSeverity = null;
         }
         setMessageCounts();
 
@@ -572,6 +576,43 @@
             return map;
         }
 
+        // Messages tab: one chip per severity present, most severe first;
+        // unknown severities keep their own name with a neutral fallback color
+        const SEV_VARS = { violation: 'var(--error)', warning: 'var(--warning)', info: 'var(--info)' };
+        function paintMessages() {
+            const vOut = document.getElementById('shacl-output');
+            const tabsEl = document.getElementById('msg-tabs');
+            if (!vOut || !tabsEl) return;
+            if (!messageViolations.length) {
+                tabsEl.innerHTML = '';
+                vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
+                return;
+            }
+            const groups = new Map();
+            for (const v of messageViolations) {
+                const s = severityOf(v);
+                if (!groups.has(s)) groups.set(s, []);
+                groups.get(s).push(v);
+            }
+            const keys = [...groups.keys()].sort((a, b) => {
+                const ra = SEVERITIES.indexOf(a), rb = SEVERITIES.indexOf(b);
+                return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb) || a.localeCompare(b);
+            });
+            if (!keys.includes(selectedSeverity)) selectedSeverity = keys[0];
+            tabsEl.innerHTML = '';
+            for (const s of keys) {
+                const btn = document.createElement('button');
+                btn.className = 'button secondary' + (s === selectedSeverity ? ' primary' : '');
+                btn.textContent = `${s[0].toUpperCase() + s.slice(1)} (${groups.get(s).length})`;
+                const c = SEV_VARS[s] || 'var(--text-secondary)';
+                btn.style.setProperty('--chip', c);
+                btn.style.setProperty('--chip-fill', c);
+                btn.onclick = () => { selectedSeverity = s; paintMessages(); };
+                tabsEl.appendChild(btn);
+            }
+            vOut.innerHTML = groups.get(selectedSeverity).map(renderViolationCard).join('');
+        }
+
         // Graph-derived panels — only re-rendered when the canonical graph changed
         function updateGraphPanels(result, context, quads) {
             setStatements(result.statements || [], context);
@@ -579,21 +620,15 @@
             // SHACL validation + POJO extraction (documents without shapes show a notice)
             try {
                 const shaclReport = validate({ quads: result.quads, context });
-                const vOut = document.getElementById('shacl-output');
                 setMessageCounts(shaclReport.violations);
-                if (vOut) {
-                    if (shaclReport.conforms) {
-                        vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
-                    } else {
-                        // Every message, most severe first
-                        vOut.innerHTML = [...shaclReport.violations]
-                            .sort((a, b) => SEVERITIES.indexOf(severityOf(a)) - SEVERITIES.indexOf(severityOf(b)))
-                            .map(renderViolationCard).join('');
-                    }
-                }
+                messageViolations = shaclReport.violations || [];
+                paintMessages();
             } catch (e) {
                 const vOut = document.getElementById('shacl-output');
+                const tabsEl = document.getElementById('msg-tabs');
                 setMessageCounts();
+                messageViolations = [];
+                if (tabsEl) tabsEl.innerHTML = '';
                 if (vOut) vOut.innerHTML = `<div class="notice">No SHACL shapes: ${escapeHtml(e.message)}</div>`;
             }
             try {
@@ -1432,6 +1467,9 @@
                     </div>
 
                     <div class="view" role="tabpanel" id="view-messages" aria-labelledby="tab-messages" tabindex="0">
+                        <div class="view-bar">
+                            <div id="msg-tabs" class="chip-row"></div>
+                        </div>
                         <div id="shacl-output" class="result-list">
                             <div class="notice">No SHACL shapes in this document.</div>
                         </div>
