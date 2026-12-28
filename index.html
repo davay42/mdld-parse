@@ -190,6 +190,7 @@
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import { loadExample as loadExampleData } from './web/examples.js';
         import { getIRIColor } from './src/highlight.js';
+        import { createSheet } from './web/sheet.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
@@ -215,6 +216,62 @@
         let lastGraphText = null;
         let lastPrimarySubject = null;
         let dialogQuads = [];
+
+        // ── Sheets: node explorer + the three text exports ───────────────
+        let currentNode = null;
+
+        const nodeSheet = createSheet({
+            id: 'node', title: 'Node',
+            onClose() {
+                currentNode = null;
+                focusPreviewIri(null);
+                if (window.location.hash) history.pushState(null, '', location.pathname + location.search);
+            }
+        });
+        nodeSheet.heading.id = 'node-debug-title';
+        nodeSheet.root.setAttribute('aria-labelledby', 'node-debug-title');
+        nodeSheet.body.id = 'node-debug-body';
+
+        const exportSheets = [
+            { id: 'ttl', title: 'Turtle', file: 'output.ttl', mime: 'text/turtle', read: () => getTTL() },
+            { id: 'mdld', title: 'Canonical MDLD', file: 'output.mdld.md', mime: 'text/markdown', read: () => currentMDLD },
+            { id: 'md', title: 'Markdown', file: 'output.md', mime: 'text/markdown', read: () => currentMD },
+        ].map((spec) => {
+            const sheet = createSheet({ id: spec.id, title: spec.title, onOpen: () => refresh() });
+            const pre = document.createElement('pre');
+            pre.className = 'sheet-code';
+            pre.tabIndex = 0;
+            sheet.body.append(pre);
+
+            let ticket = 0;
+            async function refresh() {
+                const mine = ++ticket;
+                const text = await spec.read();
+                if (mine !== ticket) return; // a newer parse won
+                pre.textContent = text;
+                sheet.body.classList.toggle('empty', !text);
+                copy.disabled = save.disabled = !text;
+            }
+
+            sheet.action('Wrap', () => pre.classList.toggle('wrap'));
+            const copy = sheet.action('Copy', () => copyText(pre.textContent, spec.title));
+            const save = sheet.action('Save', () => downloadText(pre.textContent, spec.file, spec.mime));
+            document.getElementById(`open-${spec.id}-btn`).addEventListener('click', () => sheet.open());
+            return { sheet, refresh };
+        });
+
+        // Open sheets follow the editor, so a floating one is a live view
+        function refreshSheets() {
+            for (const { sheet, refresh } of exportSheets) if (sheet.isOpen) refresh();
+            if (currentNode && nodeSheet.isOpen) renderNode(currentNode);
+        }
+
+        function renderNode(nodeId) {
+            const quads = lastQuads || [];
+            const summary = buildEntitySummary(nodeId, quads, lastParse?.result?.context || {});
+            nodeSheet.heading.textContent = summary.label || summary.shortIri || nodeId;
+            nodeSheet.body.innerHTML = formatEntityCard(nodeId, quads);
+        }
 
         function shortenForDisplay(iri, context = {}) {
             if (!iri) return '';
@@ -511,17 +568,12 @@
 
         function openNodeDialog(nodeId) {
             if (!nodeId) return;
-            const overlay = document.getElementById('node-debug-overlay');
-            const title = document.getElementById('node-debug-title');
-            const body = document.getElementById('node-debug-body');
-            const quads = lastQuads || [];
-            const context = lastParse?.result?.context || {};
-            const summary = buildEntitySummary(nodeId, quads, context);
-
-            title.textContent = summary.label || summary.shortIri || nodeId;
-            body.innerHTML = formatEntityCard(nodeId, quads);
+            const moved = nodeId !== currentNode;
+            currentNode = nodeId;
+            renderNode(nodeId);
+            if (moved) nodeSheet.body.scrollTop = 0;
             setNodeHash(nodeId);
-            overlay.classList.add('visible');
+            nodeSheet.open();
 
             // The dialog's node is the current selection — gently bring it
             // into view in the entity graph (deferred until quads are ingested).
@@ -549,7 +601,7 @@
 
         function openNodeFromHash() {
             const raw = (window.location.hash || '').replace(/^#/, '');
-            if (!raw) return;
+            if (!raw) { nodeSheet.close(); return; } // browser Back closes it
             try {
                 const nodeId = decodeURIComponent(raw);
                 if (nodeId) openNodeDialog(nodeId);
@@ -558,47 +610,98 @@
             }
         }
 
+        // ── Tabs under the graph ─────────────────────────────────────────
+        const TAB_STORAGE_KEY = 'mdld-playground-tab';
+        const tabs = [...document.querySelectorAll('.tab')];
+        let wantedTab = 'tab-records';
+        try { wantedTab = localStorage.getItem(TAB_STORAGE_KEY) || wantedTab; } catch { /* unavailable */ }
+
+        function showTab(id) {
+            let active = tabs.find(t => t.id === id && !t.hidden) || tabs[0];
+            for (const tab of tabs) {
+                const on = tab === active;
+                tab.setAttribute('aria-selected', on);
+                tab.tabIndex = on ? 0 : -1;
+                document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+            }
+        }
+        function selectTab(tab) {
+            wantedTab = tab.id;
+            try { localStorage.setItem(TAB_STORAGE_KEY, wantedTab); } catch { /* unavailable */ }
+            showTab(wantedTab);
+        }
+        for (const tab of tabs) tab.addEventListener('click', () => selectTab(tab));
+        document.querySelector('.tabs').addEventListener('keydown', (event) => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!step) return;
+            const shown = tabs.filter(t => !t.hidden);
+            const next = shown[(shown.indexOf(event.target) + step + shown.length) % shown.length];
+            event.preventDefault();
+            selectTab(next);
+            next.focus();
+        });
+        showTab(wantedTab);
+
+        const SEVERITIES = ['violation', 'warning', 'info'];
+        const severityOf = (v) => (v.severity?.value || '').split('#').pop().toLowerCase() || 'violation';
+
+        function setRecordsCount(shapes, records) {
+            document.getElementById('records-count').textContent = shapes ? `${shapes}/${records}` : '0';
+        }
+        function setMessageCounts(violations = []) {
+            for (const level of SEVERITIES) {
+                const count = violations.filter(v => severityOf(v) === level).length;
+                const badge = document.querySelector(`#messages-count [data-severity="${level}"]`);
+                badge.textContent = count;
+                badge.classList.toggle('zero', !count);
+            }
+        }
+        function setStatements(statements = [], context = {}) {
+            const graph = document.getElementById('statements-graph');
+            graph.context = context;
+            graph.quads = statements;
+            document.getElementById('statements-count').textContent = statements.length;
+            document.getElementById('tab-statements').hidden = !statements.length;
+            showTab(wantedTab);
+        }
+        function resetPanels() {
+            setRecordsCount(0, 0);
+            setMessageCounts();
+            setStatements();
+            window.pojoActive = null;
+            document.getElementById('pojo-tabs').innerHTML = '';
+            document.getElementById('pojo-output').innerHTML = '<div class="notice">No extractable shape in this document.</div>';
+            document.getElementById('shacl-output').innerHTML = '<div class="notice">No SHACL shapes in this document.</div>';
+        }
+        setMessageCounts();
+
         // Graph-derived panels — only re-rendered when the canonical graph changed
         function updateGraphPanels(result, context, quads) {
-            // Update statements graph with elevated statements
-            const statementsGraphElement = document.getElementById('statements-graph');
-            const statementsStats = document.getElementById('statements-stats');
-            const statementsBlock = document.getElementById('statements-graph-block');
-            const hasStatements = !!(result.statements && result.statements.length > 0);
-            if (statementsBlock) statementsBlock.style.display = hasStatements ? '' : 'none';
-            if (statementsGraphElement && hasStatements) {
-                // Use elevated statements from the parse result
-                statementsGraphElement.quads = result.statements;
-                statementsGraphElement.context = context;
-                statementsStats.textContent = `${result.statements.length} elevated statements`;
-            } else if (statementsGraphElement) {
-                statementsGraphElement.quads = [];
-                statementsGraphElement.context = context;
-                statementsStats.textContent = 'No elevated statements';
-            }
+            setStatements(result.statements || [], context);
 
             // SHACL validation + POJO extraction (documents without shapes show a notice)
             try {
                 const shaclReport = validate({ quads: result.quads, context });
-                const vStats = document.getElementById('shacl-stats');
                 const vOut = document.getElementById('shacl-output');
-                if (vStats) vStats.textContent = shaclReport.conforms ? 'conforms' : `${shaclReport.violations.length} violations`;
+                setMessageCounts(shaclReport.violations);
                 if (vOut) {
                     if (shaclReport.conforms) {
                         vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
                     } else {
                         const MAX_VIOLATIONS = 50;
-                        const cards = shaclReport.violations.slice(0, MAX_VIOLATIONS)
+                        // Most severe first, so the cap never hides a violation
+                        const ranked = [...shaclReport.violations]
+                            .sort((a, b) => SEVERITIES.indexOf(severityOf(a)) - SEVERITIES.indexOf(severityOf(b)));
+                        const cards = ranked.slice(0, MAX_VIOLATIONS)
                             .map(v => renderViolationCard(v, context)).join('');
                         const more = shaclReport.violations.length > MAX_VIOLATIONS
-                            ? `<div class="notice">…and ${shaclReport.violations.length - MAX_VIOLATIONS} more violations</div>` : '';
+                            ? `<div class="notice">…and ${shaclReport.violations.length - MAX_VIOLATIONS} more messages</div>` : '';
                         vOut.innerHTML = cards + more;
                     }
                 }
             } catch (e) {
-                const vStats = document.getElementById('shacl-stats');
                 const vOut = document.getElementById('shacl-output');
-                if (vStats) vStats.textContent = '';
+                setMessageCounts();
                 if (vOut) vOut.innerHTML = `<div class="notice">No SHACL shapes: ${escapeHtml(e.message)}</div>`;
             }
             try {
@@ -619,10 +722,9 @@
                     pojoTabs[`${label} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
                 }
 
-                const pStats = document.getElementById('pojo-stats');
                 const pOut = document.getElementById('pojo-output');
                 const tabsEl = document.getElementById('pojo-tabs');
-                if (pStats) pStats.textContent = `${total} records across ${Object.keys(pojoTabs).length} shapes`;
+                setRecordsCount(Object.keys(pojoTabs).length, total);
                 if (tabsEl) {
                     tabsEl.innerHTML = '';
                     for (const [name, pojObj] of Object.entries(pojoTabs)) {
@@ -650,9 +752,8 @@
                     pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
                 }
             } catch (e) {
-                const pStats = document.getElementById('pojo-stats');
                 const pOut = document.getElementById('pojo-output');
-                if (pStats) pStats.textContent = '';
+                setRecordsCount(0, 0);
                 if (pOut) pOut.innerHTML = `<div class="notice">No extractable shape: ${escapeHtml(e.message)}</div>`;
             }
         }
@@ -677,17 +778,13 @@
                 //     primarySubjectDiv.style.color = 'var(--text-secondary, #6b7280)';
                 // }
 
-                // Clear statements graph
-                const statementsGraphElement = document.getElementById('statements-graph');
-                const statementsStats = document.getElementById('statements-stats');
-                if (statementsGraphElement) {
-                    statementsGraphElement.quads = [];
-                    statementsGraphElement.context = {};
-                }
-                if (statementsStats) {
-                    statementsStats.textContent = '';
-                }
+                resetPanels();
                 updatePreview();
+                lastParse = null;
+                lastQuads = null;
+                lastGraphText = null;
+                currentMD = currentMDLD = '';
+                refreshSheets();
                 return;
             }
 
@@ -756,11 +853,10 @@
 
                 stats.textContent = `${result.quads.length} quads • ${duration}ms${graphChanged ? '' : ' (no change)'}`;
                 updatePreview();
-
+                refreshSheets();
 
             } catch (error) {
-                output.textContent = `Error: ${error.message}`;
-                stats.textContent = '';
+                stats.textContent = `Error: ${error.message}`;
 
             }
         };
@@ -1061,30 +1157,6 @@
             window.addEventListener('hashchange', openNodeFromHash);
             openNodeFromHash();
 
-            const overlay = document.getElementById('node-debug-overlay');
-            if (overlay) {
-                overlay.addEventListener('click', (event) => {
-                    if (event.target === overlay) {
-                        overlay.classList.remove('visible');
-                        // Clear the hash from the URL when closing the dialog
-                        if (window.location.hash) {
-                            history.pushState(null, null, ' ');
-                        }
-                    }
-                });
-            }
-
-            const closeButton = document.getElementById('node-debug-close');
-            if (closeButton) {
-                closeButton.addEventListener('click', () => {
-                    document.getElementById('node-debug-overlay').classList.remove('visible');
-                    // Clear the hash from the URL when closing the dialog
-                    if (window.location.hash) {
-                        history.pushState(null, null, ' ');
-                    }
-                });
-            }
-
             // "Jump to source": press-and-hold (~500 ms, ≤8 px drift) on any
             // dialog line resolves its quad through locate() and reveals the
             // byte range in the editor. Clicks still navigate; drags select.
@@ -1111,12 +1183,16 @@
                     const loc = quad && origin ? locate(quad, origin) : null;
                     const range = loc ? sourceRangeFor(quad, loc) : null;
                     if (!range) return;
-                    document.getElementById('node-debug-overlay').classList.remove('visible');
+                    // A docked sheet would cover the editor; a floating one stays
+                    if (!nodeSheet.floating) nodeSheet.close();
                     const editor = document.getElementById('editor');
                     // Source lives in the editor — leave preview mode first if active
                     const wasPreview = previewVisible;
                     if (wasPreview) togglePreview();
-                    setTimeout(() => editor?.revealRange?.(range.start, range.end), wasPreview ? 50 : 0);
+                    setTimeout(() => {
+                        editor?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        editor?.revealRange?.(range.start, range.end);
+                    }, wasPreview ? 50 : 0);
                 };
                 let cardHold = 0, cardHoldX = 0, cardHoldY = 0, cardHoldEl = null;
                 const CARD_HOLD = 500, CARD_SLOP = 8;
@@ -1168,7 +1244,7 @@
         function getTTL() {
             if (!lastParse) return Promise.resolve('');
             const key = lastGraphText;
-            if (ttlCache.key !== key) {
+            if (ttlCache.key !== key || !ttlCache.promise) {
                 const { quads, context } = lastParse.result;
                 ttlCache = {
                     key,
@@ -1184,62 +1260,22 @@
             return ttlCache.promise;
         }
 
-        // Copy TTL to clipboard
-        document.getElementById('copy-ttl-btn').addEventListener('click', async () => {
-            const ttl = await getTTL();
-            if (!ttl) {
-                showNotification('No TTL content to copy', 'error');
-                return;
-            }
-
+        async function copyText(text, what) {
             try {
-                await navigator.clipboard.writeText(ttl);
-                showNotification('TTL copied to clipboard!', 'success');
+                await navigator.clipboard.writeText(text);
+                showNotification(`${what} copied`, 'success');
             } catch (err) {
-                // Fallback for older browsers
-                const textArea = document.createElement('textarea');
-                textArea.value = ttl;
-                document.body.appendChild(textArea);
-                textArea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textArea);
-                showNotification('TTL copied to clipboard!', 'success');
+                showNotification(`Copy failed: ${err.message}`, 'error');
             }
-        });
+        }
 
-        // Download TTL file
-        document.getElementById('download-ttl-btn').addEventListener('click', async () => {
-            const ttl = await getTTL();
-            if (!ttl) {
-                showNotification('No TTL content to download', 'error');
-                return;
-            }
-
-            const blob = new Blob([ttl], { type: 'text/turtle' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'output.ttl';
-            document.body.appendChild(a);
+        function downloadText(text, name, type) {
+            const url = URL.createObjectURL(new Blob([text], { type }));
+            const a = Object.assign(document.createElement('a'), { href: url, download: name });
             a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showNotification('TTL file downloaded', 'success');
-        });
-
-        // Copy MDLD to clipboard
-        document.getElementById('copy-mdld-btn').addEventListener('click', async () => {
-            if (!currentMDLD) {
-                showNotification('No MDLD content to copy', 'error');
-                return;
-            }
-            try {
-                await navigator.clipboard.writeText(currentMDLD);
-                showNotification('MDLD copied to clipboard', 'success');
-            } catch (err) {
-                showNotification('Failed to copy MDLD: ' + err.message, 'error');
-            }
-        });
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showNotification(`${name} downloaded`, 'success');
+        }
 
         // Copy active POJO tab to clipboard
         document.getElementById('copy-pojo-btn').addEventListener('click', async () => {
@@ -1256,59 +1292,11 @@
             }
         });
 
-        // Download MDLD file
-        document.getElementById('download-mdld-btn').addEventListener('click', () => {
-            if (!currentMDLD) {
-                showNotification('No MDLD content to download', 'error');
-                return;
-            }
-            const blob = new Blob([currentMDLD], { type: 'text/markdown' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'output.mdld.md';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showNotification('MDLD file downloaded', 'success');
-        });
-
-        // Copy clean markdown (parse().md) to clipboard
-        document.getElementById('copy-md-btn').addEventListener('click', async () => {
-            if (!currentMD) {
-                showNotification('No markdown content to copy', 'error');
-                return;
-            }
-            try {
-                await navigator.clipboard.writeText(currentMD);
-                showNotification('Markdown copied to clipboard', 'success');
-            } catch (err) {
-                showNotification('Failed to copy markdown: ' + err.message, 'error');
-            }
-        });
-
-        // Download clean markdown file
-        document.getElementById('download-md-btn').addEventListener('click', () => {
-            if (!currentMD) {
-                showNotification('No markdown content to download', 'error');
-                return;
-            }
-            const blob = new Blob([currentMD], { type: 'text/markdown' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'output.md';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showNotification('Markdown file downloaded', 'success');
-        });
-
         // Notification helper
         function showNotification(message, type = 'info') {
+            document.getElementById('toast')?.remove();
             const notification = document.createElement('div');
+            notification.id = 'toast';
             notification.style.cssText = `
                 position: fixed;
                 bottom: 20px;
@@ -1331,7 +1319,7 @@
             // Remove after 3 seconds
             setTimeout(() => {
                 notification.style.opacity = '0';
-                setTimeout(() => document.body.removeChild(notification), 300);
+                setTimeout(() => notification.remove(), 300);
             }, 3000);
         }
 
@@ -1458,17 +1446,6 @@
 </head>
 
 <body class="main-content">
-    <div id="node-debug-overlay" class="node-debug-overlay" aria-hidden="true">
-        <div class="node-debug-dialog" role="dialog" aria-modal="true" aria-labelledby="node-debug-title">
-            <div class="node-debug-header">
-                <h3 id="node-debug-title" style="margin:0; font-size:1.1rem; word-break: break-all;">Node</h3>
-                <button id="node-debug-close" type="button" class="button secondary"
-                    aria-label="Close dialog">Close</button>
-            </div>
-            <div id="node-debug-body" class="node-debug-body"></div>
-        </div>
-    </div>
-
     <div id="crawl-dialog-overlay" class="crawl-dialog-overlay" aria-hidden="true">
         <div class="crawl-dialog" id="crawl-dialog" role="dialog" aria-modal="true"
             aria-labelledby="crawl-dialog-title">
@@ -1549,109 +1526,65 @@
                     style="position:absolute; top:0; right:0; padding:0.5rem;font-size:12px;opacity:0.8;"
                     class="stats"></span>
 
-                <div class="panel"
-                    style="z-index:100; position:relative; overflow-y:scroll; overscroll-behavior: none;">
+                <div class="views">
+                    <div class="tabs" role="tablist" aria-label="Document views">
+                        <button type="button" class="tab" role="tab" id="tab-records" aria-controls="view-records">
+                            Records <span id="records-count" class="tab-count" title="shapes / records">0</span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-messages" aria-controls="view-messages">
+                            Messages <span id="messages-count" class="tab-count">
+                                <b data-severity="violation" title="violations">0</b>/<b data-severity="warning"
+                                    title="warnings">0</b>/<b data-severity="info" title="infos">0</b>
+                            </span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-statements" aria-controls="view-statements"
+                            hidden>
+                            Statements <span id="statements-count" class="tab-count">0</span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-transform" aria-controls="view-transform">
+                            Transform
+                        </button>
+                    </div>
 
-
-                    <!-- <div id="primary-subject" class="font-bold"
-                        style="word-break: break-all; padding-top:1rem; margin:1rem;">No
-                        primary subject found...</div>
- -->
-
-                    <!-- POJO Extraction -->
-                    <div class="panel">
-                        <div class="panel-header">
-                            <span>Extraction (POJO)</span>
-                            <span style="flex: auto;"></span>
-                            <span id="pojo-stats" class="stats"></span>
-                            <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs">📋
-                                Copy</button>
+                    <div class="view" role="tabpanel" id="view-records" aria-labelledby="tab-records" tabindex="0">
+                        <div class="view-bar">
+                            <div id="pojo-tabs" class="chip-row"></div>
+                            <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs"
+                                aria-label="Copy active shape's POJOs">📋</button>
                         </div>
-                        <div class="panel-body">
-                            <div id="pojo-tabs" class="flex gap-1 mb-2 flex-wrap"></div>
-                            <div id="pojo-output" class="record-list">
-                                <div class="notice">No extractable shape in this document.</div>
-                            </div>
+                        <div id="pojo-output" class="record-list">
+                            <div class="notice">No extractable shape in this document.</div>
                         </div>
                     </div>
 
-                    <!-- SHACL Validation -->
-                    <div class="panel">
-                        <div class="panel-header">
-                            <span>SHACL Validation</span>
-                            <span style="flex: auto;"></span>
-                            <span id="shacl-stats" class="stats"></span>
-                        </div>
-                        <div class="panel-body">
-                            <div id="shacl-output" class="result-list">
-                                <div class="notice">No SHACL shapes in this document.</div>
-                            </div>
+                    <div class="view" role="tabpanel" id="view-messages" aria-labelledby="tab-messages" tabindex="0">
+                        <div id="shacl-output" class="result-list">
+                            <div class="notice">No SHACL shapes in this document.</div>
                         </div>
                     </div>
 
+                    <div class="view view-graph" role="tabpanel" id="view-statements"
+                        aria-labelledby="tab-statements">
+                        <quad-graph id="statements-graph" charge="-120" link-dist="180"></quad-graph>
+                    </div>
 
-
-                    <!-- Statements Graph Display -->
-                    <details id="statements-graph-block" class="details">
-                        <summary>
-                            <span>Statements Graph</span>
-                            <span style="flex: auto;"></span>
-                            <span id="statements-stats" class="stats"></span>
-                        </summary>
-                        <div class="m-2">
-                            <div class="border border-gray-600 dark:border-gray-500 w-full" style="height: 400px;">
-                                <quad-graph id="statements-graph" height="400" charge="-120"
-                                    link-dist="180"></quad-graph>
-                            </div>
-                        </div>
-                    </details>
-
-                    <!-- TTL export (serialized lazily on copy/download) -->
-                    <div class="panel">
-                        <div class="panel-header">
-                            <span>TTL</span>
-                            <span style="flex: 1"></span>
-                            <label id="import-ttl-btn" class="button secondary" title="Convert TTL to MDLD">🗂️
-                                Import
+                    <div class="view" role="tabpanel" id="view-transform" aria-labelledby="tab-transform" tabindex="0">
+                        <div class="transform-list">
+                            <button id="open-ttl-btn" class="transform">
+                                <strong>Turtle</strong><span>View, copy or save as .ttl</span>
+                            </button>
+                            <button id="open-mdld-btn" class="transform">
+                                <strong>Canonical MDLD</strong><span>Regenerated from the quads</span>
+                            </button>
+                            <button id="open-md-btn" class="transform">
+                                <strong>Markdown</strong><span>Annotations stripped</span>
+                            </button>
+                            <label id="import-ttl-btn" class="transform">
+                                <strong>Import Turtle</strong><span>Replaces the editor text with MDLD</span>
                                 <input type="file" accept=".ttl" style="display:none">
                             </label>
-                            <button id="copy-ttl-btn" class="button secondary" title="Copy TTL to clipboard">
-                                📋 Copy
-                            </button>
-                            <button id="download-ttl-btn" class="button primary" title="Download TTL file">
-                                💾 Download
-                            </button>
                         </div>
                     </div>
-
-                    <!-- MDLD export -->
-                    <div class="panel">
-                        <div class="panel-header">
-                            <span>Canonical MDLD</span>
-                            <span style="flex: 1"></span>
-                            <button id="copy-mdld-btn" class="button secondary" title="Copy MDLD to clipboard">
-                                📋 Copy
-                            </button>
-                            <button id="download-mdld-btn" class="button primary" title="Download MDLD file">
-                                💾 Download
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Clean markdown export (parse().md — annotations stripped) -->
-                    <div class="panel">
-                        <div class="panel-header">
-                            <span>Markdown</span>
-                            <span style="flex: 1"></span>
-                            <button id="copy-md-btn" class="button secondary" title="Copy markdown to clipboard">
-                                📋 Copy
-                            </button>
-                            <button id="download-md-btn" class="button primary" title="Download markdown file">
-                                💾 Download
-                            </button>
-                        </div>
-                    </div>
-
                 </div>
             </div>
         </section>
