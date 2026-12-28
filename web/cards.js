@@ -1,6 +1,15 @@
 // Node, record and message cards. Every IRI goes through the shared names.
 import { getColorHash } from '../src/utils.js';
+import { render } from '../src/render.js';
 import { T } from './names.js';
+
+// Comments are MD-LD too — render() gives rich text; a lone paragraph unwraps
+// so the comment flows inline under the label
+const MDLD_P = '<p class="mdld-paragraph">';
+const renderRich = (text) => {
+    const html = render(text);
+    return html.startsWith(MDLD_P) && html.endsWith('</p>') ? html.slice(MDLD_P.length, -4) : html;
+};
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
 const LANG_STRING = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';
@@ -133,7 +142,7 @@ export function nodeCard(iri, quads, names) {
     ].join('');
 
     const chips = types.map(q => `<span class="entity-chip type" ${src(q)}>${ref(q.object.value, names, { curie: false })}</span>`).join('');
-    const about = comments.map(q => `<p class="card-comment" ${src(q)}>${mark(q.object, names)}${escapeHtml(q.object.value)}</p>`).join('');
+    const about = comments.map(q => `<div class="card-comment sheet-preview" ${src(q)}>${mark(q.object, names)}${renderRich(q.object.value)}</div>`).join('');
 
     const html = `
         <div class="node-debug-card">

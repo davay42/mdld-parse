@@ -2517,8 +2517,8 @@
     .card-comment {
         margin: .35rem 0 0;
         line-height: 1.55;
-        white-space: pre-wrap;
     }
+    .card-comment.sheet-preview { padding: 0; font-size: inherit; }
 
     .curie {
         margin-left: .4em;
