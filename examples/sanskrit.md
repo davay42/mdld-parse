@@ -42,7 +42,7 @@ Every [word] {+sa:Word ?sh:targetClass} has a [letter list] {+#wordLetters ?sh:p
 
 `Letter list` {=#wordLetters .sh:PropertyShape sh:message} expects exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} [letters] {+sa:letters ?sh:path}.
 
-`Terminator slot` {=#wordTerm .sh:PropertyShape sh:message} found {$value} terminator(s) — expected exactly 1: follow `rdf:rest` from `sa:letters`; a cycle or a missing `rdf:rest rdf:nil` means the list never ends. Expects exactly [1] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} [terminator] {+sa:seqLetters ?sh:path} matching [nil] {+sa:IsNil ?sh:qualifiedValueShape}.
+`List terminator is missing on "{$value}"` {=#wordTerm .sh:PropertyShape sh:message} found  terminator(s) expects exactly [1] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} [terminator] {+sa:seqLetters ?sh:path} matching [nil] {+sa:IsNil ?sh:qualifiedValueShape}.
 
 `Terminator sequence` {=sa:seqLetters .rdf:List}: [letters step] {+sa:letters ?rdf:first}, then [followed] {=sa:seqRest ?rdf:rest} by [rest-star step] {+sa:restStar ?rdf:first} and [nil] {+rdf:nil ?rdf:rest}. {=}
 
