@@ -582,7 +582,7 @@ function extractConstraints(shapesDS, shapeTerm) {
     // String
     { param: 'minLength', component: 'MinLengthConstraintComponent', value: intParam },
     { param: 'maxLength', component: 'MaxLengthConstraintComponent', value: intParam },
-    { param: 'pattern', component: 'PatternConstraintComponent', build: (raw, p) => ({ pattern: raw.value, flags: p.flags?.value || '' }) },
+    { param: 'pattern', component: 'PatternConstraintComponent', many: true, build: (raw, p) => ({ pattern: raw.value, flags: p.flags?.value || '' }) },
     { param: 'languageIn', component: 'LanguageInConstraintComponent', list: true },
     { param: 'uniqueLang', component: 'UniqueLangConstraintComponent', value: boolParam },
     // Property pair
