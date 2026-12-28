@@ -1,5 +1,29 @@
 # MD-LD evolution
 
+## v1.4.1
+
+### Fixed
+- **Shape recursion is total** — the `visited` set now propagates through nested `sh:node`/`sh:not`/`sh:and`/`sh:or`/`sh:xone`/qualified-value evaluations instead of resetting per level, so cyclic data terminates via the cycle guard instead of `RangeError`. Deep *acyclic* chains are capped by `maxShapeDepth` (default 256, configurable via `options.maxShapeDepth`) with a clean error naming the limit — validation always returns a verdict or an explicit diagnostic, never a stack overflow
+- **`rdf:List` extraction** — `pojoForNode` expands list heads into arrays (matching `extractGraph`'s `emitList` semantics), and members project under the shape targeted by their `rdf:type` — cons cells and `rdf:nil` tails yield structure, letters yield POJOs. List members are positional (no dedup — repeated values are distinct), `rdf:first`/`rdf:rest` paths still yield cells, and the walker is cycle/malformed-safe. Fixes `ontologies/rdf.shapes.md` pack regression
+- **Fragment IRIs resolve in preview** — `render()` tracks `currentSubject` in document order and resolves `=#frag`/`+#frag` terms against the pre-update subject's base IRI (same semantics as `parse()`'s `resolveFragment`), so `data-iri` carries real IRIs. Press-and-hold on `#` fragments no longer opens `rdfs:=#work`
+- **Canonical spacing** — `parse().md` preserves blank lines as block separators (paragraphs no longer merge); `generate()` emits exactly one blank line between subjects instead of two
+
+### Added
+- **`examples/sanskrit.md`** — one word (*saṃskṛtam*, "Sanskrit") modeled in SLP1: 51 phoneme segments as `sa:Letter` nodes, the word as an `rdf:List` of cons cells, flat recursion-free shapes (`CellShape`/`WordShape` via sequence path + qualified count) — extracts to the full varṇa array `[{slp1:"s"},…]`
+- **`web/sheet.js`, `web/cards.js`, `web/docs.js`, `web/names.js`** — document sheet, entity cards, docs browser, and name-resolution modules backing the reworked playground UI
+
+### Changed
+- **Playground surface polish** — `index.html`/`styles.css` rework: document system, entity card, graph ⇄ text navigation
+- **Note label styling** — notes now display with a `.note:Note` class instead of `.label` for better visual distinction
+
+## v1.4.0
+
+### Changed
+- **`sh:pattern` is no longer RegExp — BREAKING** — pattern matching is now a hand-rolled, deterministic, linear-time scan over a strict six-construct subset: literal chars, `\x` escapes, `.`, `[...]` classes (with `a-z` ranges), `^`/`$` anchors. **No `RegExp()` exists anywhere in the engine** — catalog-length patterns terminate always, behave identically across Node/browser/WinterTC hosts, and ReDoS is structurally impossible (no quantifiers → no backtracking → no ambiguity). Patterns written for real regex — `{n,m}`, `* + ?`, `|`, `()`, `\d \w \s`, `[^…]` — now match *literally* and will fail validation; rewrite them per `docs/pattern.md` (the litmus test: `^[A-Z]{2}[0-9]{5}$` becomes `^[A-Z][A-Z][0-9][0-9][0-9][0-9][0-9]$`). Expressiveness moved up a level where it's inspectable: alternation → `sh:or`, negation → `sh:not`, length bounds → `sh:minLength`/`sh:maxLength`, format+structure → `sh:datatype`/`sh:nodeKind`/`sh:pattern` as orthogonal checks
+- **`docs/regexp.md` → `docs/pattern.md`** — the pattern doc rewritten as a precise spec of the implemented subset (verified against `PatternConstraintComponent`), including the "what is *not* regex" table and rules of thumb for authors and agents
+- **Zero-regexp scanners** — `parse.js`/`render.js`/`tokenizers.js` internals converted off `RegExp` to manual string scanning, keeping the whole pipeline platform-deterministic
+- **Decidable-build cleanup** — `datatypes.js`/`evaluate.js`/`generate.js`/`merge.js`/`render.js`/`tokenizers.js`/`constants.js`/`shared.js`/`utils.js` tightened for the WinterTC/decidable target
+
 
 ## v1.3.6 Origin-precise navigation — graph ⇄ text through the entity card
 

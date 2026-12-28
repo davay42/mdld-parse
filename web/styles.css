@@ -1779,6 +1779,8 @@
     }
 
     .sheet-code.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sheet-preview { padding: 1rem; font-size: .9rem; line-height: 1.55; }
+    .sheet-btn.active { border-color: var(--color-primary); color: var(--color-primary); }
     .sheet-body.empty::after { content: "Nothing to show yet."; display: block; padding: 1rem; opacity: .6; }
 
     @media (max-width: 480px) {
@@ -2246,8 +2248,49 @@
     margin-bottom: .5rem;
 }
 
+/* Records: shape chips stay put, only the record list scrolls */
+#view-records.view {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+#view-records.view[hidden] { display: none; }
+#view-records .view-bar { flex: none; }
+#view-records .chip-row { scrollbar-width: none; }
+#view-records .chip-row::-webkit-scrollbar { display: none; }
+#view-records .record-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+#view-records .record-list::-webkit-scrollbar { display: none; }
+
 .view-graph { padding: 0; overflow: hidden; }
 .view-graph quad-graph { height: 100%; }
+
+.doc-stats {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: .75rem;
+    margin-bottom: .75rem;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: .5rem;
+}
+.doc-stats:empty { display: none; }
+.doc-subject { font-size: .9rem; }
+.doc-comment {
+    margin: .25rem 0 0;
+    font-size: .8rem;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.doc-counts { font-size: .75rem; color: var(--text-secondary); }
 
 .transform-list {
     display: grid;
@@ -2280,6 +2323,19 @@
 /* Shape chips stay on one swipeable line */
 .chip-row { flex: 1; min-width: 0; display: flex; gap: .25rem; overflow-x: auto; padding: 1px 0 3px; scrollbar-width: thin; }
 .chip-row > button { flex-shrink: 0; white-space: nowrap; }
+
+/* Shape chips: IRI color as outline+text; active chip fills with it */
+#pojo-tabs .button {
+    background: transparent;
+    color: var(--chip, var(--text-primary));
+    border-color: var(--chip, var(--border-primary));
+}
+#pojo-tabs .button:hover { border-color: var(--chip, var(--border-primary)); }
+#pojo-tabs .button.primary {
+    background: var(--chip-fill, var(--success));
+    border-color: var(--chip-fill, var(--success));
+    color: #fff;
+}
 
 @media (max-width: 767px) {
     .playground > quad-graph { flex-basis: 45svh; }
@@ -2434,7 +2490,7 @@
     height: 95svh;
 }
 
-.editor-pane > mdld-editor, .editor-pane > #preview { height: 100%; box-sizing: border-box; overflow-y: auto; }
+.editor-pane > mdld-editor, .editor-pane > #preview { height: 100%; box-sizing: border-box; overflow-y: auto; scrollbar-gutter: stable; }
 
 /* At its top edge the editor hands the scroll to the page, so the documents stay reachable */
 .editor-pane > mdld-editor, .editor-pane > #preview { overscroll-behavior: auto; }

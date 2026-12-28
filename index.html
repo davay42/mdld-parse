@@ -67,9 +67,8 @@
             display: none;
             flex: 1;
             min-height: 400px;
-            max-width: 65ch;
             overflow-y: auto;
-            padding: 16px 20px;
+            padding: 12px;
             border: 1px solid var(--border-primary, #d1d5db);
             border-radius: 6px;
             background: var(--bg-primary, #fff);
@@ -77,50 +76,50 @@
             font: 15px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif;
         }
 
-        #preview .mdld-heading {
+        #preview .mdld-heading, .sheet-preview .mdld-heading {
             margin: 1.1em 0 .45em;
             font-size: 1.35em;
             line-height: 1.3;
         }
 
-        #preview .mdld-heading:first-child {
+        #preview .mdld-heading:first-child, .sheet-preview .mdld-heading:first-child {
             margin-top: 0;
         }
 
-        #preview .mdld-paragraph {
+        #preview .mdld-paragraph, .sheet-preview .mdld-paragraph {
             margin: .6em 0;
         }
 
-        #preview .mdld-bold {
+        #preview .mdld-bold, .sheet-preview .mdld-bold {
             font-weight: 700;
         }
 
-        #preview .mdld-italic {
+        #preview .mdld-italic, .sheet-preview .mdld-italic {
             font-style: italic;
         }
 
-        #preview .mdld-link {
+        #preview .mdld-link, .sheet-preview .mdld-link {
             color: #2563eb;
         }
 
-        .dark #preview .mdld-link {
+        .dark #preview .mdld-link, .dark .sheet-preview .mdld-link {
             color: #93c5fd;
         }
 
-        #preview .mdld-iri {
+        #preview .mdld-iri, .sheet-preview .mdld-iri {
             text-decoration-line: underline;
             text-decoration-color: var(--mdld-iri-color, currentColor);
             text-decoration-thickness: 1.5px;
             text-underline-offset: 2px;
         }
 
-        #preview .mdld-iri-focus {
+        #preview .mdld-iri-focus, .sheet-preview .mdld-iri-focus {
             outline: 2px solid var(--mdld-iri-color, currentColor);
             outline-offset: 2px;
             border-radius: 2px;
         }
 
-        #preview .mdld-code {
+        #preview .mdld-code, .sheet-preview .mdld-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: .88em;
             background: rgba(128, 128, 128, .16);
@@ -128,7 +127,7 @@
             border-radius: 4px;
         }
 
-        #preview .mdld-codeblock {
+        #preview .mdld-codeblock, .sheet-preview .mdld-codeblock {
             display: block;
             padding: 12px 14px;
             overflow-x: auto;
@@ -138,35 +137,35 @@
             line-height: 1.5;
         }
 
-        #preview .mdld-list {
+        #preview .mdld-list, .sheet-preview .mdld-list {
             margin: .6em 0;
             padding-left: 1.5em;
         }
 
-        #preview .mdld-item {
+        #preview .mdld-item, .sheet-preview .mdld-item {
             margin: .25em 0;
         }
 
-        #preview .mdld-quote {
+        #preview .mdld-quote, .sheet-preview .mdld-quote {
             margin: .8em 0;
             padding: .2em 1em;
             border-left: 3px solid var(--border-primary, #d1d5db);
             color: var(--text-secondary, #6b7280);
         }
 
-        #preview .mdld-hr {
+        #preview .mdld-hr, .sheet-preview .mdld-hr {
             border: none;
             border-top: 1px solid var(--border-primary, #d1d5db);
             margin: 1.5em 0;
         }
 
-        #preview .mdld-prefix,
-        #preview .mdld-standalone {
+        #preview .mdld-prefix, .sheet-preview .mdld-prefix,
+        #preview .mdld-standalone, .sheet-preview .mdld-standalone {
             color: var(--text-secondary, #6b7280);
             font-size: .85em;
         }
 
-        #preview .mdld-image {
+        #preview .mdld-image, .sheet-preview .mdld-image {
             max-width: 100%;
         }
 
@@ -192,8 +191,8 @@
         import { docs, describe } from './web/docs.js';
         import { getIRIColor } from './src/highlight.js';
         import { createSheet } from './web/sheet.js';
-        import { createNames } from './web/names.js';
-        import { nodeCard, recordCards, nodeLink, escapeHtml } from './web/cards.js';
+        import { createNames, T } from './web/names.js';
+        import { nodeCard, recordCards, nodeLink, ref, escapeHtml } from './web/cards.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
@@ -309,6 +308,7 @@
         let lastQuads = null;
         let lastGraphText = null;
         let lastPrimarySubject = null;
+        let selectedShapeIri = null;
         let dialogQuads = [];
         let names = createNames();
 
@@ -329,14 +329,30 @@
 
         const exportSheets = [
             { id: 'ttl', title: 'Turtle', file: 'output.ttl', mime: 'text/turtle', read: () => getTTL() },
-            { id: 'mdld', title: 'Canonical MDLD', file: 'output.mdld.md', mime: 'text/markdown', read: () => currentMDLD },
-            { id: 'md', title: 'Markdown', file: 'output.md', mime: 'text/markdown', read: () => currentMD },
+            { id: 'mdld', title: 'Canonical MDLD', file: 'output.mdld.md', mime: 'text/markdown', read: () => currentMDLD, preview: true },
+            { id: 'md', title: 'Markdown', file: 'output.md', mime: 'text/markdown', read: () => currentMD, preview: true },
         ].map((spec) => {
             const sheet = createSheet({ id: spec.id, title: spec.title, onOpen: () => refresh() });
             const pre = document.createElement('pre');
             pre.className = 'sheet-code';
             pre.tabIndex = 0;
-            sheet.body.append(pre);
+            const preview = document.createElement('div');
+            preview.className = 'sheet-preview';
+            preview.hidden = true;
+            sheet.body.append(pre, preview);
+
+            let previewOn = false, previewBtn = null;
+            function paintPreview() {
+                try {
+                    preview.innerHTML = render(pre.textContent, { context: lastParse?.result?.context });
+                    for (const el of preview.querySelectorAll('[data-iri]')) {
+                        el.classList.add('mdld-iri');
+                        el.style.setProperty('--mdld-iri-color', getIRIColor(el.dataset.iri));
+                    }
+                } catch (e) {
+                    preview.textContent = `Preview error: ${e.message}`;
+                }
+            }
 
             let ticket = 0;
             async function refresh() {
@@ -344,11 +360,23 @@
                 const text = await spec.read();
                 if (mine !== ticket) return; // a newer parse won
                 pre.textContent = text;
+                if (previewOn) paintPreview();
                 sheet.body.classList.toggle('empty', !text);
                 copy.disabled = save.disabled = !text;
+                if (previewBtn) previewBtn.disabled = !text;
             }
 
             sheet.action('Wrap', () => pre.classList.toggle('wrap'));
+            if (spec.preview) {
+                previewBtn = sheet.action('Preview', (b) => {
+                    previewOn = !previewOn;
+                    b.classList.toggle('active', previewOn);
+                    pre.hidden = previewOn;
+                    preview.hidden = !previewOn;
+                    if (previewOn) paintPreview();
+                });
+                previewBtn.disabled = true; // enabled by refresh() once there is text
+            }
             const copy = sheet.action('Copy', () => copyText(pre.textContent, spec.title));
             const save = sheet.action('Save', () => downloadText(pre.textContent, fileName(spec.file), spec.mime));
             document.getElementById(`open-${spec.id}-btn`).addEventListener('click', () => sheet.open());
@@ -492,11 +520,35 @@
             document.getElementById('tab-statements').hidden = !statements.length;
             showTab(wantedTab);
         }
+        // Document tab: primary subject (IRI + label + comment) and graph counts
+        function updateDocStats(quads = [], primarySubject = null) {
+            const el = document.getElementById('doc-stats');
+            if (!el) return;
+            if (!quads.length) { el.innerHTML = ''; return; }
+
+            const nodes = new Set(), links = quads.filter(q => q.object.termType !== 'Literal').length;
+            for (const q of quads) {
+                nodes.add(q.subject.value);
+                if (q.object.termType !== 'Literal') nodes.add(q.object.value);
+            }
+
+            let subjectHtml = '';
+            if (primarySubject) {
+                const comment = quads
+                    .filter(q => q.subject.value === primarySubject && q.predicate.value === T.comment && q.object.termType === 'Literal')
+                    .map(q => q.object)
+                    .sort((a, b) => (a.language ? (a.language === 'en' ? 1 : 2) : 0) - (b.language ? (b.language === 'en' ? 1 : 2) : 0) || a.value.length - b.value.length)[0];
+                subjectHtml = `<div class="doc-subject">${ref(primarySubject, names)}${comment ? `<p class="doc-comment">${escapeHtml(comment.value)}</p>` : ''}</div>`;
+            }
+            el.innerHTML = `${subjectHtml}<div class="doc-counts">${quads.length} quads · ${nodes.size} nodes · ${links} links</div>`;
+        }
         function resetPanels() {
             setRecordsCount(0, 0);
             setMessageCounts();
             setStatements();
+            updateDocStats();
             window.pojoActive = null;
+            selectedShapeIri = null;
             document.getElementById('pojo-tabs').innerHTML = '';
             document.getElementById('pojo-output').innerHTML = '<div class="notice">No extractable shape in this document.</div>';
             document.getElementById('shacl-output').innerHTML = '<div class="notice">No SHACL shapes in this document.</div>';
@@ -569,8 +621,12 @@
                     btn.className = 'button secondary';
                     btn.textContent = `${names.name(iri)} (${count})`;
                     btn.title = names.curie(iri);
-                    btn.style.backgroundColor = getColorHash(iri).lch;
+                    const hash = getColorHash(iri);
+                    btn.style.setProperty('--chip', hash.lch);
+                    btn.style.setProperty('--chip-fill', hash.at(14));
+                    btn.dataset.shapeIri = iri;
                     btn.onclick = () => {
+                        selectedShapeIri = iri;
                         // Copy gives the compact CURIE form, built only on demand
                         window.pojoActive = () => extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
                         pOut.innerHTML = recordCards(byNode, names, isNode, pathNames(iri, result.quads));
@@ -579,7 +635,11 @@
                     };
                     tabsEl.appendChild(btn);
                 }
-                if (shapes.length) tabsEl.querySelector('button').click();
+                // Re-select the previously active shape across edits; fall back
+                // to the first only when there was no selection or it vanished
+                const keep = selectedShapeIri && [...tabsEl.children].find(b => b.dataset.shapeIri === selectedShapeIri);
+                const pick = keep || tabsEl.querySelector('button');
+                if (pick) pick.click();
                 else {
                     window.pojoActive = null;
                     pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
@@ -634,6 +694,7 @@
 
                 lastQuads = quads;
                 names = createNames(quads, context);
+                updateDocStats(quads, primarySubject);
                 if (activeId && docs.describe(activeId, describe(input, result))) renderDocuments();
 
                 // generate() is the canonical serialization of quads + context +
@@ -1352,8 +1413,8 @@
                             hidden>
                             Statements <span id="statements-count" class="tab-count">0</span>
                         </button>
-                        <button type="button" class="tab" role="tab" id="tab-transform" aria-controls="view-transform">
-                            Transform
+                        <button type="button" class="tab" role="tab" id="tab-document" aria-controls="view-document">
+                            Document
                         </button>
                     </div>
 
@@ -1378,7 +1439,8 @@
                         <quad-graph id="statements-graph" charge="-120" link-dist="180"></quad-graph>
                     </div>
 
-                    <div class="view" role="tabpanel" id="view-transform" aria-labelledby="tab-transform" tabindex="0">
+                    <div class="view" role="tabpanel" id="view-document" aria-labelledby="tab-document" tabindex="0">
+                        <div id="doc-stats" class="doc-stats"></div>
                         <div class="transform-list">
                             <button id="open-ttl-btn" class="transform">
                                 <strong>Turtle</strong><span>View, copy or save as .ttl</span>
