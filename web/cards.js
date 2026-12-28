@@ -88,7 +88,11 @@ export function nodeCard(iri, quads, names) {
     const grouped = (rows, pick) => {
         const by = new Map();
         for (const q of rows) by.has(q.predicate.value) ? by.get(q.predicate.value).push(q) : by.set(q.predicate.value, [q]);
-        return `<dl class="facts">${[...by].map(([p, qs]) =>
+        // literal-valued properties first, then mixed, then pure node references
+        const litTier = (qs) => qs.every(q => q.object.termType === 'Literal') ? 0
+            : qs.some(q => q.object.termType === 'Literal') ? 1 : 2;
+        const entries = [...by].sort((a, b) => litTier(a[1]) - litTier(b[1]));
+        return `<dl class="facts">${entries.map(([p, qs]) =>
             `<dt>${ref(p, names, { cls: 'predicate' })}</dt><dd>${list(qs.map(q => item(q, value(pick(q), names))))}</dd>`).join('')}</dl>`;
     };
     const flat = (heading, rows, pick) => section(heading, rows.length, list(rows.map(q => item(q, value(pick(q), names)))));
@@ -134,9 +138,8 @@ export function nodeCard(iri, quads, names) {
     const html = `
         <div class="node-debug-card">
             <header class="node-debug-card-header">
-                <div class="node-debug-iri" ${naming ? src(naming) : ''}>${escapeHtml(title)}</div>
-                <div class="node-debug-iri-full" title="${escapeHtml(iri)}">${escapeHtml(title === names.curie(iri) ? iri : names.curie(iri))}${external(iri)}</div>
                 ${chips ? `<div class="node-debug-meta-row">${chips}</div>` : ''}
+                <div class="node-debug-iri" ${naming ? src(naming) : ''}>${escapeHtml(title)}${external(iri)}</div>
                 ${about}
             </header>
             ${sections}

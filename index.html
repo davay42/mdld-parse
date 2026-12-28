@@ -392,7 +392,9 @@
         function renderNode(nodeId) {
             const card = nodeCard(nodeId, lastQuads || [], names);
             dialogQuads = card.sources;
-            nodeSheet.heading.textContent = card.title;
+            nodeSheet.heading.textContent = nodeId;
+            nodeSheet.heading.title = nodeId;
+            nodeSheet.root.style.setProperty('--node-color', getColorHash(nodeId).lch);
             nodeSheet.body.innerHTML = card.html;
         }
 
