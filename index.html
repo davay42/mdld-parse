@@ -186,6 +186,7 @@
         import { getIRIColor } from './src/highlight.js';
         import { createSheet } from './web/sheet.js';
         import { createNames, T } from './web/names.js';
+        import { bindCellEditing } from './web/edit.js';
         import { nodeCard, nodeLink, ref, escapeHtml } from './web/cards.js';
         import { recordTable, recordRows, toggleSort } from './web/records.js';
         // Import crawl functionality
@@ -628,6 +629,27 @@
         for (const type of ['scroll', 'resize']) addEventListener(type, () => {
             if (matchMedia('(min-width: 768px)').matches) flagNote.hidePopover?.();
         }, { capture: true, passive: true });
+        // In-place cell editing: a literal splices at its valueRange, an IRI
+        // swaps its token inside the carrier — the only two operations;
+        // everything else stays read-only (web/edit.js)
+        bindCellEditing(document.getElementById('pojo-output'), {
+            sources: () => recordSources,
+            text: () => lastParse?.input || '',
+            origin: () => lastParse?.result?.origin,
+            context: () => lastParse?.result?.context || {},
+            names: () => names,
+            notify: showNotification,
+            apply: (text) => {
+                const editor = document.getElementById('editor');
+                if (editor) {
+                    editor.value = text;
+                    editor.dispatchEvent(new Event('input'));
+                    // a deliberate edit gets instant feedback, not the 300ms debounce
+                    clearTimeout(window.parseTimeout);
+                    window.parseMDLD?.();
+                }
+            },
+        });
         document.getElementById('pojo-output').addEventListener('click', (event) => {
             const head = event.target.closest('[data-sort]');
             if (!head) return;

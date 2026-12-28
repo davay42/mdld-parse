@@ -178,7 +178,7 @@ export function recordTable(shape, quads, records, violations, names) {
         const label = `data-label="${escapeHtml(column.title)}"`;
         let body = cell.opaque
             ? projected(cell.pojo, names)
-            : cell.hits.map(({ q, term }) => `<div class="cell-value" ${src(q)}>${value(term, names, { marked: !column.mark })}</div>`).join('');
+            : cell.hits.map(({ q, term }) => `<div class="cell-value" ${src(q)} title="Click to edit">${value(term, names, { marked: !column.mark })}</div>`).join('');
         // an empty cell leads to the record, where the value would be written
         if (!body) body = `<span class="empty-value" ${src(row.source)}>${cell.cls ? 'missing' : '—'}</span>`;
         const flagged = flagButton(cell, `${names.name(row.iri)} › ${column.title}`, cell.hits[0]?.q || row.source);

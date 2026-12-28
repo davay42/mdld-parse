@@ -2812,6 +2812,21 @@
 
 .cell-value,
 .records tbody th > div { cursor: pointer; }
+.cell-value:hover { background: color-mix(in srgb, var(--accent, #3b82f6) 8%, transparent); border-radius: 3px; }
+.cell-edit {
+    position: fixed;
+    z-index: 500;
+    font: inherit;
+    font-size: .85rem;
+    padding: 1px 5px;
+    margin: 0;
+    border: 1px solid var(--accent, #3b82f6);
+    border-radius: 4px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+    outline: none;
+}
 .empty-value { opacity: .45; cursor: pointer; }
 
 /* Failing cells keep their value and say why on hover */
