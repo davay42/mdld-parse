@@ -95,6 +95,9 @@ A field guide to personal semantic infrastructure — why standards are discover
 ### [The Evaluation](./evaluation.md)
 Portable text as an epistemological engine — `evaluate()` as the act of knowing, W3C ontologies as the treaty layer, structural isolation as a feature, and interoperability at will for personal ontological networks.
 
+### [Tables — evaluation in physical terms](./tables.md)
+Text plus annotations *is* a table awaiting render: shapes supply columns, `evaluate()` fills cells and flags them in place — violations as cell annotations, not a separate report. The clipboard contract makes the result a paste-able artifact.
+
 ### [Document-Driven Forms](./contenteditabe.md)
 The `contenteditable` pattern — the document is the form; `render()`/`deconstruct()` make prose editable without losing semantics.
 Philosophy manifesto: why semantic systems drift toward complexity, and how MD-LD enables human-readable, deterministic, locally-inspectable computation. Addresses preservation, long-term comprehensibility, and operational sustainability.
