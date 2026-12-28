@@ -1470,6 +1470,41 @@ function isEmptyPOJO(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v) && !isDate(v) && Object.keys(v).length === 0
 }
 
+// Walk an rdf:List chain in the data graph; tolerant — stops on nil, cycles,
+// or malformed cells. Returns member terms (rdf:first values).
+function listMembersOf(ds, head) {
+  const members = []
+  const seen = new Set()
+  let cur = head
+  while (cur && !termEquals(cur, RDF_NIL) && !seen.has(termKey(cur))) {
+    seen.add(termKey(cur))
+    const f = valuesOf(ds, cur, RDF_FIRST)
+    const r = valuesOf(ds, cur, RDF_REST)
+    if (f.length === 1) members.push(f[0])
+    cur = r.length === 1 ? r[0] : null
+  }
+  return members
+}
+
+// classIRI → NodeShape term, for typing list members / plain nodes during projection
+const CLASS_SHAPES = Symbol('classShapes')
+function classShapeFor(shapesDS, shapeCache, node, dataDS) {
+  let idx = shapeCache.get(CLASS_SHAPES)
+  if (!idx) {
+    idx = new Map()
+    for (const q of shapesDS.matchArr(null, sh('targetClass'), null)) {
+      const k = termKey(q.object)
+      if (!idx.has(k)) idx.set(k, q.subject)
+    }
+    shapeCache.set(CLASS_SHAPES, idx)
+  }
+  for (const t of valuesOf(dataDS, node, RDF_TYPE)) {
+    const s = idx.get(termKey(t))
+    if (s) return s
+  }
+  return null
+}
+
 function isListHead(ds, term) {
   if (!isNamedNode(term) && !isBlankNode(term)) return false
   const types = valuesOf(ds, term, RDF_TYPE)
@@ -1523,10 +1558,22 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
       if (values.length === 0) continue
       if (!pending.has(key)) pending.set(key, [])
       const bucket = pending.get(key)
+      // rdf:first/rdf:rest are the list's own structure — they yield cons
+      // cells, not members. Domain predicates pointing at a list head expand.
+      const isStructPath = isSimplePathTerm(shapesDS, pathTerm) &&
+        (termEquals(pathTerm, RDF_FIRST) || termEquals(pathTerm, RDF_REST))
       for (const v of values) {
-        const projected = projectTerm(dataDS, shapesDS, v, entry.nested, shapeCache, stack, maxDepth, options)
-        if (isEmptyPOJO(projected)) continue
-        if (!bucket.some(x => sameValue(x, projected))) bucket.push(projected)
+        const isList = !isStructPath && isListHead(dataDS, v)
+        const items = isList ? listMembersOf(dataDS, v) : [v]
+        for (const m of items) {
+          // List members may nest under their rdf:type's targetClass shape;
+          // direct values keep the declared sh:node-only behavior.
+          const memberShape = entry.nested || (isList ? classShapeFor(shapesDS, shapeCache, m, dataDS) : null)
+          const projected = projectTerm(dataDS, shapesDS, m, memberShape, shapeCache, stack, maxDepth, options)
+          if (isEmptyPOJO(projected)) continue
+          // List members are positional — never dedup (repeated letters are distinct varṇas)
+          if (isList || !bucket.some(x => sameValue(x, projected))) bucket.push(projected)
+        }
       }
     }
   }
