@@ -1,4 +1,4 @@
-// Node, record and message cards. Every IRI goes through the shared names.
+// Node and message cards. Every IRI goes through the shared names.
 import { getColorHash } from '../src/utils.js';
 import { render } from '../src/render.js';
 import { T } from './names.js';
@@ -42,7 +42,7 @@ const MARKS = [
     [/^anyURI$/, '↗'],
 ];
 
-function mark(literal, names) {
+export function mark(literal, names) {
     if (literal.language) return `<span class="mark lang" title="language ${escapeHtml(literal.language)}">${escapeHtml(literal.language)}</span>`;
     const type = literal.datatype?.value;
     if (!type || type === XSD + 'string' || type === LANG_STRING) return '';
@@ -52,13 +52,13 @@ function mark(literal, names) {
     return `<a class="mark node-link" href="#${encodeURIComponent(type)}" data-node="${escapeHtml(type)}" title="${escapeHtml(names.curie(type))}" aria-label="${escapeHtml(names.curie(type))}">${body}</a>`;
 }
 
-function value(term, names) {
+export function value(term, names, { marked = true } = {}) {
     if (term.termType !== 'Literal') return ref(term.value, names);
     const text = term.value;
     const body = isWeb(text)
         ? `<a class="literal" href="${escapeHtml(text)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`
         : `<span class="literal">${escapeHtml(text)}</span>`;
-    return mark(term, names) + body;
+    return (marked ? mark(term, names) : '') + body;
 }
 
 // ── Node card ──
@@ -154,37 +154,4 @@ export function nodeCard(iri, quads, names) {
             ${sections}
         </div>`;
     return { title, html, sources };
-}
-
-// ── Record cards ──
-function recordValue(v, names, isNode) {
-    if (v === null || v === undefined || v === '') return '<i>—</i>';
-    if (v instanceof Date) {
-        if (isNaN(v)) return '<i>invalid date</i>';
-        const dayOnly = !(v % 86400000);
-        const text = v.toLocaleString(undefined, dayOnly
-            ? { dateStyle: 'medium', timeZone: 'UTC' } : { dateStyle: 'medium', timeStyle: 'short' });
-        return `<time datetime="${v.toISOString()}">${escapeHtml(text)}</time>`;
-    }
-    if (Array.isArray(v)) return v.length ? `<ul>${v.map(x => `<li>${recordValue(x, names, isNode)}</li>`).join('')}</ul>` : '<i>empty</i>';
-    if (typeof v === 'object') return recordRows(v, names, isNode);
-    return isNode(v) ? ref(v, names) : escapeHtml(v);
-}
-
-function recordRows(record, names, isNode, keyNames = new Map()) {
-    const rows = Object.entries(record);
-    return rows.length ? `<table><tbody>${rows.map(([k, v]) =>
-        `<tr><th scope="row">${escapeHtml(keyNames.get(k) ?? k)}</th><td>${recordValue(v, names, isNode)}</td></tr>`).join('')}</tbody></table>` : '<i>empty</i>';
-}
-
-/** @param records {Object} focus IRI → POJO, with full IRIs as values */
-export function recordCards(records, names, isNode, keyNames) {
-    return Object.entries(records || {}).map(([iri, record]) => {
-        const color = escapeHtml(getColorHash(iri).lch);
-        return `
-            <div class="record-card" style="border-left:4px solid ${color}">
-                <div class="record-title" style="border-bottom:2px solid ${color}">${ref(iri, names, { cls: 'record-title-link' })}</div>
-                ${recordRows(record, names, isNode, keyNames)}
-            </div>`;
-    }).join('');
 }

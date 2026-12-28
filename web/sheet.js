@@ -145,7 +145,7 @@ const topmost = () => [...sheets].filter(s => s.isOpen)
 
 addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    if (document.querySelector('.crawl-dialog-overlay.visible')) return;
+    if (document.querySelector('.crawl-dialog-overlay.visible, [popover]:popover-open')) return;
     topmost()?.close();
 });
 

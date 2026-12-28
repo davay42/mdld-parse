@@ -186,7 +186,8 @@
         import { getIRIColor } from './src/highlight.js';
         import { createSheet } from './web/sheet.js';
         import { createNames, T } from './web/names.js';
-        import { nodeCard, recordCards, nodeLink, ref, escapeHtml } from './web/cards.js';
+        import { nodeCard, nodeLink, ref, escapeHtml } from './web/cards.js';
+        import { recordTable, recordRows, toggleSort } from './web/records.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
@@ -555,21 +556,6 @@
         }
         setMessageCounts();
 
-        // Record keys that come from a path (no sh:name) read as the path's label
-        function pathNames(shapeIri, quads) {
-            const SH = 'http://www.w3.org/ns/shacl#';
-            const map = new Map();
-            const objects = (s, p) => quads.filter(q => q.subject.value === s && q.predicate.value === SH + p).map(q => q.object);
-            for (const prop of objects(shapeIri, 'property')) {
-                if (objects(prop.value, 'name').length) continue;
-                for (const path of objects(prop.value, 'path')) {
-                    const label = names.label(path.value);
-                    if (label) map.set(path.value.split(/[#/:]/).pop(), label);
-                }
-            }
-            return map;
-        }
-
         // Messages tab: one chip per severity present, most severe first;
         // unknown severities keep their own name with a neutral fallback color
         const SEV_VARS = { violation: 'var(--error)', warning: 'var(--warning)', info: 'var(--info)' };
@@ -607,6 +593,52 @@
             vOut.innerHTML = groups.get(selectedSeverity).map(renderViolationCard).join('');
         }
 
+        // Records table of the selected shape
+        let recordSources = [];
+        let recordNotes = [];
+        let recordClipboard = '';
+        let paintRecords = () => { };
+
+        // A flagged cell's messages: beside the flag on desktop, a bottom
+        // panel on narrow screens. The popover handles Esc and outside clicks.
+        const flagNote = document.getElementById('flag-note');
+        function openNote(button) {
+            const note = recordNotes[Number(button.dataset.note)];
+            if (!note) return;
+            flagNote.innerHTML = `
+                <header><strong>${escapeHtml(note.where)}</strong>
+                    <button type="button" class="sheet-btn" popovertarget="flag-note" popovertargetaction="hide" aria-label="Close">✕</button></header>
+                <ul>${note.messages.map(m => `<li class="flag-${escapeHtml(m.severity)}">
+                    <span class="severity-badge severity-${escapeHtml(m.severity)}">${escapeHtml(m.severity)}</span>
+                    <p>${escapeHtml(m.text)}</p><small>${escapeHtml(m.component)}</small></li>`).join('')}</ul>
+                ${note.source === null ? '' : `<button type="button" class="button secondary" data-jump="${note.source}">Show in editor</button>`}`;
+            flagNote.showPopover();
+            const at = button.getBoundingClientRect();
+            const below = at.bottom + 6 + flagNote.offsetHeight < innerHeight;
+            flagNote.style.setProperty('--x', `${Math.max(8, Math.min(at.left, innerWidth - flagNote.offsetWidth - 8))}px`);
+            flagNote.style.setProperty('--y', `${Math.max(8, below ? at.bottom + 6 : at.top - flagNote.offsetHeight - 6)}px`);
+        }
+        document.getElementById('pojo-output').addEventListener('click', (event) => {
+            // the flag itself, or any quiet spot of a failing cell
+            if (event.target.closest('a')) return;
+            const button = event.target.closest('.flag-btn') || event.target.closest('.flag')?.querySelector('.flag-btn');
+            if (button) openNote(button);
+        });
+        // A note anchored to a cell must not drift away from it
+        for (const type of ['scroll', 'resize']) addEventListener(type, () => {
+            if (matchMedia('(min-width: 768px)').matches) flagNote.hidePopover?.();
+        }, { capture: true, passive: true });
+        document.getElementById('pojo-output').addEventListener('click', (event) => {
+            const head = event.target.closest('[data-sort]');
+            if (!head) return;
+            const out = event.currentTarget;
+            const { scrollLeft, scrollTop } = out;
+            toggleSort(selectedShapeIri, head.dataset.sort);
+            paintRecords();
+            Object.assign(out, { scrollLeft, scrollTop });
+            out.querySelector(`[data-sort="${CSS.escape(head.dataset.sort)}"]`)?.focus({ preventScroll: true });
+        });
+
         // Graph-derived panels — only re-rendered when the canonical graph changed
         function updateGraphPanels(result, context, quads) {
             setStatements(result.statements || [], context);
@@ -632,14 +664,11 @@
                 const shapeIris = [...new Set(result.quads
                     .filter(q => q.predicate.value === RDF_TYPE && q.object.value === SH_NODE)
                     .map(q => q.subject.value))];
-                const nodes = new Set(result.quads.flatMap(q => [q.subject, q.object])
-                    .filter(t => t.termType !== 'Literal').map(t => t.value));
-                const isNode = (v) => nodes.has(v);
                 const shapes = [];
                 for (const iri of shapeIris) {
                     // Without a context the records keep full IRIs, so they can be named
                     const byNode = extract({ quads: result.quads, context: {}, allowJS: false }, iri, { byNode: true });
-                    const count = Object.keys(byNode).length;
+                    const count = recordRows(iri, result.quads, byNode).length;
                     if (count) shapes.push({ iri, byNode, count });
                 }
 
@@ -657,10 +686,21 @@
                     btn.style.setProperty('--chip-fill', hash.at(14));
                     btn.dataset.shapeIri = iri;
                     btn.onclick = () => {
+                        const again = selectedShapeIri === iri;
+                        const scroll = again ? [pOut.scrollLeft, pOut.scrollTop] : [0, 0];
                         selectedShapeIri = iri;
                         // Copy gives the compact CURIE form, built only on demand
                         window.pojoActive = () => extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
-                        pOut.innerHTML = recordCards(byNode, names, isNode, pathNames(iri, result.quads));
+                        paintRecords = () => {
+                            const table = recordTable(iri, result.quads, byNode, messageViolations, names);
+                            recordSources = table.sources;
+                            recordNotes = table.notes;
+                            recordClipboard = table.clipboard;
+                            flagNote.hidePopover?.();
+                            pOut.innerHTML = table.html;
+                        };
+                        paintRecords();
+                        [pOut.scrollLeft, pOut.scrollTop] = scroll;
                         tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
                         btn.classList.add('primary');
                     };
@@ -1057,11 +1097,7 @@
             // "Jump to source": press-and-hold (~500 ms, ≤8 px drift) on any
             // dialog line resolves its quad through locate() and reveals the
             // byte range in the editor. Clicks still navigate; drags select.
-            const debugBody = document.getElementById('node-debug-body');
-            if (debugBody) {
-                // Literal objects live in the carrier text (valueRange); IRI
-                // positions are the annotation's own semantic spans — object
-                // (+o/.C) first, then predicate (?p/!p/bare), then subject (=s).
+            {
                 const sourceRangeFor = (quad, loc) => {
                     if (!loc) return null;
                     if (quad.object?.termType === 'Literal') return loc.valueRange || loc.range || null;
@@ -1074,8 +1110,7 @@
                         || spans.find(s => s.kind === 'subject' && s.iri === quad.subject?.value);
                     return hit ? { start: hit.start, end: hit.end } : (loc.valueRange || loc.range);
                 };
-                const jumpToSource = (line) => {
-                    const quad = dialogQuads[Number(line.dataset.q)];
+                const jumpToSource = (quad) => {
                     const origin = lastParse?.result?.origin;
                     const loc = quad && origin ? locate(quad, origin) : null;
                     const range = loc ? sourceRangeFor(quad, loc) : null;
@@ -1091,41 +1126,43 @@
                         editor?.revealRange?.(range.start, range.end);
                     }, wasPreview ? 50 : 0);
                 };
-                let cardHold = 0, cardHoldX = 0, cardHoldY = 0, cardHoldEl = null;
-                const CARD_HOLD = 500, CARD_SLOP = 8;
-                const cancelCardHold = () => { clearTimeout(cardHold); cardHold = 0; cardHoldEl = null; };
-                let held = false;
-                debugBody.addEventListener('click', (event) => {
-                    if (!held) return;
-                    held = false;
-                    event.preventDefault();
-                    event.stopPropagation();
-                }, true);
-                debugBody.addEventListener('pointerdown', (event) => {
-                    held = false;
-                    const line = event.target && event.target.closest ? event.target.closest('[data-q]') : null;
-                    if (!line || (event.button !== undefined && event.button !== 0)) return;
-                    cardHoldEl = line;
-                    cardHoldX = event.clientX; cardHoldY = event.clientY;
-                    cardHold = setTimeout(() => {
-                        cardHold = 0;
-                        const el = cardHoldEl;
-                        cardHoldEl = null;
-                        if (!el) return;
-                        held = true;
-                        jumpToSource(el);
-                    }, CARD_HOLD);
+                const bindHold = (area, sourcesNow) => {
+                    let timer = 0, x = 0, y = 0, held = false;
+                    const cancel = () => { clearTimeout(timer); timer = 0; };
+                    area.addEventListener('click', (event) => {
+                        if (!held) return;
+                        held = false;
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }, true);
+                    area.addEventListener('pointerdown', (event) => {
+                        held = false;
+                        const line = event.target.closest?.('[data-q]');
+                        if (!line || event.button > 0) return;
+                        x = event.clientX; y = event.clientY;
+                        cancel();
+                        timer = setTimeout(() => {
+                            held = true;
+                            jumpToSource(sourcesNow()[Number(line.dataset.q)]);
+                        }, 500);
+                    });
+                    area.addEventListener('pointermove', (event) => {
+                        if (timer && (Math.abs(event.clientX - x) > 8 || Math.abs(event.clientY - y) > 8)) cancel();
+                    });
+                    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) area.addEventListener(type, cancel);
+                    // Touch long-press on a link would open the browser's menu instead
+                    area.addEventListener('contextmenu', (event) => {
+                        if (matchMedia('(pointer: coarse)').matches && event.target.closest('[data-q]')) event.preventDefault();
+                    });
+                };
+                flagNote.addEventListener('click', (event) => {
+                    const jump = event.target.closest('[data-jump]');
+                    if (!jump) return;
+                    flagNote.hidePopover();
+                    jumpToSource(recordSources[Number(jump.dataset.jump)]);
                 });
-                debugBody.addEventListener('pointermove', (event) => {
-                    if (cardHold && (Math.abs(event.clientX - cardHoldX) > CARD_SLOP || Math.abs(event.clientY - cardHoldY) > CARD_SLOP)) cancelCardHold();
-                });
-                debugBody.addEventListener('pointerup', cancelCardHold);
-                debugBody.addEventListener('pointercancel', cancelCardHold);
-                // Touch long-press on a link would open the browser's menu instead
-                debugBody.addEventListener('contextmenu', (event) => {
-                    if (matchMedia('(pointer: coarse)').matches && event.target.closest('[data-q]')) event.preventDefault();
-                });
-                debugBody.addEventListener('pointerleave', cancelCardHold);
+                bindHold(document.getElementById('node-debug-body'), () => dialogQuads);
+                bindHold(document.getElementById('pojo-output'), () => recordSources);
             }
 
             // Open the last document (first visit: seed the examples) and start
@@ -1189,18 +1226,28 @@
             showNotification(`${name} downloaded`, 'success');
         }
 
-        // Copy active POJO tab to clipboard
+        // Copy: rich editors and spreadsheets get the table as shown,
+        // plain-text editors get the validated records as JSON
         document.getElementById('copy-pojo-btn').addEventListener('click', async () => {
             const json = window.pojoActive?.();
-            if (!json) {
-                showNotification('No POJO content to copy', 'error');
+            if (!json || !recordClipboard) {
+                showNotification('No records to copy', 'error');
                 return;
             }
+            const text = JSON.stringify(json, null, 2);
             try {
-                await navigator.clipboard.writeText(JSON.stringify(json, null, 2));
-                showNotification('POJOs copied to clipboard', 'success');
-            } catch {
-                showNotification('POJOs copied to clipboard', 'success');
+                if (window.ClipboardItem) {
+                    await navigator.clipboard.write([new ClipboardItem({
+                        'text/html': new Blob([recordClipboard], { type: 'text/html' }),
+                        'text/plain': new Blob([text], { type: 'text/plain' }),
+                    })]);
+                    showNotification('Table copied', 'success');
+                } else {
+                    await navigator.clipboard.writeText(text);
+                    showNotification('This browser can only copy JSON', 'info');
+                }
+            } catch (error) {
+                showNotification(`Copy failed: ${error.message}`, 'error');
             }
         });
 
@@ -1354,6 +1401,8 @@
 </head>
 
 <body class="main-content">
+    <div id="flag-note" class="flag-note" popover></div>
+
     <div id="crawl-dialog-overlay" class="crawl-dialog-overlay" aria-hidden="true">
         <div class="crawl-dialog" id="crawl-dialog" role="dialog" aria-modal="true"
             aria-labelledby="crawl-dialog-title">
@@ -1452,8 +1501,8 @@
                     <div class="view" role="tabpanel" id="view-records" aria-labelledby="tab-records" tabindex="0">
                         <div class="view-bar">
                             <div id="pojo-tabs" class="chip-row"></div>
-                            <button id="copy-pojo-btn" class="button secondary" title="Copy active shape's POJOs"
-                                aria-label="Copy active shape's POJOs">📋</button>
+                            <button id="copy-pojo-btn" class="button secondary" title="Copy table (JSON in plain-text editors)"
+                                aria-label="Copy table">📋</button>
                         </div>
                         <div id="pojo-output" class="record-list">
                             <div class="notice">No extractable shape in this document.</div>
