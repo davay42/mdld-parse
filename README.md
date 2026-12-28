@@ -25,7 +25,7 @@ Human text → Graph immediately
 **Core value:** Author and maintain knowledge graphs as plain text with deterministic round-trip safety. No platforms, databases, or proprietary SaaS mediation required.
 
 ```markdown
-[ex] <tag:ame@example.com,2026:>
+[ex] <tag:me@example.com,2026:>
 
 # Alice {=ex:alice .prov:Person label}
 
@@ -845,10 +845,6 @@ JS/quads ──generate()──▶ canonical MD-LD ──rewrite prose──▶ 
 - **Shapes are queries.** `evaluate()` reports both violations and clean typed JSON — only conforming fields and records — shareable without the graph; `extractGraph` does the same for RDF.
 
 **For agents: never guess the graph syntax.** Hand-writing carriers and iterating on parse errors is roulette — syntax details (curly placement, prefix resolution, carrier boundaries) are easy to get subtly wrong and expensive to debug. Instead, build the part of the graph you need with compact deterministic JS → quads, run it through `evaluate({text})` directly until the result is correct, then call `const oracle = generate(parse({text}))` to obtain the canonical MD-LD. Keep that canonical text as your reference: rewrite it into meaningful prose, and after every rewrite verify that oracle is preserved `generate(parse({rewrittenText}))==oracle` and the text reproduces it quad-identically. Once satisfied, hash the canonical form and keep the hash as the seal — the seal is what future rewrites are checked against.
-
-Worked example: `examples/demo/education.md`. Full API and conformance
-semantics: `docs/shacl-ecosystem.md`.
-
 
 ## 🎨 Graph Visualization — `<quad-graph>`
 
