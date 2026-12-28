@@ -692,7 +692,9 @@
                         // Copy gives the compact CURIE form, built only on demand
                         window.pojoActive = () => extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
                         paintRecords = () => {
-                            const table = recordTable(iri, result.quads, byNode, messageViolations, names);
+                            // this shape's own problems only: another shape's must not flag these cells
+                            const own = validate({ quads: result.quads, context, shape: iri }).violations;
+                            const table = recordTable(iri, result.quads, byNode, own, names);
                             recordSources = table.sources;
                             recordNotes = table.notes;
                             recordClipboard = table.clipboard;
