@@ -1675,6 +1675,14 @@ function scanTokens(text) {
 			process: handleBlockquote
 		},
 		{
+			type: "blank",
+			test: (line) => !line.trim(),
+			process: () => {
+				mdLines.push("");
+				return true;
+			}
+		},
+		{
 			type: "para",
 			test: (line) => line.trim(),
 			process: handlePara
@@ -2519,7 +2527,6 @@ function buildDeterministicMDLD(subjectGroups, context, primarySubjectIRI = null
 			for (const quad of removeQuads) textParts.push(generateRetractionText(quad, context));
 			removeBySubject.delete(subjectIRI);
 		}
-		textParts.push("\n");
 	}
 	for (const [subjectIRI, removeQuads] of removeBySubject) {
 		const shortSubject = getCachedShortIRI(subjectIRI, context);
@@ -2528,8 +2535,14 @@ function buildDeterministicMDLD(subjectGroups, context, primarySubjectIRI = null
 		for (const quad of removeQuads) textParts.push(generateRetractionText(quad, context));
 		textParts.push("\n");
 	}
+	let text = textParts.join("");
+	let start = 0;
+	while (text[start] === "\n") start++;
+	text = text.slice(start);
+	while (text.endsWith("\n\n")) text = text.slice(0, -1);
+	if (text && !text.endsWith("\n")) text += "\n";
 	return {
-		text: textParts.join(""),
+		text,
 		compactStats
 	};
 }
@@ -2817,23 +2830,39 @@ function escapeTextPreserveHtml(s) {
 function render(src, options = {}) {
 	const lines = src.split("\n");
 	const context = buildRenderContext(lines, options.context);
-	function safeExpand(term) {
+	let currentSubject = null;
+	const fragBase = (iri) => {
+		if (!iri) return null;
+		const h = iri.indexOf("#");
+		return h > -1 ? iri.slice(0, h) : iri;
+	};
+	function safeExpand(term, fragSource = currentSubject) {
 		if (!term || term === "RESET") return null;
-		if (term.startsWith("=#") || term.startsWith("#")) return term;
+		if (term.startsWith("=#") || term.startsWith("#")) {
+			const base = fragBase(fragSource);
+			if (!base) return null;
+			return base + "#" + term.replace(/^=?#/, "");
+		}
 		return expandIRI(term, context);
 	}
 	function getAttrs(rawAnnotation, parsedSem, isLink = false, fallbackHref = null) {
 		const attrs = [];
 		const classes = [];
+		const subjectBefore = currentSubject;
 		if (rawAnnotation) attrs.push(`data-annotation="${escapeHtml("{" + rawAnnotation + "}")}"`);
 		let iri = null;
-		if (parsedSem?.subject && parsedSem.subject !== "RESET") iri = safeExpand(parsedSem.subject);
-		else if (parsedSem?.object) iri = safeExpand(parsedSem.object);
+		if (parsedSem?.subject && parsedSem.subject !== "RESET") iri = safeExpand(parsedSem.subject, subjectBefore);
+		else if (parsedSem?.object) iri = safeExpand(parsedSem.object, subjectBefore);
 		if (iri) attrs.push(`data-iri="${escapeHtml(iri)}"`);
 		if (isLink && fallbackHref) attrs.push(`href="${escapeHtml(fallbackHref)}"`);
 		if (parsedSem?.types?.some((t) => !t.remove)) classes.push("typed");
 		if (parsedSem?.predicates?.some((p) => p.remove) || parsedSem?.types?.some((t) => t.remove)) classes.push("retracted");
 		if (classes.length > 0) attrs.unshift(`class="${classes.join(" ")}"`);
+		if (parsedSem?.subject === "RESET") currentSubject = null;
+		else if (parsedSem?.subject) {
+			const s = safeExpand(parsedSem.subject, subjectBefore);
+			if (s) currentSubject = s;
+		}
 		return attrs.join(" ");
 	}
 	function mergeClasses(baseClass, customAttrs) {
@@ -3395,7 +3424,8 @@ function unescapeHtml(s) {
 * Events:     node-click (detail = iri) · node-hold (iri, press-and-hold ~500 ms) · node-select (iri|null) · node-hover (iri|null) · settled
 * Input:      wheel/pinch zoom, drag background = pan, drag node = move, press-and-hold node = card,
 *             dblclick node = pin/unpin
-* Theming:    labels use the CSS `color` of the element; background is transparent.
+* Theming:    follows prefers-color-scheme (dark by default); light mode keeps the
+*             node/edge palette and flips only text, halo and chrome colours.
 *
 * Design: typed-array Barnes-Hut quadtree, time-sliced across frames (never blocks > ~8ms),
 * degree-aware link lengths/strengths, BFS/phyllotaxis warm start, batched canvas paths with
@@ -3786,23 +3816,24 @@ function seedLayout(n, ls, lt, off, adj, order, x, y, placed, L) {
 		bfs();
 	}
 }
-var CSS = `:host{display:block;position:relative;height:480px;overflow:hidden;color:#eee;touch-action:none;user-select:none;-webkit-user-select:none;background:#1a1a1a}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;background:#1a1a1a}
-.hud{position:absolute;left:8px;top:6px;font:11px/1.2 system-ui,sans-serif;opacity:.6;pointer-events:none;display:flex;gap:8px;align-items:center;color:#ccc}
-.bar{width:44px;height:3px;border-radius:2px;background:#444;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#1D9E75}
-.tip{position:absolute;left:0;top:0;pointer-events:none;max-width:320px;padding:6px 9px;border-radius:7px;font:12px/1.4 system-ui,sans-serif;background:#2a2a2a;color:#eee;border:1px solid #444;box-shadow:0 4px 16px #0003;display:none;z-index:2;overflow-wrap:anywhere}
+var CSS = `:host{--qg-bg:#1a1a1a;--qg-panel:#222;--qg-line:#444;--qg-fg:#eee;--qg-dim:#bbb;--qg-tip:#2a2a2a;--qg-shadow:#0003;color-scheme:dark;display:block;position:relative;height:480px;overflow:hidden;color:var(--qg-fg);touch-action:none;user-select:none;-webkit-user-select:none;background:var(--qg-bg)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;background:var(--qg-bg)}
+.hud{position:absolute;left:8px;top:6px;font:11px/1.2 system-ui,sans-serif;opacity:.6;pointer-events:none;display:flex;gap:8px;align-items:center;color:var(--qg-dim)}
+.bar{width:44px;height:3px;border-radius:2px;background:var(--qg-line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:#1D9E75}
+.tip{position:absolute;left:0;top:0;pointer-events:none;max-width:320px;padding:6px 9px;border-radius:7px;font:12px/1.4 system-ui,sans-serif;background:var(--qg-tip);color:var(--qg-fg);border:1px solid var(--qg-line);box-shadow:0 4px 16px var(--qg-shadow);display:none;z-index:2;overflow-wrap:anywhere}
 .tip b{display:block}.tip small{display:block;opacity:.6}
-.graphs{position:absolute;right:8px;top:6px;font:11px/1.2 system-ui,sans-serif;background:#222;border:1px solid #444;border-radius:6px;padding:4px 8px;max-height:200px;overflow-y:auto;max-width:260px;opacity:.9;z-index:3}
+.graphs{position:absolute;right:8px;top:6px;font:11px/1.2 system-ui,sans-serif;background:var(--qg-panel);border:1px solid var(--qg-line);border-radius:6px;padding:4px 8px;max-height:200px;overflow-y:auto;max-width:260px;opacity:.9;z-index:3}
 .graphs.collapsed{max-width:auto}
 .graphs.collapsed .graphs-list{display:none}
-.graphs-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:600;color:#aaa}
-.graphs-toggle{display:inline-flex;cursor:pointer;color:#aaa}
+.graphs-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:600;color:var(--qg-dim)}
+.graphs-toggle{display:inline-flex;cursor:pointer;color:var(--qg-dim)}
 .graphs-toggle svg{display:block;transition:transform .15s}
 .graphs.collapsed .graphs-toggle svg{transform:rotate(-90deg)}
 .graphs-item{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
-.graphs-item:hover{color:#fff}
+.graphs-item:hover{color:var(--qg-fg)}
 .graphs-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px;flex:1}
-.graphs-hidden{opacity:0.4}`;
+.graphs-hidden{opacity:0.4}
+@media (prefers-color-scheme:light){:host{--qg-bg:#eee;--qg-panel:#f7f7f7;--qg-line:#d5d5d5;--qg-fg:#2b2f36;--qg-dim:#707880;--qg-tip:#fff;--qg-shadow:#0002;color-scheme:light}}`;
 var QuadGraph = class extends Base$1 {
 	static observedAttributes = [
 		"height",
@@ -3883,6 +3914,7 @@ var QuadGraph = class extends Base$1 {
 		});
 		this._ro.observe(this);
 		this._mq = typeof matchMedia !== "undefined" ? matchMedia("(prefers-color-scheme: dark)") : null;
+		this._theme();
 		this._onTheme = () => {
 			this._tt = -1e9;
 			this._dirty = true;
@@ -4270,8 +4302,9 @@ var QuadGraph = class extends Base$1 {
 	}
 	_theme() {
 		this._tt = performance.now();
-		this._fg = "#eee";
-		this._halo = "rgba(0,0,0,.8)";
+		const light = this._mq ? !this._mq.matches : false;
+		this._fg = light ? "#2b2f36" : "#eee";
+		this._halo = light ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.8)";
 	}
 	_viewKey() {
 		return this._vkey ??= quadsKey(this._quads);
@@ -5685,6 +5718,7 @@ function extractConstraints(shapesDS, shapeTerm) {
 		{
 			param: "pattern",
 			component: "PatternConstraintComponent",
+			many: true,
 			build: (raw, p) => ({
 				pattern: raw.value,
 				flags: p.flags?.value || ""
@@ -6265,7 +6299,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 			for (const targetShape of notShapes) if (validateNodeAgainstShape(dataDS, shapesDS, targetShape, value, {
 				...ctx,
 				shapeTerm: targetShape,
-				visited: /* @__PURE__ */ new Set()
+				visited: ctx.visited
 			}).length === 0) violations.push(viol());
 			break;
 		}
@@ -6290,7 +6324,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 			const innerCtx = {
 				...ctx,
 				shapeTerm: params.node,
-				visited: /* @__PURE__ */ new Set()
+				visited: ctx.visited
 			};
 			if (validateNodeAgainstShape(dataDS, shapesDS, params.node, value, innerCtx).length > 0) violations.push(viol());
 			break;
@@ -6316,7 +6350,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 				const innerCtx = {
 					...ctx,
 					shapeTerm: params.qualifiedValueShape,
-					visited: /* @__PURE__ */ new Set()
+					visited: ctx.visited
 				};
 				return validateNodeAgainstShape(dataDS, shapesDS, params.qualifiedValueShape, v, innerCtx).length === 0;
 			}).length < params.qualifiedMinCount) violations.push(viol());
@@ -6325,7 +6359,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 			const innerCtx = {
 				...ctx,
 				shapeTerm: params.qualifiedValueShape,
-				visited: /* @__PURE__ */ new Set()
+				visited: ctx.visited
 			};
 			return validateNodeAgainstShape(dataDS, shapesDS, params.qualifiedValueShape, v, innerCtx).length === 0;
 		}).length > params.qualifiedMaxCount) violations.push(viol());
@@ -6361,6 +6395,12 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 	const key = `${termKey(shapeTerm)}|${termKey(focusNode)}`;
 	if (parentCtx.visited.has(key)) return [];
 	parentCtx.visited.add(key);
+	const depth = (parentCtx.depth || 0) + 1;
+	const maxShapeDepth = parentCtx.maxShapeDepth ?? 256;
+	if (depth > maxShapeDepth) {
+		parentCtx.visited.delete(key);
+		throw new Error(`SHACL shape recursion depth ${maxShapeDepth} exceeded at ${focusNode?.value ?? focusNode} via ${shapeTerm?.value ?? shapeTerm} — raise options.maxShapeDepth or flatten recursive shapes into paths/targets`);
+	}
 	const shapeInfo = getShapeInfo(shapesDS, shapeTerm, parentCtx.shapeCache);
 	const { constraints, deactivated, isPropertyShape, pathTerms } = shapeInfo;
 	if (deactivated) {
@@ -6370,7 +6410,8 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
 	const violations = [];
 	const ctx = {
 		...parentCtx,
-		shapeTerm
+		shapeTerm,
+		depth
 	};
 	let fprops = null;
 	const pathPresent = (pathTerm) => {
@@ -6565,6 +6606,36 @@ function projectionPlanFor(shapesDS, shapeTerm, shapeCache) {
 function isEmptyPOJO(v) {
 	return v !== null && typeof v === "object" && !Array.isArray(v) && !isDate(v) && Object.keys(v).length === 0;
 }
+function listMembersOf(ds, head) {
+	const members = [];
+	const seen = /* @__PURE__ */ new Set();
+	let cur = head;
+	while (cur && !termEquals(cur, RDF_NIL) && !seen.has(termKey(cur))) {
+		seen.add(termKey(cur));
+		const f = valuesOf(ds, cur, RDF_FIRST);
+		const r = valuesOf(ds, cur, RDF_REST);
+		if (f.length === 1) members.push(f[0]);
+		cur = r.length === 1 ? r[0] : null;
+	}
+	return members;
+}
+var CLASS_SHAPES = Symbol("classShapes");
+function classShapeFor(shapesDS, shapeCache, node, dataDS) {
+	let idx = shapeCache.get(CLASS_SHAPES);
+	if (!idx) {
+		idx = /* @__PURE__ */ new Map();
+		for (const q of shapesDS.matchArr(null, sh("targetClass"), null)) {
+			const k = termKey(q.object);
+			if (!idx.has(k)) idx.set(k, q.subject);
+		}
+		shapeCache.set(CLASS_SHAPES, idx);
+	}
+	for (const t of valuesOf(dataDS, node, RDF_TYPE)) {
+		const s = idx.get(termKey(t));
+		if (s) return s;
+	}
+	return null;
+}
 function isListHead(ds, term) {
 	if (!isNamedNode(term) && !isBlankNode(term)) return false;
 	return valuesOf(ds, term, RDF_TYPE).some((t) => termEquals(t, RDF_LIST));
@@ -6602,7 +6673,8 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
 			const ok = options?.conforms?.get(gk);
 			if (ok === void 0 ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode, {
 				visited: /* @__PURE__ */ new Set(),
-				shapeCache
+				shapeCache,
+				maxShapeDepth: options?.maxShapeDepth
 			}).length > 0 : !ok) continue;
 		}
 		for (const pathTerm of entry.pathTerms) {
@@ -6611,10 +6683,15 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
 			if (values.length === 0) continue;
 			if (!pending.has(key)) pending.set(key, []);
 			const bucket = pending.get(key);
+			const isStructPath = isSimplePathTerm(shapesDS, pathTerm) && (termEquals(pathTerm, RDF_FIRST) || termEquals(pathTerm, RDF_REST));
 			for (const v of values) {
-				const projected = projectTerm(dataDS, shapesDS, v, entry.nested, shapeCache, stack, maxDepth, options);
-				if (isEmptyPOJO(projected)) continue;
-				if (!bucket.some((x) => sameValue(x, projected))) bucket.push(projected);
+				const isList = !isStructPath && isListHead(dataDS, v);
+				const items = isList ? listMembersOf(dataDS, v) : [v];
+				for (const m of items) {
+					const projected = projectTerm(dataDS, shapesDS, m, entry.nested || (isList ? classShapeFor(shapesDS, shapeCache, m, dataDS) : null), shapeCache, stack, maxDepth, options);
+					if (isEmptyPOJO(projected)) continue;
+					if (isList || !bucket.some((x) => sameValue(x, projected))) bucket.push(projected);
+				}
 			}
 		}
 	}
@@ -6828,14 +6905,16 @@ function evaluate(options = {}) {
 			shapeTerm,
 			shapeCache,
 			prefixes,
-			conforms
+			conforms,
+			maxShapeDepth: options.maxShapeDepth
 		};
 		for (const focusNode of targets) allViolations.push(...validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, vctx));
 		const kept = !getShapeInfo(shapesDS, shapeTerm, shapeCache).constraints.some((c) => !EVAL_NODE_LEVEL_SKIP.includes(c.component)) ? targets : targets.filter((t) => validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t, {
 			visited: /* @__PURE__ */ new Set(),
 			shapeCache,
 			prefixes,
-			conforms
+			conforms,
+			maxShapeDepth: options.maxShapeDepth
 		}, { nodeLevelOnly: true }).length === 0);
 		const pojoOptions = {
 			...options,

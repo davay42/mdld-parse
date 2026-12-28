@@ -253,6 +253,9 @@ export function scanTokens(text) {
         { type: 'heading', test: line => detectHeading(line), process: handleHeading },
         { type: 'list', test: line => detectList(line), process: handleList },
         { type: 'blockquote', test: line => detectBlockquote(line), process: handleBlockquote },
+        // Blank lines are block separators — preserve them in .md or
+        // consecutive paragraphs/lists would merge into one block.
+        { type: 'blank', test: line => !line.trim(), process: () => { mdLines.push(''); return true } },
         { type: 'para', test: line => line.trim(), process: handlePara }
     ];
 

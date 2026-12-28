@@ -68,6 +68,11 @@ Deep dive into parser internals: token structures, state machines, and processin
 
 ## 🚀 Performance & Philosophy
 
+### [SHACL Patterns as RegExp subset](./pattern.md)
+
+We have removed dependency on native platform RegExp engine and implemented our own minimal RegExp engine for SHACL pattern matching - just 5 operators, guaranteed boundness and decicability with human-scale positional syntax: ^ - for start, $ - for end, . - for any character, [abc] - for character class, [a-z] - for character range. Easy to learn, easy to teach, readable and calculatable by hand on the printed document. Or in the mind as it used to be in Panini sanskrit grammar engine.
+
+
 ### [Crawling the Graph](./crawl.md)
 Link-following as a client concern — BFS bounds, ETag revalidation, soft-fail cache, AbortSignal. Lives in `web/crawl.js`, documented for reuse.
 

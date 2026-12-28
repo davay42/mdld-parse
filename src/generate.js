@@ -360,7 +360,8 @@ function buildDeterministicMDLD(subjectGroups, context, primarySubjectIRI = null
             removeBySubject.delete(subjectIRI);
         }
 
-        textParts.push('\n');
+        // No trailing separator here — the next subject heading supplies
+        // its own leading blank line; stacking both produced \n\n\n.
     }
 
     // Handle external retractions (subjects in remove but not in quads)
@@ -374,7 +375,15 @@ function buildDeterministicMDLD(subjectGroups, context, primarySubjectIRI = null
         textParts.push('\n');
     }
 
-    return { text: textParts.join(''), compactStats };
+    // Trim blank lines at the document edges only — interior spacing,
+    // including blank lines inside fenced literals, is content.
+    let text = textParts.join('')
+    let start = 0
+    while (text[start] === '\n') start++
+    text = text.slice(start)
+    while (text.endsWith('\n\n')) text = text.slice(0, -1)
+    if (text && !text.endsWith('\n')) text += '\n'
+    return { text, compactStats };
 }
 
 function buildLabelLookup(subjectGroups, lang = null) {

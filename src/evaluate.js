@@ -582,7 +582,7 @@ function extractConstraints(shapesDS, shapeTerm) {
     // String
     { param: 'minLength', component: 'MinLengthConstraintComponent', value: intParam },
     { param: 'maxLength', component: 'MaxLengthConstraintComponent', value: intParam },
-    { param: 'pattern', component: 'PatternConstraintComponent', build: (raw, p) => ({ pattern: raw.value, flags: p.flags?.value || '' }) },
+    { param: 'pattern', component: 'PatternConstraintComponent', many: true, build: (raw, p) => ({ pattern: raw.value, flags: p.flags?.value || '' }) },
     { param: 'languageIn', component: 'LanguageInConstraintComponent', list: true },
     { param: 'uniqueLang', component: 'UniqueLangConstraintComponent', value: boolParam },
     // Property pair
@@ -1092,7 +1092,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
       // sh:not takes a single shape (or list of shapes). Normalize to an array of shape terms:
       const notShapes = Array.isArray(params.not) ? params.not : (params.not ? [params.not] : [])
       for (const targetShape of notShapes) {
-        const innerCtx = { ...ctx, shapeTerm: targetShape, visited: new Set() }
+        const innerCtx = { ...ctx, shapeTerm: targetShape, visited: ctx.visited }
         const innerViolations = validateNodeAgainstShape(dataDS, shapesDS, targetShape, value, innerCtx)
         // sh:not fails if the inner shape conforms (i.e. yields 0 violations)
         if (innerViolations.length === 0) {
@@ -1126,7 +1126,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
     }
     case 'NodeConstraintComponent': {
       if (!params.node) break
-      const innerCtx = { ...ctx, shapeTerm: params.node, visited: new Set() }
+      const innerCtx = { ...ctx, shapeTerm: params.node, visited: ctx.visited }
       const inner = validateNodeAgainstShape(dataDS, shapesDS, params.node, value, innerCtx)
       if (inner.length > 0) violations.push(viol())
       break
@@ -1165,7 +1165,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
     }
     case 'QualifiedMinCountConstraintComponent': {
       const conforming = values.filter(v => {
-        const innerCtx = { ...ctx, shapeTerm: params.qualifiedValueShape, visited: new Set() }
+        const innerCtx = { ...ctx, shapeTerm: params.qualifiedValueShape, visited: ctx.visited }
         const inner = validateNodeAgainstShape(dataDS, shapesDS, params.qualifiedValueShape, v, innerCtx)
         return inner.length === 0
       })
@@ -1176,7 +1176,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
     }
     case 'QualifiedMaxCountConstraintComponent': {
       const conforming = values.filter(v => {
-        const innerCtx = { ...ctx, shapeTerm: params.qualifiedValueShape, visited: new Set() }
+        const innerCtx = { ...ctx, shapeTerm: params.qualifiedValueShape, visited: ctx.visited }
         const inner = validateNodeAgainstShape(dataDS, shapesDS, params.qualifiedValueShape, v, innerCtx)
         return inner.length === 0
       })
@@ -1214,12 +1214,25 @@ function validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, focusNode, parent
   if (parentCtx.visited.has(key)) return []  // cycle → optimistic
   parentCtx.visited.add(key)
 
+  // Nested sh:node/logical recursion is stack-bound: each level costs several
+  // frames, and the real overflow point varies with shape weight and host
+  // stack size (~1k levels on Node, less in browsers). Cap well below the
+  // observed cliff so the guard fires deterministically; deep chains belong
+  // in transitive paths/targets anyway. Callers can override via
+  // options.maxShapeDepth.
+  const depth = (parentCtx.depth || 0) + 1
+  const maxShapeDepth = parentCtx.maxShapeDepth ?? 256
+  if (depth > maxShapeDepth) {
+    parentCtx.visited.delete(key)
+    throw new Error(`SHACL shape recursion depth ${maxShapeDepth} exceeded at ${focusNode?.value ?? focusNode} via ${shapeTerm?.value ?? shapeTerm} — raise options.maxShapeDepth or flatten recursive shapes into paths/targets`)
+  }
+
   const shapeInfo = getShapeInfo(shapesDS, shapeTerm, parentCtx.shapeCache)
   const { constraints, deactivated, isPropertyShape, pathTerms } = shapeInfo
   if (deactivated) { parentCtx.visited.delete(key); return [] }
 
   const violations = []
-  const ctx = { ...parentCtx, shapeTerm }
+  const ctx = { ...parentCtx, shapeTerm, depth }
 
   // Lazy per-focus predicate index: a simple predicate path whose IRI the
   // focus node does not use resolves to [] — skip the call chain entirely.
@@ -1457,6 +1470,41 @@ function isEmptyPOJO(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v) && !isDate(v) && Object.keys(v).length === 0
 }
 
+// Walk an rdf:List chain in the data graph; tolerant — stops on nil, cycles,
+// or malformed cells. Returns member terms (rdf:first values).
+function listMembersOf(ds, head) {
+  const members = []
+  const seen = new Set()
+  let cur = head
+  while (cur && !termEquals(cur, RDF_NIL) && !seen.has(termKey(cur))) {
+    seen.add(termKey(cur))
+    const f = valuesOf(ds, cur, RDF_FIRST)
+    const r = valuesOf(ds, cur, RDF_REST)
+    if (f.length === 1) members.push(f[0])
+    cur = r.length === 1 ? r[0] : null
+  }
+  return members
+}
+
+// classIRI → NodeShape term, for typing list members / plain nodes during projection
+const CLASS_SHAPES = Symbol('classShapes')
+function classShapeFor(shapesDS, shapeCache, node, dataDS) {
+  let idx = shapeCache.get(CLASS_SHAPES)
+  if (!idx) {
+    idx = new Map()
+    for (const q of shapesDS.matchArr(null, sh('targetClass'), null)) {
+      const k = termKey(q.object)
+      if (!idx.has(k)) idx.set(k, q.subject)
+    }
+    shapeCache.set(CLASS_SHAPES, idx)
+  }
+  for (const t of valuesOf(dataDS, node, RDF_TYPE)) {
+    const s = idx.get(termKey(t))
+    if (s) return s
+  }
+  return null
+}
+
 function isListHead(ds, term) {
   if (!isNamedNode(term) && !isBlankNode(term)) return false
   const types = valuesOf(ds, term, RDF_TYPE)
@@ -1501,7 +1549,7 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
       const ok = options?.conforms?.get(gk)
       if (ok === undefined
         ? validateNodeAgainstShape(dataDS, shapesDS, entry.shape, focusNode,
-          { visited: new Set(), shapeCache }).length > 0
+          { visited: new Set(), shapeCache, maxShapeDepth: options?.maxShapeDepth }).length > 0
         : !ok) continue
     }
     for (const pathTerm of entry.pathTerms) {
@@ -1510,10 +1558,22 @@ function pojoForNode(dataDS, shapesDS, shapeTerm, focusNode, shapeCache, stack, 
       if (values.length === 0) continue
       if (!pending.has(key)) pending.set(key, [])
       const bucket = pending.get(key)
+      // rdf:first/rdf:rest are the list's own structure — they yield cons
+      // cells, not members. Domain predicates pointing at a list head expand.
+      const isStructPath = isSimplePathTerm(shapesDS, pathTerm) &&
+        (termEquals(pathTerm, RDF_FIRST) || termEquals(pathTerm, RDF_REST))
       for (const v of values) {
-        const projected = projectTerm(dataDS, shapesDS, v, entry.nested, shapeCache, stack, maxDepth, options)
-        if (isEmptyPOJO(projected)) continue
-        if (!bucket.some(x => sameValue(x, projected))) bucket.push(projected)
+        const isList = !isStructPath && isListHead(dataDS, v)
+        const items = isList ? listMembersOf(dataDS, v) : [v]
+        for (const m of items) {
+          // List members may nest under their rdf:type's targetClass shape;
+          // direct values keep the declared sh:node-only behavior.
+          const memberShape = entry.nested || (isList ? classShapeFor(shapesDS, shapeCache, m, dataDS) : null)
+          const projected = projectTerm(dataDS, shapesDS, m, memberShape, shapeCache, stack, maxDepth, options)
+          if (isEmptyPOJO(projected)) continue
+          // List members are positional — never dedup (repeated letters are distinct varṇas)
+          if (isList || !bucket.some(x => sameValue(x, projected))) bucket.push(projected)
+        }
       }
     }
   }
@@ -1754,7 +1814,7 @@ function evaluate(options = {}) {
 
     const shapeKey = shapeTerm.value
     const targets = resolveTargets(dataDS, shapesDS, shapeTerm)
-    const vctx = { visited: new Set(), shapeTerm, shapeCache, prefixes, conforms }
+    const vctx = { visited: new Set(), shapeTerm, shapeCache, prefixes, conforms, maxShapeDepth: options.maxShapeDepth }
 
     // Pass 1 — violations (full constraint evaluation per focus node)
     for (const focusNode of targets) {
@@ -1766,7 +1826,7 @@ function evaluate(options = {}) {
     const hasNodeConstraints = nodeInfo.constraints.some(c => !EVAL_NODE_LEVEL_SKIP.includes(c.component))
     const kept = !hasNodeConstraints ? targets : targets.filter(t =>
       validateNodeAgainstShape(dataDS, shapesDS, shapeTerm, t,
-        { visited: new Set(), shapeCache, prefixes, conforms },
+        { visited: new Set(), shapeCache, prefixes, conforms, maxShapeDepth: options.maxShapeDepth },
         { nodeLevelOnly: true }).length === 0)
 
     const pojoOptions = { ...options, prefixes, conforms }

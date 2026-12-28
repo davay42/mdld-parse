@@ -51,7 +51,7 @@ Produces [Wet mix] {=#wet-mix .food:Mixture ?prov:generated label} derived from 
 
 ## 3 — Fold wet into dry, barely {=#step-fold .prov:Activity label}
 
-Follows [Combine the wet ingredients] {=#step-wet ?prov:wasInformedBy}.
+Follows [Combine the wet ingredients] {+#step-wet ?prov:wasInformedBy}.
 
 Pour the [wet mix] {+#wet-mix ?prov:used} into the [dry mix] {+#dry-mix ?prov:used} and fold with a spatula until no dry pockets remain. Produces [Batter] {+#batter .food:Mixture ?prov:generated}.
 

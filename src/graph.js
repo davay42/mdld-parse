@@ -14,7 +14,8 @@
  * Events:     node-click (detail = iri) · node-hold (iri, press-and-hold ~500 ms) · node-select (iri|null) · node-hover (iri|null) · settled
  * Input:      wheel/pinch zoom, drag background = pan, drag node = move, press-and-hold node = card,
  *             dblclick node = pin/unpin
- * Theming:    labels use the CSS `color` of the element; background is transparent.
+ * Theming:    follows prefers-color-scheme (dark by default); light mode keeps the
+ *             node/edge palette and flips only text, halo and chrome colours.
  *
  * Design: typed-array Barnes-Hut quadtree, time-sliced across frames (never blocks > ~8ms),
  * degree-aware link lengths/strengths, BFS/phyllotaxis warm start, batched canvas paths with
@@ -252,23 +253,24 @@ function seedLayout(n, ls, lt, off, adj, order, x, y, placed, L) {
     }
 }
 
-const CSS = `:host{display:block;position:relative;height:480px;overflow:hidden;color:#eee;touch-action:none;user-select:none;-webkit-user-select:none;background:#1a1a1a}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;background:#1a1a1a}
-.hud{position:absolute;left:8px;top:6px;font:11px/1.2 system-ui,sans-serif;opacity:.6;pointer-events:none;display:flex;gap:8px;align-items:center;color:#ccc}
-.bar{width:44px;height:3px;border-radius:2px;background:#444;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#1D9E75}
-.tip{position:absolute;left:0;top:0;pointer-events:none;max-width:320px;padding:6px 9px;border-radius:7px;font:12px/1.4 system-ui,sans-serif;background:#2a2a2a;color:#eee;border:1px solid #444;box-shadow:0 4px 16px #0003;display:none;z-index:2;overflow-wrap:anywhere}
+const CSS = `:host{--qg-bg:#1a1a1a;--qg-panel:#222;--qg-line:#444;--qg-fg:#eee;--qg-dim:#bbb;--qg-tip:#2a2a2a;--qg-shadow:#0003;color-scheme:dark;display:block;position:relative;height:480px;overflow:hidden;color:var(--qg-fg);touch-action:none;user-select:none;-webkit-user-select:none;background:var(--qg-bg)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;background:var(--qg-bg)}
+.hud{position:absolute;left:8px;top:6px;font:11px/1.2 system-ui,sans-serif;opacity:.6;pointer-events:none;display:flex;gap:8px;align-items:center;color:var(--qg-dim)}
+.bar{width:44px;height:3px;border-radius:2px;background:var(--qg-line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:#1D9E75}
+.tip{position:absolute;left:0;top:0;pointer-events:none;max-width:320px;padding:6px 9px;border-radius:7px;font:12px/1.4 system-ui,sans-serif;background:var(--qg-tip);color:var(--qg-fg);border:1px solid var(--qg-line);box-shadow:0 4px 16px var(--qg-shadow);display:none;z-index:2;overflow-wrap:anywhere}
 .tip b{display:block}.tip small{display:block;opacity:.6}
-.graphs{position:absolute;right:8px;top:6px;font:11px/1.2 system-ui,sans-serif;background:#222;border:1px solid #444;border-radius:6px;padding:4px 8px;max-height:200px;overflow-y:auto;max-width:260px;opacity:.9;z-index:3}
+.graphs{position:absolute;right:8px;top:6px;font:11px/1.2 system-ui,sans-serif;background:var(--qg-panel);border:1px solid var(--qg-line);border-radius:6px;padding:4px 8px;max-height:200px;overflow-y:auto;max-width:260px;opacity:.9;z-index:3}
 .graphs.collapsed{max-width:auto}
 .graphs.collapsed .graphs-list{display:none}
-.graphs-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:600;color:#aaa}
-.graphs-toggle{display:inline-flex;cursor:pointer;color:#aaa}
+.graphs-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:600;color:var(--qg-dim)}
+.graphs-toggle{display:inline-flex;cursor:pointer;color:var(--qg-dim)}
 .graphs-toggle svg{display:block;transition:transform .15s}
 .graphs.collapsed .graphs-toggle svg{transform:rotate(-90deg)}
 .graphs-item{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer}
-.graphs-item:hover{color:#fff}
+.graphs-item:hover{color:var(--qg-fg)}
 .graphs-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px;flex:1}
-.graphs-hidden{opacity:0.4}`;
+.graphs-hidden{opacity:0.4}
+@media (prefers-color-scheme:light){:host{--qg-bg:#eee;--qg-panel:#f7f7f7;--qg-line:#d5d5d5;--qg-fg:#2b2f36;--qg-dim:#707880;--qg-tip:#fff;--qg-shadow:#0002;color-scheme:light}}`;
 
 /* ───────────────────────────── Web component ───────────────────────────── */
 export class QuadGraph extends Base {
@@ -294,6 +296,7 @@ export class QuadGraph extends Base {
     connectedCallback() {
         this._ro = new ResizeObserver(() => { this._roSeen = 1; this._resize(); }); this._ro.observe(this);
         this._mq = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-color-scheme: dark)') : null;
+        this._theme();
         this._onTheme = () => { this._tt = -1e9; this._dirty = true; this._wake(); }; this._mq?.addEventListener('change', this._onTheme);
         this._onHide = () => { if (this._persist) { this._saveLayout(); this._saveView(); } }; addEventListener('pagehide', this._onHide);
         this._resize(); if (this._quads.length && !this._ids) this._queue(); this._wake();
@@ -492,8 +495,9 @@ export class QuadGraph extends Base {
     _plabel(p) { return this._plc[p] ??= this._lab.get(this._preds[p])?.[0] ?? this._curie(this._preds[p]); }
     _theme() {
         this._tt = performance.now();
-        this._fg = '#eee'; // Light text color for dark background
-        this._halo = 'rgba(0,0,0,.8)'; // Dark outline for contrast on light text
+        const light = this._mq ? !this._mq.matches : false;
+        this._fg = light ? '#2b2f36' : '#eee';                        // label/pin ink
+        this._halo = light ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.8)'; // label outline, bg-coloured
     }
 
     /* ── layout persistence: positions ↔ shared localStorage ring buffer (iri → [x,y]);
