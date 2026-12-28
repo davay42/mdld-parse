@@ -185,37 +185,132 @@
     </style>
 
     <script type="module">
-        import { parse, shortenIRI, expandIRI, generate, validate, extract, recordTable, parseSemanticBlock, getColorHash, locate, semanticSpans } from './src/index.js';
+        import { parse, expandIRI, generate, validate, extract, parseSemanticBlock, getColorHash, locate, semanticSpans } from './src/index.js';
         import { render } from './src/render.js'
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
-        import { loadExample as loadExampleData } from './web/examples.js';
+        import examples from './web/examples.js';
+        import { docs, describe } from './web/docs.js';
         import { getIRIColor } from './src/highlight.js';
         import { createSheet } from './web/sheet.js';
+        import { createNames } from './web/names.js';
+        import { nodeCard, recordCards, nodeLink, escapeHtml } from './web/cards.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
         // import 'virtual:uno.css'
         let jar = null;
-        const PLAYGROUND_STORAGE_KEY = 'mdld-playground-code';
 
-        // Load example from imported modules
-        window.loadExample = function (name) {
-            const content = loadExampleData(name);
-            if (content && jar) {
-                jar.updateCode(content);
-                parseMDLD();
-            } else if (!jar) {
-                console.warn('mdld-editor not initialized');
-            } else {
-                console.warn(`Example not found: ${name}`);
+        // ── Documents ────────────────────────────────────────────────────
+        // Slots shown in the strip above the editor, seeded from the examples
+        const { index: _, ...seeds } = examples; // the crawl index is not a note
+        let activeId = null;
+        let storageWarned = false;
+
+        function saveDocument(text) {
+            if (!activeId || docs.write(activeId, text) || storageWarned) return;
+            storageWarned = true;
+            showNotification('Browser storage is unavailable or full: edits are not being saved', 'error');
+        }
+
+        function renderDocuments() {
+            const strip = document.getElementById('doc-strip');
+            const card = (doc) => `
+                <li class="doc ${doc.id === activeId ? 'active' : ''}">
+                    <button type="button" class="doc-open" data-doc="${escapeHtml(doc.id)}" ${doc.id === activeId ? 'aria-current="true"' : ''}>
+                        <strong>${escapeHtml(doc.title)}</strong>
+                        ${doc.comment ? `<span>${escapeHtml(doc.comment.replaceAll('**', '').replaceAll('`', ''))}</span>` : ''}
+                    </button>
+                    <button type="button" class="doc-remove" data-remove="${escapeHtml(doc.id)}"
+                        title="Delete document" aria-label="Delete ${escapeHtml(doc.title)}">✕</button>
+                </li>`;
+            const scrolled = strip.scrollLeft;
+            strip.innerHTML = docs.list().map(card).join('');
+            strip.scrollLeft = scrolled;
+            document.getElementById('restore-docs-btn').hidden = !docs.missing(seeds).length;
+        }
+
+        function revealActiveDocument() {
+            const strip = document.getElementById('doc-strip');
+            const card = strip.querySelector('.doc.active');
+            if (card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
+        }
+
+        const scrollToEditor = (behavior = 'smooth') =>
+            document.getElementById('playground').scrollIntoView({ block: 'start', behavior });
+
+        function showDocument(text) {
+            const editor = document.getElementById('editor');
+            clearTimeout(window.parseTimeout);
+            nodeSheet.close();
+            lastPrimarySubject = null;
+            editor.value = text;
+            editor.scrollTop = 0;
+            parseMDLD();
+        }
+
+        function openDocument(id) {
+            const text = docs.read(id);
+            if (text === null) return;
+            activeId = docs.last = id;
+            showDocument(text);
+            renderDocuments();
+            revealActiveDocument();
+        }
+
+        function createDocument(text) {
+            openDocument(docs.add(text));
+            scrollToEditor();
+        }
+
+        function blankDocument() {
+            const year = new Date().getFullYear();
+            const id = Math.random().toString(36).slice(2, 8);
+            return `[note] <tag:local,${year}:note>\n\n# New note {=note:${year}-${id} .note:Note label}\n\n> What is this note about? {comment}\n\n`;
+        }
+
+        function removeDocument(id) {
+            const list = docs.list();
+            const at = list.findIndex(d => d.id === id);
+            if (at < 0 || !confirm(`Delete “${list[at].title}”? This cannot be undone.`)) return;
+            docs.remove(id);
+            if (id !== activeId) return renderDocuments();
+            activeId = null;
+            const next = docs.list()[Math.min(at, list.length - 2)];
+            openDocument(next ? next.id : docs.add(blankDocument()));
+        }
+
+        document.getElementById('doc-strip').addEventListener('click', (event) => {
+            const open = event.target.closest('[data-doc]');
+            const remove = event.target.closest('[data-remove]');
+            if (remove) removeDocument(remove.dataset.remove);
+            else if (open) {
+                if (open.dataset.doc !== activeId) openDocument(open.dataset.doc);
+                scrollToEditor();
             }
-        };
+        });
+        document.getElementById('new-doc-btn').addEventListener('click', () => createDocument(blankDocument()));
+        document.getElementById('restore-docs-btn').addEventListener('click', () => {
+            docs.restore(seeds);
+            renderDocuments();
+        });
+
+        // Another browser tab changed the documents: follow, don't overwrite
+        addEventListener('storage', (event) => {
+            if (!activeId) return;
+            if (event.key === docs.index) {
+                if (docs.list().some(d => d.id === activeId)) renderDocuments();
+                else if (docs.list()[0]) openDocument(docs.list()[0].id);
+            } else if (event.key === docs.key(activeId) && event.newValue !== null) {
+                showDocument(event.newValue);
+            }
+        });
 
         let lastParse = null;
         let lastQuads = null;
         let lastGraphText = null;
         let lastPrimarySubject = null;
         let dialogQuads = [];
+        let names = createNames();
 
         // ── Sheets: node explorer + the three text exports ───────────────
         let currentNode = null;
@@ -255,7 +350,7 @@
 
             sheet.action('Wrap', () => pre.classList.toggle('wrap'));
             const copy = sheet.action('Copy', () => copyText(pre.textContent, spec.title));
-            const save = sheet.action('Save', () => downloadText(pre.textContent, spec.file, spec.mime));
+            const save = sheet.action('Save', () => downloadText(pre.textContent, fileName(spec.file), spec.mime));
             document.getElementById(`open-${spec.id}-btn`).addEventListener('click', () => sheet.open());
             return { sheet, refresh };
         });
@@ -267,295 +362,27 @@
         }
 
         function renderNode(nodeId) {
-            const quads = lastQuads || [];
-            const summary = buildEntitySummary(nodeId, quads, lastParse?.result?.context || {});
-            nodeSheet.heading.textContent = summary.label || summary.shortIri || nodeId;
-            nodeSheet.body.innerHTML = formatEntityCard(nodeId, quads);
+            const card = nodeCard(nodeId, lastQuads || [], names);
+            dialogQuads = card.sources;
+            nodeSheet.heading.textContent = card.title;
+            nodeSheet.body.innerHTML = card.html;
         }
 
-        function shortenForDisplay(iri, context = {}) {
-            if (!iri) return '';
-            try {
-                const shortened = shortenIRI(iri, context);
-                return shortened || iri;
-            } catch (error) {
-                return iri;
-            }
-        }
-
-        function pickPreferredLiteral(literals, preferredLang = null) {
-            if (!Array.isArray(literals) || !literals.length) return null;
-            const candidates = [...literals];
-            if (preferredLang) {
-                const langMatch = candidates.filter(l => l.language === preferredLang);
-                if (langMatch.length) return langMatch.sort((a, b) => a.value.length - b.value.length)[0];
-            }
-            const untagged = candidates.filter(l => !l.language);
-            if (untagged.length) return untagged.sort((a, b) => a.value.length - b.value.length)[0];
-            const english = candidates.filter(l => l.language === 'en');
-            if (english.length) return english.sort((a, b) => a.value.length - b.value.length)[0];
-            return candidates.sort((a, b) => a.value.length - b.value.length)[0];
-        }
-
-        function buildEntitySummary(nodeId, quads, context = {}) {
-            const labelQuads = quads.filter(q => q.subject?.value === nodeId && q.predicate?.value === 'http://www.w3.org/2000/01/rdf-schema#label' && q.object?.termType === 'Literal');
-            const commentQuads = quads.filter(q => q.subject?.value === nodeId && q.predicate?.value === 'http://www.w3.org/2000/01/rdf-schema#comment' && q.object?.termType === 'Literal');
-            const typeQuads = quads.filter(q => q.subject?.value === nodeId && q.predicate?.value === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' && q.object?.termType === 'NamedNode');
-
-            const label = pickPreferredLiteral(labelQuads.map(q => q.object), 'en')?.value || pickPreferredLiteral(labelQuads.map(q => q.object))?.value || null;
-            const comment = pickPreferredLiteral(commentQuads.map(q => q.object), 'en')?.value || pickPreferredLiteral(commentQuads.map(q => q.object))?.value || null;
-            const types = typeQuads.map(q => shortenForDisplay(q.object.value, context)).filter(Boolean);
-
-            return {
-                label,
-                comment,
-                types,
-                shortIri: shortenForDisplay(nodeId, context),
-                fullIri: nodeId
-            };
-        }
-
-        function roleQuads(nodeId, quads) {
-            if (!Array.isArray(quads)) return {};
-            return {
-                subject: quads.filter(q => q.subject?.value === nodeId),
-                predicate: quads.filter(q => q.predicate?.value === nodeId),
-                object: quads.filter(q => q.object?.termType === 'NamedNode' && q.predicate?.value !== 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' && q.object.value === nodeId),
-                type: quads.filter(q => q.predicate?.value === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' && q.object?.termType === 'NamedNode' && q.object.value === nodeId),
-                datatype: quads.filter(q => q.object?.termType === 'Literal' && q.object.datatype?.value === nodeId),
-            };
-        }
-
-        function formatLiteralValue(literal, context = {}) {
-            if (!literal || literal.termType !== 'Literal') return '';
-            const displayValue = literal.value ?? '';
-            const datatype = literal.datatype?.value || null;
-            const language = literal.language || null;
-            const suffix = language ? `@${language}` : datatype && datatype !== 'http://www.w3.org/2001/XMLSchema#string' ? `^^${shortenForDisplay(datatype, context)}` : '';
-            return `"${displayValue}"${suffix}`;
-        }
-
-        function getLiteralRows(nodeId, quads, context = {}) {
-            return quads
-                .filter(q => q.subject?.value === nodeId && q.object?.termType === 'Literal')
-                .map(q => ({
-                    predicate: shortenForDisplay(q.predicate?.value, context) || q.predicate?.value || 'predicate',
-                    value: q.object.value,
-                    datatype: q.object?.datatype?.value ? shortenForDisplay(q.object.datatype.value, context) || q.object.datatype.value : null,
-                    language: q.object?.language || null,
-                    raw: q.object,
-                    quad: q
-                }))
-                .sort((a, b) => a.predicate.localeCompare(b.predicate));
-        }
-
-        function summarizeRole(nodeId, role, items, context = {}) {
-            if (!items.length) return { count: 0, values: [] };
-
-            const values = [];
-            for (const q of items) {
-                let predicateText = q.predicate?.value || '';
-                let targetText = '';
-                let targetIri = '';
-                let valueKind = 'iri';
-
-                switch (role) {
-                    case 'subject':
-                        if (q.object?.termType === 'Literal') continue;
-                        if (q.object?.termType === 'NamedNode') {
-                            targetText = shortenForDisplay(q.object.value, context) || q.object.value;
-                            targetIri = q.object.value;
-                        } else if (q.predicate?.value) {
-                            targetText = shortenForDisplay(q.predicate.value, context) || q.predicate.value;
-                            targetIri = q.predicate.value;
-                        }
-                        predicateText = q.predicate?.value || 'uses';
-                        break;
-                    case 'predicate':
-                        if (q.subject?.value && q.subject.value !== nodeId) {
-                            targetText = shortenForDisplay(q.subject.value, context) || q.subject.value;
-                            targetIri = q.subject.value;
-                        }
-                        if (!targetText && q.object?.termType === 'NamedNode' && q.object.value !== nodeId) {
-                            targetText = shortenForDisplay(q.object.value, context) || q.object.value;
-                            targetIri = q.object.value;
-                        }
-                        if (!targetText && q.object?.termType === 'Literal') {
-                            targetText = q.object.value;
-                            valueKind = 'literal';
-                        }
-                        predicateText = shortenForDisplay(q.predicate?.value || q.object?.value || nodeId, context) || q.predicate?.value || q.object?.value || nodeId;
-                        break;
-                    case 'object':
-                        if (q.object?.termType === 'Literal') continue;
-                        if (q.subject?.value && q.subject.value !== nodeId) {
-                            targetText = shortenForDisplay(q.subject.value, context) || q.subject.value;
-                            targetIri = q.subject.value;
-                        }
-                        predicateText = shortenForDisplay(q.predicate?.value || nodeId, context) || q.predicate?.value || nodeId;
-                        break;
-                    case 'type':
-                        if (q.object?.termType === 'Literal') continue;
-                        if (q.subject?.value && q.subject.value !== nodeId) {
-                            targetText = shortenForDisplay(q.subject.value, context) || q.subject.value;
-                            targetIri = q.subject.value;
-                        }
-                        predicateText = 'rdf:type';
-                        break;
-                    case 'datatype':
-                        if (q.object?.termType === 'Literal') continue;
-                        if (q.subject?.value && q.subject.value !== nodeId) {
-                            targetText = shortenForDisplay(q.subject.value, context) || q.subject.value;
-                            targetIri = q.subject.value;
-                        }
-                        predicateText = shortenForDisplay(q.predicate?.value || nodeId, context) || q.predicate?.value || nodeId;
-                        break;
-                    default:
-                        break;
-                }
-
-                if (!targetText) continue;
-                values.push({
-                    iri: targetIri || null,
-                    label: targetText,
-                    predicate: shortenForDisplay(predicateText, context) || predicateText,
-                    kind: valueKind,
-                    quad: q
-                });
-            }
-
-            const unique = [...new Map(values.map(v => [`${v.kind}|${v.iri || ''}|${v.predicate}|${v.label}`, v])).values()];
-            unique.sort((a, b) => String(a.predicate).localeCompare(String(b.predicate)) || String(a.label).localeCompare(String(b.label)));
-
-            return {
-                count: items.filter(q => q.object?.termType !== 'Literal').length,
-                values: unique,
-            };
-        }
-
-        function formatEntityCard(nodeId, quads) {
-            const context = lastParse?.result?.context || {};
-            const summary = buildEntitySummary(nodeId, quads, context);
-            const roles = roleQuads(nodeId, quads);
-            const literalRows = getLiteralRows(nodeId, quads, context);
-            const entries = Object.entries(roles).filter(([, items]) => items.length > 0);
-            const displayTitle = summary.label || summary.shortIri || nodeId;
-            dialogQuads = [];
-
-            const cards = entries.map(([role, items]) => {
-                const info = summarizeRole(nodeId, role, items, context);
-                if (!info.values.length) return '';
-                return `
-                    <div class="node-debug-role">
-                        <div class="node-debug-role-header">
-                            <span>${role}</span>
-                            <strong>${info.count}</strong>
-                        </div>
-                        <div class="node-debug-role-summary">
-                            ${info.values.map((v) => {
-                    const { iri, label, predicate, kind, quad } = v;
-                    const qi = dialogQuads.push(quad) - 1;
-                    if (kind === 'literal') {
-                        return `
-                                        <span class="triple-use-case literal-use-case" data-q="${qi}" title="${escapeHtml(label)} — press and hold for source">
-                                            <span class="predicate">${escapeHtml(predicate)}</span>
-                                            <span class="target literal">${escapeHtml(label)}</span>
-                                        </span>
-                                    `;
-                    }
-                    return `
-                                    <a href="#${encodeURIComponent(iri)}" class="triple-use-case node-link" data-node="${escapeHtml(iri)}" data-q="${qi}" title="${escapeHtml(iri)} — press and hold for source">
-                                        <span class="predicate">${escapeHtml(predicate)}</span>
-                                        <span class="target">${escapeHtml(label)}</span>
-                                    </a>
-                                `;
-                }).join('')}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            const literalMarkup = literalRows.length ? `
-                <div class="literal-data-list">
-                    ${literalRows.map(row => `
-                        <div class="literal-data-row has-source" data-q="${dialogQuads.push(row.quad) - 1}" title="press and hold for source">
-                            <div class="literal-data-predicate">${escapeHtml(row.predicate)} ${row.datatype ? `<span class="literal-data-datatype" inert>${escapeHtml(row.datatype)}</span>` : ''} ${row.language ? `<span class="literal-data-datatype" inert>@${escapeHtml(row.language)}</span>` : ''}</div>
-                            <div class="literal-data-value">${escapeHtml(row.value)}</div>
-                        </div>
-                    `).join('')}
-                </div>
-            ` : '';
-
-            return `
-                <div class="node-debug-card">
-                    <div class="node-debug-card-header">
-                        <div class="node-debug-iri" title="${escapeHtml(summary.fullIri)}">${escapeHtml(displayTitle)}</div>
-                        ${summary.comment ? `<div class="node-debug-iri-full">${escapeHtml(summary.comment)}</div>` : ''}
-                        
-                        <div class="node-debug-meta-row">
-                            ${summary.types.length ? summary.types.map(type => `<a href="#${encodeURIComponent(expandIRI(type, context))}" class="entity-chip type node-link" data-node="${escapeHtml(expandIRI(type, context))}" title="${escapeHtml(type)}">${escapeHtml(type)}</a>`).join('') : '<span class="entity-chip muted">untyped</span>'}
-                        </div>
-                    </div>
-                    <div class="node-debug-iri-full">${escapeHtml(summary.fullIri)}</div>
-                    ${literalMarkup}
-                    <div class="node-debug-list">
-                        ${cards}
-                    </div>
-                </div>
-            `;
-        }
-
-        function escapeHtml(s) {
-            return String(s)
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;')
-                .replaceAll('"', '&quot;')
-                .replaceAll("'", '&#39;');
-        }
-
-        function termLabel(term, context = {}) {
-            if (!term) return '';
-            if (term.termType === 'Literal') {
-                return `"${term.value}"${term.language ? `@${term.language}` : ''}`;
-            }
-            return shortenForDisplay(term.value, context) || term.value || '';
-        }
-
-        // Clickable node reference — resolved by the delegated .node-link handler
-        function nodeLink(iri, label, cls = '') {
-            return `<a href="#${encodeURIComponent(iri)}" class="node-link ${cls}" data-node="${escapeHtml(iri)}" title="${escapeHtml(iri)}">${escapeHtml(label)}</a>`;
-        }
-
-        function renderViolationCard(v, context = {}) {
+        function renderViolationCard(v) {
             const severity = (v.severity?.value || '').split('#').pop() || 'Violation';
             const component = (v.component?.value || '').split('#').pop() || 'Constraint';
-            const focus = termLabel(v.focusNode, context);
-            const path = termLabel(v.path, context);
-            const value = termLabel(v.value, context);
-            const focusIri = v.focusNode?.termType !== 'Literal' ? expandIRI(v.focusNode?.value, context) : null;
-            const valueIri = v.value?.termType !== 'Literal' ? expandIRI(v.value?.value, context) : null;
+            const term = (t) => !t ? '' : t.termType === 'Literal' ? escapeHtml(`"${t.value}"`) : nodeLink(t.value, names.name(t.value));
+            const value = v.value?.value !== v.focusNode?.value ? term(v.value) : '';
             return `
                 <div class="violation-card">
                     <div class="violation-message">${escapeHtml(v.message || component)}</div>
                     <div class="violation-meta">
                         <span class="severity-badge severity-${escapeHtml(severity.toLowerCase())}">${escapeHtml(severity)}</span>
                         <span class="violation-component">${escapeHtml(component)}</span>
-                        ${path ? `<span class="violation-path">${escapeHtml(path)}</span>` : ''}
+                        ${v.path ? `<span class="violation-path">${term(v.path)}</span>` : ''}
                     </div>
-                    <div class="violation-focus">${focusIri ? nodeLink(focusIri, focus) : escapeHtml(focus)}${value && value !== focus ? ` → ${valueIri ? nodeLink(valueIri, value) : escapeHtml(value)}` : ''}</div>
+                    <div class="violation-focus">${term(v.focusNode)}${value ? ` → ${value}` : ''}</div>
                 </div>`;
-        }
-
-        function renderRecordCards(byNode, context) {
-            return Object.entries(byNode || {}).map(([node, record]) => {
-                const iri = expandIRI(node, context);
-                return `
-                <div class="record-card" style="border-left:4px solid; border-color: ${escapeHtml(getColorHash(iri).lch)}">
-                    <div class="record-title" style="border-bottom:2px solid; border-color: ${escapeHtml(getColorHash(iri).lch)}">${nodeLink(iri, shortenForDisplay(node, context) || node, 'record-title-link')}</div>
-                    ${recordTable(record)}
-                </div>`;
-            }).join('');
         }
 
         function setNodeHash(nodeId) {
@@ -658,6 +485,7 @@
         }
         function setStatements(statements = [], context = {}) {
             const graph = document.getElementById('statements-graph');
+            graph.names = names.map;
             graph.context = context;
             graph.quads = statements;
             document.getElementById('statements-count').textContent = statements.length;
@@ -675,6 +503,21 @@
         }
         setMessageCounts();
 
+        // Record keys that come from a path (no sh:name) read as the path's label
+        function pathNames(shapeIri, quads) {
+            const SH = 'http://www.w3.org/ns/shacl#';
+            const map = new Map();
+            const objects = (s, p) => quads.filter(q => q.subject.value === s && q.predicate.value === SH + p).map(q => q.object);
+            for (const prop of objects(shapeIri, 'property')) {
+                if (objects(prop.value, 'name').length) continue;
+                for (const path of objects(prop.value, 'path')) {
+                    const label = names.label(path.value);
+                    if (label) map.set(path.value.split(/[#/:]/).pop(), label);
+                }
+            }
+            return map;
+        }
+
         // Graph-derived panels — only re-rendered when the canonical graph changed
         function updateGraphPanels(result, context, quads) {
             setStatements(result.statements || [], context);
@@ -688,15 +531,10 @@
                     if (shaclReport.conforms) {
                         vOut.innerHTML = '<div class="notice notice-ok">✓ Document conforms to its shapes</div>';
                     } else {
-                        const MAX_VIOLATIONS = 50;
-                        // Most severe first, so the cap never hides a violation
-                        const ranked = [...shaclReport.violations]
-                            .sort((a, b) => SEVERITIES.indexOf(severityOf(a)) - SEVERITIES.indexOf(severityOf(b)));
-                        const cards = ranked.slice(0, MAX_VIOLATIONS)
-                            .map(v => renderViolationCard(v, context)).join('');
-                        const more = shaclReport.violations.length > MAX_VIOLATIONS
-                            ? `<div class="notice">…and ${shaclReport.violations.length - MAX_VIOLATIONS} more messages</div>` : '';
-                        vOut.innerHTML = cards + more;
+                        // Every message, most severe first
+                        vOut.innerHTML = [...shaclReport.violations]
+                            .sort((a, b) => SEVERITIES.indexOf(severityOf(a)) - SEVERITIES.indexOf(severityOf(b)))
+                            .map(renderViolationCard).join('');
                     }
                 }
             } catch (e) {
@@ -711,43 +549,38 @@
                 const shapeIris = [...new Set(result.quads
                     .filter(q => q.predicate.value === RDF_TYPE && q.object.value === SH_NODE)
                     .map(q => q.subject.value))];
-                const pojoTabs = {};
-                let total = 0;
+                const nodes = new Set(result.quads.flatMap(q => [q.subject, q.object])
+                    .filter(t => t.termType !== 'Literal').map(t => t.value));
+                const isNode = (v) => nodes.has(v);
+                const shapes = [];
                 for (const iri of shapeIris) {
-                    const byNode = extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
-                    const keys = Object.keys(byNode);
-                    if (!keys.length) continue;
-                    total += keys.length;
-                    const label = quads.find(q => q.subject.value === iri && q.predicate.value === 'http://www.w3.org/2000/01/rdf-schema#label')?.object.value || shortenIRI(iri, context)
-                    pojoTabs[`${label} (${keys.length})`] = byNode;// JSON.stringify(byNode, null, 2);
+                    // Without a context the records keep full IRIs, so they can be named
+                    const byNode = extract({ quads: result.quads, context: {}, allowJS: false }, iri, { byNode: true });
+                    const count = Object.keys(byNode).length;
+                    if (count) shapes.push({ iri, byNode, count });
                 }
 
                 const pOut = document.getElementById('pojo-output');
                 const tabsEl = document.getElementById('pojo-tabs');
-                setRecordsCount(Object.keys(pojoTabs).length, total);
-                if (tabsEl) {
-                    tabsEl.innerHTML = '';
-                    for (const [name, pojObj] of Object.entries(pojoTabs)) {
-                        const btn = document.createElement('button');
-                        btn.className = 'button secondary';
-                        btn.textContent = name;
-                        btn.style.backgroundColor = getColorHash(expandIRI(name.split(' ')[0], context)).lch;
-                        btn.onclick = () => {
-                            window.pojoActive = pojObj;
-                            if (pOut) pOut.innerHTML = renderRecordCards(pojObj, context) || '<div class="notice">No records.</div>';
-                            tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
-                            btn.classList.add('primary');
-                        };
-                        tabsEl.appendChild(btn);
-                    }
-                    const first = tabsEl.querySelector('button');
-                    if (first) {
-                        first.click();
-                    } else {
-                        window.pojoActive = null;
-                        if (pOut) pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
-                    }
-                } else if (pOut) {
+                setRecordsCount(shapes.length, shapes.reduce((sum, s) => sum + s.count, 0));
+                tabsEl.innerHTML = '';
+                for (const { iri, byNode, count } of shapes) {
+                    const btn = document.createElement('button');
+                    btn.className = 'button secondary';
+                    btn.textContent = `${names.name(iri)} (${count})`;
+                    btn.title = names.curie(iri);
+                    btn.style.backgroundColor = getColorHash(iri).lch;
+                    btn.onclick = () => {
+                        // Copy gives the compact CURIE form, built only on demand
+                        window.pojoActive = () => extract({ quads: result.quads, context, allowJS: false }, iri, { byNode: true });
+                        pOut.innerHTML = recordCards(byNode, names, isNode, pathNames(iri, result.quads));
+                        tabsEl.querySelectorAll('button').forEach(b => b.classList.remove('primary'));
+                        btn.classList.add('primary');
+                    };
+                    tabsEl.appendChild(btn);
+                }
+                if (shapes.length) tabsEl.querySelector('button').click();
+                else {
                     window.pojoActive = null;
                     pOut.innerHTML = '<div class="notice">No extractable shape in this document.</div>';
                 }
@@ -782,8 +615,10 @@
                 updatePreview();
                 lastParse = null;
                 lastQuads = null;
+                names = createNames();
                 lastGraphText = null;
                 currentMD = currentMDLD = '';
+                if (activeId && docs.describe(activeId, describe(input))) renderDocuments();
                 refreshSheets();
                 return;
             }
@@ -798,6 +633,8 @@
                 delete context['@vocab']
 
                 lastQuads = quads;
+                names = createNames(quads, context);
+                if (activeId && docs.describe(activeId, describe(input, result))) renderDocuments();
 
                 // generate() is the canonical serialization of quads + context +
                 // primarySubject — identical text means every graph-derived view
@@ -822,6 +659,7 @@
                 if (graphChanged) {
                     const graphElement = document.getElementById('quad-graph');
                     if (graphElement) {
+                        graphElement.names = names.map;
                         graphElement.context = context;
                         graphElement.quads = quads;
                     }
@@ -941,7 +779,7 @@
                     let iri = iriFromPreviewElement(target);
                     if (!iri) return;
                     try {
-                        iri = expandIRI(iri, lastParse?.result?.context || {});
+                        iri = expandIRI(iri, { ...lastParse?.result?.context, '@vocab': 'http://www.w3.org/2000/01/rdf-schema#' });
                     } catch { /* keep raw IRI */ }
                     openNodeDialog(iri);
                 }, PV_HOLD);
@@ -984,13 +822,7 @@
                 const result = generate({ quads, context });
                 const mdldText = result.text || result; // Extract text property from result object
 
-                // Update main editor with generated MDLD
-                if (jar) {
-                    jar.updateCode(mdldText);
-                }
-
-                // Trigger parsing to update all views
-                parseMDLD();
+                createDocument(mdldText);
 
                 console.log(`Successfully imported ${quads.length} quads from TTL file with ${Object.keys(context).length} prefixes`);
 
@@ -1041,38 +873,11 @@
             return result;
         }
 
-        // Clear playground
-        window.clearPlayground = function () {
-            if (jar) {
-                jar.updateCode('');
-            }
-            const output = document.getElementById('output');
-            if (output) output.textContent = 'Quads will appear here...';
-            document.getElementById('parse-stats').textContent = '';
-
-            // Clear clipboard payloads and graph viewer
-            currentMD = '';
-            const graphElement = document.getElementById('rdf-graph');
-            if (graphElement) {
-                graphElement.quads = [];
-                graphElement.context = {};
-            }
-
-            lastParse = null;
-            lastQuads = null;
-            lastGraphText = null;
-            lastPrimarySubject = null;
-        };
-
         // Auto-parse on input change
         const setupAutoParse = () => {
             if (jar) {
                 jar.onUpdate((code) => {
-                    try {
-                        localStorage.setItem(PLAYGROUND_STORAGE_KEY, code);
-                    } catch (error) {
-                        // localStorage may be unavailable (e.g. private browsing)
-                    }
+                    saveDocument(code);
                     clearTimeout(window.parseTimeout);
                     window.parseTimeout = setTimeout(parseMDLD, 300);
                 });
@@ -1197,7 +1002,15 @@
                 let cardHold = 0, cardHoldX = 0, cardHoldY = 0, cardHoldEl = null;
                 const CARD_HOLD = 500, CARD_SLOP = 8;
                 const cancelCardHold = () => { clearTimeout(cardHold); cardHold = 0; cardHoldEl = null; };
+                let held = false;
+                debugBody.addEventListener('click', (event) => {
+                    if (!held) return;
+                    held = false;
+                    event.preventDefault();
+                    event.stopPropagation();
+                }, true);
                 debugBody.addEventListener('pointerdown', (event) => {
+                    held = false;
                     const line = event.target && event.target.closest ? event.target.closest('[data-q]') : null;
                     if (!line || (event.button !== undefined && event.button !== 0)) return;
                     cardHoldEl = line;
@@ -1206,7 +1019,9 @@
                         cardHold = 0;
                         const el = cardHoldEl;
                         cardHoldEl = null;
-                        if (el) jumpToSource(el);
+                        if (!el) return;
+                        held = true;
+                        jumpToSource(el);
                     }, CARD_HOLD);
                 });
                 debugBody.addEventListener('pointermove', (event) => {
@@ -1214,21 +1029,19 @@
                 });
                 debugBody.addEventListener('pointerup', cancelCardHold);
                 debugBody.addEventListener('pointercancel', cancelCardHold);
+                // Touch long-press on a link would open the browser's menu instead
+                debugBody.addEventListener('contextmenu', (event) => {
+                    if (matchMedia('(pointer: coarse)').matches && event.target.closest('[data-q]')) event.preventDefault();
+                });
                 debugBody.addEventListener('pointerleave', cancelCardHold);
             }
 
-            // Restore saved playground text, or load the default example on first visit
-            let savedCode = null;
-            try {
-                savedCode = localStorage.getItem(PLAYGROUND_STORAGE_KEY);
-            } catch (error) {
-                // localStorage may be unavailable
-            }
-            if (savedCode !== null && jar) {
-                jar.updateCode(savedCode);
-            } else {
-                loadExample('recipe');
-            }
+            // Open the last document (first visit: seed the examples) and start
+            // at the editor; the document strip is one scroll up
+            history.scrollRestoration = 'manual';
+            const first = docs.init(seeds, 'recipe') ?? docs.add(blankDocument());
+            openDocument(first);
+            scrollToEditor('instant');
 
         });
 
@@ -1260,6 +1073,13 @@
             return ttlCache.promise;
         }
 
+        // "output.ttl" → "fluffy-pancakes.ttl"
+        function fileName(fallback) {
+            const title = docs.list().find(d => d.id === activeId)?.title || '';
+            const slug = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+            return slug ? fallback.replace('output', slug) : fallback;
+        }
+
         async function copyText(text, what) {
             try {
                 await navigator.clipboard.writeText(text);
@@ -1279,7 +1099,7 @@
 
         // Copy active POJO tab to clipboard
         document.getElementById('copy-pojo-btn').addEventListener('click', async () => {
-            const json = window.pojoActive;
+            const json = window.pojoActive?.();
             if (!json) {
                 showNotification('No POJO content to copy', 'error');
                 return;
@@ -1388,11 +1208,7 @@
                     return `# Page: ${page.url}\n\n${page.text}\n\n---\n\n`;
                 }).join('');
 
-                // Update editor with concatenated text
-                if (jar) {
-                    jar.updateCode(concatenatedText);
-                    parseMDLD();
-                }
+                createDocument(concatenatedText);
 
                 status.textContent = `Crawled ${result.pages.length} pages successfully`;
                 showNotification(`Crawled ${result.pages.length} pages successfully`, 'success');
@@ -1490,24 +1306,19 @@
 
 
         </header>
-        <div id="example-selector" class="p-2 flex gap-2 justify-center flex-wrap">
-            <button class="button" onclick="loadExample('minimal')">Minimal</button>
-            <button class="button" onclick="loadExample('journal')">Journal</button>
-            <button class="button" onclick="loadExample('recipe')">Recipe</button>
-            <button class="button" onclick="loadExample('relay')">Game</button>
-            <button class="button" onclick="loadExample('project')">Project</button>
-            <button class="button" onclick="loadExample('education')">Education</button>
-            <button class="button" onclick="loadExample('research')">Research</button>
-            <button class="button" onclick="loadExample('walk')">Walk</button>
-            <button class="button" onclick="openCrawlDialog()">🌐 Crawl</button>
-            <button class="button" style="background-color: #E003;flex: 0 0 70px;" onclick="clearPlayground(); ">
-                🗑️ Clear
-            </button>
-        </div>
+        <nav id="documents" aria-label="Documents">
+            <div class="doc-bar">
+                <h2>Documents</h2>
+                <button type="button" id="restore-docs-btn" class="button" hidden>Restore examples</button>
+                <button type="button" class="button" onclick="openCrawlDialog()">🌐 Crawl</button>
+                <button type="button" id="new-doc-btn" class="button primary">＋ New</button>
+            </div>
+            <ul id="doc-strip"></ul>
+        </nav>
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
-            <div style="flex: 1 0 220px; max-width: 65ch; position: relative;max-height:95svh">
+            <div class="editor-pane">
                 <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
                 <article id="preview"></article>
                 <mdld-editor id="editor" height="100%"
@@ -1563,8 +1374,7 @@
                         </div>
                     </div>
 
-                    <div class="view view-graph" role="tabpanel" id="view-statements"
-                        aria-labelledby="tab-statements">
+                    <div class="view view-graph" role="tabpanel" id="view-statements" aria-labelledby="tab-statements">
                         <quad-graph id="statements-graph" charge="-120" link-dist="180"></quad-graph>
                     </div>
 
@@ -1580,7 +1390,7 @@
                                 <strong>Markdown</strong><span>Annotations stripped</span>
                             </button>
                             <label id="import-ttl-btn" class="transform">
-                                <strong>Import Turtle</strong><span>Replaces the editor text with MDLD</span>
+                                <strong>Import Turtle</strong><span>Adds a new document</span>
                                 <input type="file" accept=".ttl" style="display:none">
                             </label>
                         </div>

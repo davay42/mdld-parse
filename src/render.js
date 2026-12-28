@@ -175,16 +175,32 @@ function escapeTextPreserveHtml(s) {
 export function render(src, options = {}) {
   const lines = src.split('\n');
   const context = buildRenderContext(lines, options.context);
+  // Tracks the effective subject in document order so `=#frag` / `#frag`
+  // terms resolve to real IRIs — same semantics as parse()'s currentSubject.
+  let currentSubject = null;
 
-  function safeExpand(term) {
+  const fragBase = (iri) => {
+    if (!iri) return null;
+    const h = iri.indexOf('#');
+    return h > -1 ? iri.slice(0, h) : iri;
+  };
+
+  function safeExpand(term, fragSource = currentSubject) {
     if (!term || term === 'RESET') return null;
-    if (term.startsWith('=#') || term.startsWith('#')) return term;
+    if (term.startsWith('=#') || term.startsWith('#')) {
+      const base = fragBase(fragSource);
+      if (!base) return null;
+      return base + '#' + term.replace(/^=?#/, '');
+    }
     return expandIRI(term, context);
   }
 
   function getAttrs(rawAnnotation, parsedSem, isLink = false, fallbackHref = null) {
     const attrs = [];
     const classes = [];
+    // Fragments bind to the subject in effect *before* this annotation —
+    // resolveSubject/resolveObject both run before parse updates currentSubject.
+    const subjectBefore = currentSubject;
 
     if (rawAnnotation) {
       attrs.push(`data-annotation="${escapeHtml('{' + rawAnnotation + '}')}"`);
@@ -192,9 +208,9 @@ export function render(src, options = {}) {
 
     let iri = null;
     if (parsedSem?.subject && parsedSem.subject !== 'RESET') {
-      iri = safeExpand(parsedSem.subject);
+      iri = safeExpand(parsedSem.subject, subjectBefore);
     } else if (parsedSem?.object) {
-      iri = safeExpand(parsedSem.object);
+      iri = safeExpand(parsedSem.object, subjectBefore);
     }
 
     if (iri) {
@@ -212,6 +228,14 @@ export function render(src, options = {}) {
 
     if (classes.length > 0) {
       attrs.unshift(`class="${classes.join(' ')}"`);
+    }
+
+    // Advance subject tracking after resolving this annotation's fragments.
+    if (parsedSem?.subject === 'RESET') {
+      currentSubject = null;
+    } else if (parsedSem?.subject) {
+      const s = safeExpand(parsedSem.subject, subjectBefore);
+      if (s) currentSubject = s;
     }
 
     return attrs.join(' ');
