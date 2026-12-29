@@ -5549,6 +5549,9 @@ function createShapeDetector() {
 	}
 	return {
 		classify,
+		prime(quads) {
+			for (const q of quads) if (q?.predicate?.value === RDF + "type" && (q.object?.value === SH + "NodeShape" || q.object?.value === SH + "PropertyShape")) shapeSubjects.add(q.subject.value);
+		},
 		getStats: () => ({
 			shapeSubjects: shapeSubjects.size,
 			listNodes: listNodes.size,
@@ -5844,6 +5847,8 @@ function getShapeInfo(shapesDS, shapeTerm, cache) {
 function resolveTargets(dataDS, shapesDS, shapeTerm) {
 	const targets = [];
 	for (const cls of valuesOf(shapesDS, shapeTerm, sh("targetClass"))) targets.push(...instancesOf(dataDS, cls));
+	const types = valuesOf(shapesDS, shapeTerm, RDF_TYPE);
+	if (types.some((t) => t.value === SH + "NodeShape") && types.some((t) => t.value === RDFS + "Class")) targets.push(...instancesOf(dataDS, shapeTerm));
 	for (const node of valuesOf(shapesDS, shapeTerm, sh("targetNode"))) targets.push(node);
 	for (const node of valuesOf(shapesDS, shapeTerm, sh("target"))) targets.push(node);
 	for (const pred of valuesOf(shapesDS, shapeTerm, sh("targetSubjectsOf"))) {
@@ -6468,6 +6473,7 @@ function resolveDatasets(input) {
 	const quads = options.quads;
 	if (quads) {
 		const detector = options.classify ? null : createShapeDetector();
+		detector?.prime(quads);
 		const sq = [], dq = [];
 		for (const q of quads) ((options.classify ? options.classify(q) : detector.classify(q)) ? sq : dq).push(q);
 		return {
