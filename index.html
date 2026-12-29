@@ -599,6 +599,7 @@
         let recordSources = [];
         let recordNotes = [];
         let recordClipboard = '';
+        let shapeSources = []; // NodeShape definition quads behind the shape chips' data-q
         let paintRecords = () => { };
 
         // A flagged cell's messages: beside the flag on desktop, a bottom
@@ -688,9 +689,12 @@
                 // Extract per sh:NodeShape — each shape is an independent projection
                 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
                 const SH_NODE = 'http://www.w3.org/ns/shacl#NodeShape';
-                const shapeIris = [...new Set(result.quads
-                    .filter(q => q.predicate.value === RDF_TYPE && q.object.value === SH_NODE)
-                    .map(q => q.subject.value))];
+                const shapeDefQuad = new Map();
+                for (const q of result.quads) {
+                    if (q.predicate.value === RDF_TYPE && q.object.value === SH_NODE && !shapeDefQuad.has(q.subject.value))
+                        shapeDefQuad.set(q.subject.value, q);
+                }
+                const shapeIris = [...shapeDefQuad.keys()];
                 const shapes = [];
                 for (const iri of shapeIris) {
                     // Without a context the records keep full IRIs, so they can be named
@@ -703,6 +707,7 @@
                 const tabsEl = document.getElementById('pojo-tabs');
                 setRecordsCount(shapes.length, shapes.reduce((sum, s) => sum + s.count, 0));
                 tabsEl.innerHTML = '';
+                shapeSources = [];
                 for (const { iri, byNode, count } of shapes) {
                     const btn = document.createElement('button');
                     btn.className = 'button secondary';
@@ -712,6 +717,8 @@
                     btn.style.setProperty('--chip', hash.lch);
                     btn.style.setProperty('--chip-fill', hash.at(14));
                     btn.dataset.shapeIri = iri;
+                    const defQ = shapeDefQuad.get(iri);
+                    if (defQ) btn.dataset.q = String(shapeSources.push(defQ) - 1);
                     btn.onclick = () => {
                         const again = selectedShapeIri === iri;
                         const scroll = again ? [pOut.scrollLeft, pOut.scrollTop] : [0, 0];
@@ -1192,6 +1199,7 @@
                 });
                 bindHold(document.getElementById('node-debug-body'), () => dialogQuads);
                 bindHold(document.getElementById('pojo-output'), () => recordSources);
+                bindHold(document.getElementById('pojo-tabs'), () => shapeSources);
             }
 
             // Open the last document (first visit: seed the examples) and start

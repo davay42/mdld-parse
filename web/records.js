@@ -30,7 +30,8 @@ function index(quads) {
 /** Columns in sh:order, then as written. */
 function columnsOf(shape, g, names) {
     const columns = new Map();
-    for (const { object: prop } of g.out(shape, SH + 'property')) {
+    for (const link of g.out(shape, SH + 'property')) {
+        const prop = link.object;
         const path = g.one(prop.value, SH + 'path');
         if (!path || g.one(prop.value, SH + 'deactivated')?.value === 'true') continue;
         const inverse = g.one(path.value, SH + 'inversePath')?.value;
@@ -44,6 +45,9 @@ function columnsOf(shape, g, names) {
             title: name || (predicate ? `${inverse ? '← ' : ''}${names.label(predicate) || localName(predicate)}` : 'path'),
             hint: predicate ? `${inverse ? '^' : ''}${names.curie(predicate)}` : '',
             order: Infinity, nested: false,
+            // hold-to-jump target: the property shape's own quad — its type
+            // quad lands on the `## Name {=#rule .sh:PropertyShape}` header
+            defQuad: g.out(prop.value, RDF + 'type')[0] || g.out(prop.value, SH + 'path')[0] || link,
         };
         const order = g.one(prop.value, SH + 'order');
         if (order) column.order = Math.min(column.order, Number(order.value));
@@ -195,9 +199,9 @@ export function recordTable(shape, quads, records, violations, names, illTyped =
         }) - 1;
         return `<button type="button" class="flag-btn" data-note="${id}" aria-label="${escapeHtml(`${cell.worst}: ${where}`)}">${FLAG}${messages.length > 1 ? messages.length : ''}</button>`;
     };
-    const header = (column, title, hint, extra = '', cls = '') => {
+    const header = (column, title, hint, extra = '', cls = '', defQ) => {
         const state = sort?.column === column ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none';
-        return `<th scope="col" class="${cls}" aria-sort="${state}">${extra}<button type="button" data-sort="${escapeHtml(column)}" title="${escapeHtml(hint)}">${escapeHtml(title)}</button></th>`;
+        return `<th scope="col" class="${cls}" aria-sort="${state}" ${src(defQ)}><button type="button" data-sort="${escapeHtml(column)}" title="${escapeHtml(hint)}">${escapeHtml(title)}</button></th>`;
     };
     const cellHtml = (cell, column, row) => {
         const label = `data-label="${escapeHtml(column.title)}"`;
@@ -212,6 +216,8 @@ export function recordTable(shape, quads, records, violations, names, illTyped =
 
     const targeted = g.one(shape, SH + 'targetClass')?.value;
     const heading = targeted ? names.name(targeted) : 'Record';
+    // the record column's hold target is the node shape's own header quad
+    const shapeDef = g.out(shape, RDF + 'type')[0] || (g.subjects.get(shape) || [])[0];
 
     // Inline styles only, so any rich editor or spreadsheet keeps the table
     const box = 'border:1px solid #c9ced6;padding:4px 8px;text-align:left;vertical-align:top';
@@ -234,8 +240,8 @@ export function recordTable(shape, quads, records, violations, names, illTyped =
     const html = !rows.length ? '' : `
         <table class="records">
             <thead><tr>
-                ${header('', heading, 'Sort by name')}
-                ${columns.map(c => header(c.id, c.title, c.hint, c.mark, c.numeric ? 'num' : '')).join('')}
+                ${header('', heading, 'Sort by name', '', '', shapeDef)}
+                ${columns.map(c => header(c.id, c.title, c.hint, c.mark, c.numeric ? 'num' : '', c.defQuad)).join('')}
             </tr></thead>
             <tbody>
                 ${rows.map(row => `<tr>
