@@ -472,6 +472,16 @@ function createShapeDetector() {
 
   return {
     classify,
+    // Seed shape subjects before the single classify pass: type triples like
+    // `rdf:type rdfs:Class` on a NodeShape+Class shape may precede the
+    // sh:NodeShape assertion in document order (SHACL §2.1.3 implicit targets).
+    prime(quads) {
+      for (const q of quads) {
+        if (q?.predicate?.value === RDF + 'type' &&
+          (q.object?.value === SH + 'NodeShape' || q.object?.value === SH + 'PropertyShape'))
+          shapeSubjects.add(q.subject.value)
+      }
+    },
     getStats: () => ({ shapeSubjects: shapeSubjects.size, listNodes: listNodes.size, shapeRefs: shapeRefs.size }),
     reset: () => { shapeSubjects.clear(); listNodes.clear(); shapeRefs.clear() }
   }
@@ -667,6 +677,12 @@ function resolveTargets(dataDS, shapesDS, shapeTerm) {
 
   for (const cls of valuesOf(shapesDS, shapeTerm, sh('targetClass'))) {
     targets.push(...instancesOf(dataDS, cls))
+  }
+  // Implicit class target (SHACL §2.1.3): a NodeShape that is also an
+  // rdfs:Class is a targetClass of itself — no sh:targetClass needed.
+  const types = valuesOf(shapesDS, shapeTerm, RDF_TYPE)
+  if (types.some(t => t.value === SH + 'NodeShape') && types.some(t => t.value === RDFS + 'Class')) {
+    targets.push(...instancesOf(dataDS, shapeTerm))
   }
   for (const node of valuesOf(shapesDS, shapeTerm, sh('targetNode'))) {
     targets.push(node)
@@ -1318,6 +1334,7 @@ function resolveDatasets(input) {
   const quads = options.quads
   if (quads) {
     const detector = options.classify ? null : createShapeDetector()
+    detector?.prime(quads)
     const sq = [], dq = []
     for (const q of quads) {
       const isShape = options.classify ? options.classify(q) : detector.classify(q)

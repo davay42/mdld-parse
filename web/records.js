@@ -6,6 +6,7 @@ import { T } from './names.js';
 
 const SH = 'http://www.w3.org/ns/shacl#';
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+const RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const RANK = { violation: 3, warning: 2, info: 1 };
 const sorting = new Map(); // shape → { column, dir }, kept across edits
 
@@ -64,6 +65,11 @@ function focusNodes(shape, g, quads, records) {
     const found = new Set(Object.keys(records));
     for (const q of g.out(shape, SH + 'targetClass')) g.into(q.object.value, RDF + 'type').forEach(t => found.add(t.subject.value));
     for (const q of g.out(shape, SH + 'targetNode')) found.add(q.object.value);
+    for (const q of g.out(shape, SH + 'target')) found.add(q.object.value);
+    // SHACL §2.1.3 implicit class target: NodeShape + rdfs:Class ⇒ its instances
+    const types = g.out(shape, RDF + 'type').map(q => q.object.value);
+    if (types.includes(SH + 'NodeShape') && types.includes(RDFS + 'Class'))
+        g.into(shape, RDF + 'type').forEach(t => found.add(t.subject.value));
     for (const q of quads) {
         if (g.out(shape, SH + 'targetSubjectsOf').some(t => t.object.value === q.predicate.value)) found.add(q.subject.value);
         if (g.out(shape, SH + 'targetObjectsOf').some(t => t.object.value === q.predicate.value)) found.add(q.object.value);
@@ -214,7 +220,9 @@ export function recordTable(shape, quads, records, violations, names, illTyped =
         return `<td ${label} class="${column.numeric ? 'num ' : ''}${cell.cls}">${flagged}<div>${body}</div></td>`;
     };
 
-    const targeted = g.one(shape, SH + 'targetClass')?.value;
+    // Class-shapes (NodeShape + rdfs:Class) target themselves — SHACL §2.1.3
+    const isClassShape = g.out(shape, RDF + 'type').some(q => q.object.value === RDFS + 'Class');
+    const targeted = g.one(shape, SH + 'targetClass')?.value || (isClassShape ? shape : null);
     const heading = targeted ? names.name(targeted) : 'Record';
     // the record column's hold target is the node shape's own header quad
     const shapeDef = g.out(shape, RDF + 'type')[0] || (g.subjects.get(shape) || [])[0];
