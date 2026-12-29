@@ -3676,6 +3676,211 @@ Scheduled but never staffed or recorded — no participant, no result.
 }
 ~~~~~~
 
+### Expert System in Miniature Demo {=cat:demo/expertSystem .cat:Demo ?cat:hasDemo}
+
+Everything in this catalog so far treats violations as things to *fix*. This demo treats them as things to *read*: a complete expert system compressed into one document. The curation shape is the expertise — five property rules encoding what a specialty-coffee curator knows. The intake candidate arrives half-filled: every `[]` is a blank on the form, and every flag is the expert's objection phrased as the correction. Then comes the second layer: an **expert docket shape** whose only property is `sh:node` — an opinion is valid only if the roaster it endorses conforms to the curation shape. The docket table is the expert output, and it contains exactly the verdicts the system can stand behind: stumptown and equalexchange appear whole; the folgers and candidate filings are flagged out of the record entirely.
+
+Expects `10` {cat:expectedViolations ^^xsd:integer} violation(s): `Name the roaster` {cat:expectedViolationMessage}, `Source through direct or fair trade` {cat:expectedViolationMessage}, `Keep annual volume at or below 10000` {cat:expectedViolationMessage}, `Print roast dates on packaging` {cat:expectedViolationMessage}, `Disclose at least one origin country` {cat:expectedViolationMessage}, `File an endorsement only on a named roaster who passed` {cat:expectedViolationMessage} (candidate fails four ways — empty name, empty sourcing model, oversized volume, undisclosed origins; folgers fails three — commodity sourcing, industrial volume, no roast dates; bluebottle fails one — roast-date printing; two docket filings fail sh:node because their subjects never passed)
+~~~~~~md {cat:demo}
+[ex] <tag:example.org,2026:coffee/>
+[rdfs] <http://www.w3.org/2000/01/rdf-schema#>
+[xsd] <http://www.w3.org/2001/XMLSchema#>
+[rdf] <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Coffee Curation Desk
+
+A miniature expert system: the curation shape is the expertise, the
+flags are the objections, and the extracted record is the conclusion.
+The candidate arrives half-filled — every `[]` is a blank on the form,
+and every flag answers with the fix. Opinions are filed on a separate
+docket shape that only accepts verdicts about roasters who passed.
+
+## Curation Shape {=ex:EndorsementShape .sh:NodeShape label}
+
+Every [roaster] {+ex:Roaster ?sh:targetClass} is endorsed only if it meets the desk's bar: [name] {+#name ?sh:property sh:name}, [sourcing model] {+#sourcing ?sh:property sh:name}, [annual volume] {+#volume ?sh:property sh:name}, [roast date printing] {+#roastDate ?sh:property sh:name}, and [origin countries] {+#origin ?sh:property sh:name}.
+
+**Name the roaster — curation requires a non-empty label** {=#name .sh:PropertyShape sh:message}
+[name] {sh:name}
+[text] {+xsd:string ?sh:datatype}
+[name] {+ex:name ?sh:path}
+[1] {sh:minLength ^^xsd:integer}
+
+**Keep annual volume at or below 10000 tons — scale implies commodity chains** {=#volume .sh:PropertyShape sh:message}
+[annual volume] {sh:name}
+[tons] {+xsd:integer ?sh:datatype}
+[annual volume] {+ex:annualVolume ?sh:path}
+[10000] {sh:maxInclusive ^^xsd:integer}
+
+**Print roast dates on packaging — freshness transparency is required** {=#roastDate .sh:PropertyShape sh:message}
+[roast date printing] {sh:name}
+[flag] {+xsd:boolean ?sh:datatype}
+[prints roast date] {+ex:printsRoastDate ?sh:path}
+[true] {sh:hasValue ^^xsd:boolean}
+
+**Disclose at least one origin country — opacity is disqualifying** {=#origin .sh:PropertyShape sh:message}
+[origin countries] {sh:name}
+[country] {+ex:originCountry ?sh:path}
+[1] {sh:minCount ^^xsd:integer}
+
+**Source through direct or fair trade — commodity sourcing is disqualifying** {=#sourcing .sh:PropertyShape sh:message}
+[sourcing model] {sh:name}
+[model] {+ex:sourcingModel ?sh:path}
+must be in **Endorsed Models** {=ex:models ?sh:in .rdf:List}: [direct trade] {+ex:DirectTrade ?rdf:first}, then [followed by] {=ex:modelsRest ?rdf:rest} by [fair trade] {+ex:FairTrade ?rdf:first} - [only these] {+rdf:nil ?rdf:rest}. {=}
+
+## Expert Docket {=ex:DocketShape .sh:NodeShape label}
+
+Every [opinion] {+ex:Docket ?sh:targetClass} files a verdict on exactly one [roaster] {+#reviewed ?sh:property sh:name}: the roaster under review must itself satisfy the curation shape. The desk only signs off on roasters who passed — an opinion about a failing roaster is not an endorsement, it is noise.
+
+**File an endorsement only on a named roaster who passed the curation bar** {=#reviewed .sh:PropertyShape sh:message}
+[roaster under review] {sh:name}
+[roaster] {+ex:reviewedRoaster ?sh:path}
+[1] {sh:minCount ^^xsd:integer}
+[roaster] {+ex:reviewedRoaster ?sh:path} must conform to the [curation shape] {+ex:EndorsementShape ?sh:node}.
+
+## The Market {=ex:market .Container}
+
+### Candidate under review {=ex:candidate .ex:Roaster label}
+A prospective roaster on the intake form — name and sourcing model
+still blank, volume already disqualifying, roast-date practice good,
+origins undisclosed.
+
+name [] {ex:name}
+sourcing model [] {ex:sourcingModel}
+annual volume [15000] {ex:annualVolume ^^xsd:integer}
+prints roast date [true] {ex:printsRoastDate ^^xsd:boolean}
+
+### Stumptown {=ex:stumptown .ex:Roaster label}
+Direct-trade roaster disclosing origins and printing roast dates.
+
+name [Stumptown Coffee Roasters] {ex:name}
+sourcing model [direct trade] {+ex:DirectTrade ?ex:sourcingModel .rdfs:Class}
+annual volume [800] {ex:annualVolume ^^xsd:integer}
+prints roast date [true] {ex:printsRoastDate ^^xsd:boolean}
+origin [Ethiopia] {ex:originCountry}, [Colombia] {ex:originCountry}
+
+### Equal Exchange {=ex:equalexchange .ex:Roaster label}
+Worker-owned co-op with fair-trade certification across three origins.
+
+name [Equal Exchange] {ex:name}
+sourcing model [fair trade certified] {+ex:FairTrade ?ex:sourcingModel .rdfs:Class}
+annual volume [900] {ex:annualVolume ^^xsd:integer}
+prints roast date [true] {ex:printsRoastDate ^^xsd:boolean}
+origin [Peru] {ex:originCountry}, [Nicaragua] {ex:originCountry}, [Mexico] {ex:originCountry}
+
+### Folgers {=ex:folgers .ex:Roaster label}
+Commodity giant — disqualifying sourcing, industrial volume, no roast dates.
+
+name [Folgers] {ex:name}
+sourcing model [commodity] {+ex:Commodity ?ex:sourcingModel .rdfs:Class}
+annual volume [500000] {ex:annualVolume ^^xsd:integer}
+prints roast date [false] {ex:printsRoastDate ^^xsd:boolean}
+origin [Multiple countries] {ex:originCountry}
+
+### Blue Bottle {=ex:bluebottle .ex:Roaster label}
+Quality roaster that fails on one count: no roast-date printing.
+
+name [Blue Bottle Coffee] {ex:name}
+sourcing model [direct trade] {+ex:DirectTrade ?ex:sourcingModel .rdfs:Class}
+annual volume [600] {ex:annualVolume ^^xsd:integer}
+prints roast date [false] {ex:printsRoastDate ^^xsd:boolean}
+origin [Kenya] {ex:originCountry}, [Guatemala] {ex:originCountry}
+
+## Opinions Filed {=ex:opinions .Container}
+
+### Endorse Stumptown {=ex:vStumptown .ex:Docket label}
+The desk signs off — stumptown passed every rule.
+
+roaster under review [stumptown] {+ex:stumptown ?ex:reviewedRoaster}
+
+### Endorse Equal Exchange {=ex:vEqualExchange .ex:Docket label}
+Fair-trade certification and full transparency earn the signature.
+
+roaster under review [equal exchange] {+ex:equalexchange ?ex:reviewedRoaster}
+
+### Endorse Folgers {=ex:vFolgers .ex:Docket label}
+A filing the desk cannot accept — folgers never passed the bar.
+
+roaster under review [folgers] {+ex:folgers ?ex:reviewedRoaster}
+
+### Endorse Candidate {=ex:vCandidate .ex:Docket label}
+An opinion filed before the intake was complete — rejected on arrival.
+
+roaster under review [candidate] {+ex:candidate ?ex:reviewedRoaster}
+~~~~~~
+
+~~~~~~json {cat:extractedPOJO}
+{
+    "ex:EndorsementShape": {
+        "ex:candidate": {
+            "roast date printing": true
+        },
+        "ex:stumptown": {
+            "name": "Stumptown Coffee Roasters",
+            "sourcing model": "tag:example.org,2026:coffee/DirectTrade",
+            "annual volume": 800,
+            "roast date printing": true,
+            "origin countries": [
+                "Ethiopia",
+                "Colombia"
+            ]
+        },
+        "ex:equalexchange": {
+            "name": "Equal Exchange",
+            "sourcing model": "tag:example.org,2026:coffee/FairTrade",
+            "annual volume": 900,
+            "roast date printing": true,
+            "origin countries": [
+                "Peru",
+                "Nicaragua",
+                "Mexico"
+            ]
+        },
+        "ex:folgers": {
+            "name": "Folgers",
+            "origin countries": "Multiple countries"
+        },
+        "ex:bluebottle": {
+            "name": "Blue Bottle Coffee",
+            "sourcing model": "tag:example.org,2026:coffee/DirectTrade",
+            "annual volume": 600,
+            "origin countries": [
+                "Kenya",
+                "Guatemala"
+            ]
+        }
+    },
+    "ex:DocketShape": {
+        "ex:vStumptown": {
+            "roaster": {
+                "name": "Stumptown Coffee Roasters",
+                "sourcing model": "tag:example.org,2026:coffee/DirectTrade",
+                "annual volume": 800,
+                "roast date printing": true,
+                "origin countries": [
+                    "Ethiopia",
+                    "Colombia"
+                ]
+            }
+        },
+        "ex:vEqualExchange": {
+            "roaster": {
+                "name": "Equal Exchange",
+                "sourcing model": "tag:example.org,2026:coffee/FairTrade",
+                "annual volume": 900,
+                "roast date printing": true,
+                "origin countries": [
+                    "Peru",
+                    "Nicaragua",
+                    "Mexico"
+                ]
+            }
+        }
+    }
+}
+~~~~~~
+
+Note what the flags do *not* say: they never declare a roaster "bad." Each names the missing or offending fact and the bar it must meet — the expertise lives in the shape, the repair lives in the message, and the verdict lives in the record. The docket shape shows the composition: `sh:node` lets one shape consume another's verdict, so the response layer only admits opinions about conforming inputs. An agent operating this document reads the same contract a human does: the violations are the work order, the POJO is the answer key — and the docket table is the signed output.
+
 <a id="self-validation"></a>
 
 # Self-Validation {=cat:self .cat:ShapeGraph label}
