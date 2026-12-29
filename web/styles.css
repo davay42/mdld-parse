@@ -2380,6 +2380,12 @@
         color: var(--text-secondary);
     }
 
+    .doc-actions {
+        display: flex;
+        gap: .4rem;
+        margin-top: .35rem;
+    }
+
     .transform-list {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));

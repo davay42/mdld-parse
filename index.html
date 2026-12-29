@@ -570,7 +570,10 @@
                 .find(el => el.dataset.iri === nodeId || el.dataset.iri === expanded);
             if (!el) return;
             el.classList.add('mdld-iri-focus');
-            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            // On narrow screens a centered scroll lands the IRI under the
+            // floating header — pin it to the top instead.
+            const mobile = window.matchMedia('(max-width: 768px)').matches;
+            el.scrollIntoView({ block: mobile ? 'start' : 'center', behavior: 'smooth' });
         }
 
         function openNodeFromHash() {
@@ -659,7 +662,12 @@
                     .sort((a, b) => (a.language ? (a.language === 'en' ? 1 : 2) : 0) - (b.language ? (b.language === 'en' ? 1 : 2) : 0) || a.value.length - b.value.length)[0];
                 subjectHtml = `<div class="doc-subject">${ref(primarySubject, names)}${comment ? `<p class="doc-comment">${escapeHtml(comment.value)}</p>` : ''}</div>`;
             }
-            el.innerHTML = `${subjectHtml}<div class="doc-counts">${quads.length} quads · ${nodes.size} nodes · ${links} links</div>`;
+            const actions = `<div class="doc-actions">
+                <button type="button" class="sheet-btn" data-doc-action="copy" title="Copy document text — MD-LD as written">Copy</button>
+                <button type="button" class="sheet-btn" data-doc-action="download" title="Download document text as .md">Download</button>
+                <button type="button" class="sheet-btn" data-doc-action="share" title="Share document text">Share</button>
+            </div>`;
+            el.innerHTML = `${subjectHtml}<div class="doc-counts">${quads.length} quads · ${nodes.size} nodes · ${links} links</div>${actions}`;
         }
         function resetPanels() {
             setRecordsCount(0, 0);
@@ -1415,6 +1423,32 @@
                 }
             } catch (error) {
                 showNotification(`Copy failed: ${error.message}`, 'error');
+            }
+        });
+
+        // Document card actions: the source text exactly as written — no
+        // conversion, no canonicalization. doc-stats re-renders each parse,
+        // so clicks are delegated from the stable view container.
+        document.getElementById('view-document').addEventListener('click', async (event) => {
+            const btn = event.target.closest('[data-doc-action]');
+            if (!btn) return;
+            const text = document.getElementById('editor').value;
+            const title = docs.list().find(d => d.id === activeId)?.title || 'document';
+            const action = btn.dataset.docAction;
+            if (action === 'copy') {
+                await copyText(text, 'Document');
+            } else if (action === 'download') {
+                downloadText(text, fileName('output.md'), 'text/markdown');
+            } else if (action === 'share') {
+                if (navigator.share) {
+                    try {
+                        await navigator.share({ title, text });
+                    } catch (err) {
+                        if (err?.name !== 'AbortError') await copyText(text, 'Document');
+                    }
+                } else {
+                    await copyText(text, 'Document');
+                }
             }
         });
 
