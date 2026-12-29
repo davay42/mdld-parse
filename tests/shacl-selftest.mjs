@@ -202,7 +202,11 @@ function canonJSON(v) {
         if (q.predicate.value !== RDFNS + 'type' || q.object.value !== SH + 'NodeShape' || seen.has(q.subject.value)) continue
         seen.add(q.subject.value)
         const s = q.subject.value
-        if (!quads.some(x => x.subject.value === s && x.predicate.value.startsWith(SH + 'target'))) continue
+        // Targeted shapes: explicit sh:target* or implicit class target
+        // (NodeShape + rdfs:Class — SHACL §2.1.3)
+        const hasTarget = quads.some(x => x.subject.value === s && x.predicate.value.startsWith(SH + 'target'))
+        const isClassShape = quads.some(x => x.subject.value === s && x.predicate.value === RDFNS + 'type' && x.object.value === 'http://www.w3.org/2000/01/rdf-schema#Class')
+        if (!hasTarget && !isClassShape) continue
         const shaped = {}
         for (const [focus, pojo] of Object.entries(report.records[s] ?? {})) shaped[short(focus)] = pojo
         actual[short(s)] = shaped

@@ -40,17 +40,17 @@ SHACL (Shapes Constraint Language) is a W3C standard for validating RDF graphs. 
 Let's create a simple shape for validating user accounts:
 
 ### Initial demo {=cat:demo/start .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Email is required` {cat:expectedViolationMessage} violation.
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Add an email address` {cat:expectedViolationMessage} violation.
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:users/>
 
 ## Garden Plot Signup {=ex:Users .sh:NodeShape label}
 We run the signup sheet for a community garden. Every [User] {+ex:User ?sh:targetClass} who takes a plot must give a [name] {+ex:UsernameRule ?sh:property sh:name} and an [email] {+ex:EmailRule ?sh:property sh:name} — we write to them about watering schedules.
 
-**Username is required** {=ex:UsernameRule .sh:PropertyShape sh:message}
+**Add a username** {=ex:UsernameRule .sh:PropertyShape sh:message}
 Our [username] {+ex:username ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
 
-**Email is required** {=ex:EmailRule .sh:PropertyShape sh:message}
+**Add an email address** {=ex:EmailRule .sh:PropertyShape sh:message}
 Our [email] {+ex:email ?sh:path} must have at least [1] {sh:minCount ^^xsd:integer} value.
 
 One signup gave a [name] — [Alice] {=ex:Alice .ex:User ex:username} — but never an email address, so the watering notices have nowhere to go.
@@ -112,6 +112,7 @@ These are targeting predicates that determine which nodes get validated (not con
 - [Target Node](#targeting-targetnode) {+sh:targetNode ?cat:includes .class:TargetingPredicate}
 - [Target Subjects](#targeting-targetsubjectsof) {+sh:targetSubjectsOf ?cat:includes .class:TargetingPredicate}
 - [Target Objects](#targeting-targetobjectsof) {+sh:targetObjectsOf ?cat:includes .class:TargetingPredicate}
+- [Implicit Class Target](#targeting-implicit-class) — a `sh:NodeShape` that is also an `rdfs:Class` targets its own instances
 
 <a id="targeting-targetclass"></a>
 
@@ -124,7 +125,7 @@ These are targeting predicates that determine which nodes get validated (not con
 The targetClass constraint targets all nodes that are instances of a specific RDF class. This example validates all Product instances for business requirements.
 
 ### Target Class Demo {=cat:demo/targetClass .cat:Demo ?cat:hasDemo}
-Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Product must have exactly one name` {cat:expectedViolationMessage}, `Product price must be positive` {cat:expectedViolationMessage} violations (InvalidProduct fails twice: missing name AND negative price; Service not validated since it's not a Product)
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Add a name` {cat:expectedViolationMessage}, `Set the price above zero` {cat:expectedViolationMessage} violations (InvalidProduct fails twice: missing name AND negative price; Service not validated since it's not a Product)
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:targeting/>
 
@@ -132,9 +133,9 @@ Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Product must h
 
 Targets all [Product] {+ex:Product ?sh:targetClass} instances to validate core product requirements: [name] {+#productName ?sh:property sh:name} and [price] {+#productPrice ?sh:property sh:name}.
 
-**Product must have exactly one name** {=#productName .sh:PropertyShape sh:message} requires the [name] {+ex:name ?sh:path} property to have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
+**Add a name — products have exactly one** {=#productName .sh:PropertyShape sh:message} requires the [name] {+ex:name ?sh:path} property to have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
 
-**Product price must be positive** {=#productPrice .sh:PropertyShape sh:message} requires the [price] {+ex:price ?sh:path} property to be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
+**Set the price above zero** {=#productPrice .sh:PropertyShape sh:message} requires the [price] {+ex:price ?sh:path} property to be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
 
 ---
 
@@ -213,6 +214,96 @@ Every [instance] {+ex:Class ?sh:targetClass} is validated by this shape.
 - ❌ Not considering performance for large datasets
 - ❌ Overusing target class when target node would be more appropriate
 
+<a id="targeting-implicit-class"></a>
+
+# Implicit Class Target {=rdfs:Class .class:TargetingMechanism label}
+
+> A shape that is also an `rdfs:Class` is a targetClass of itself (SHACL §2.1.3.3) — every instance of the class is validated with no `sh:targetClass` declaration at all. {comment}
+
+---
+
+This is the tightest form of shape authoring: **the class and its shape are the same node**. There is no separate shape document to drift out of sync and no target declaration to forget — typing an instance `.ex:PowerTool` both places it in the ontology and subjects it to the class's own rules. Paired with `sh:closed`, the result is a sealed contract: every quad an instance carries is either declared by the shape or a violation.
+
+The demo below defines a small lending-library ontology in which each class *is* its shape. `ex:PowerTool` and `ex:HandTool` are ordinary RDF classes — and simultaneously the NodeShapes that validate their instances. `ex:sander` is a PowerTool carrying an undeclared `ex:weight`, so the sealed class flags it; `ex:saw` merely misses its required `voltage`. `ex:workbench` is never validated because it belongs to no shaped class. In the records projection, only conforming members appear — `sander` lives in the flag layer, not the table.
+
+### Implicit Class Target Demo {=cat:demo/implicitClassTarget .cat:Demo ?cat:hasDemo}
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `every power tool declares one` {cat:expectedViolationMessage}, `power tools are sealed` {cat:expectedViolationMessage} (sander fails sh:closed — undeclared weight; saw fails sh:minCount — missing voltage; workbench is not an instance of any shaped class)
+~~~~~~md {cat:demo}
+[ex] <tag:example.com,2026:toolkit/>
+
+### Power Tool {=ex:PowerTool .Class .sh:NodeShape label}
+
+Every member of this class is a power tool that declares a [name] {+ex:PowerTool#name ?sh:property sh:name} and a [voltage] {+ex:PowerTool#voltage ?sh:property sh:name} — and nothing else, because [true] {sh:closed ^^xsd:boolean} seals the class. Labels stay exempt through [ignored properties] {+ex:PowerTool#ignored ?sh:ignoredProperties}. [Remove undeclared properties from {$focusNode} — power tools are sealed] {sh:message}
+
+#### Name {=ex:PowerTool#name .sh:PropertyShape}
+[name] {sh:name}
+[string] {+xsd:string ?sh:datatype}
+[name] {+ex:name ?sh:path}
+[1] {sh:minCount sh:maxCount ^^xsd:integer}
+[Add the missing {$path} — every power tool declares one] {sh:message}
+
+#### Voltage {=ex:PowerTool#voltage .sh:PropertyShape}
+[voltage] {sh:name}
+[integer] {+xsd:integer ?sh:datatype}
+[voltage] {+ex:voltage ?sh:path}
+[1] {sh:minCount sh:maxCount ^^xsd:integer}
+[Add the missing {$path} — every power tool declares one] {sh:message}
+
+#### Ignored properties {=ex:PowerTool#ignored}
+[label] {+label ?rdf:first}
+[nil] {+rdf:nil ?rdf:rest}
+
+### Hand Tool {=ex:HandTool .Class .sh:NodeShape label}
+
+Every member of this class is a hand tool that declares a [name] {+ex:HandTool#name ?sh:property sh:name}.
+
+#### Name {=ex:HandTool#name .sh:PropertyShape}
+[name] {sh:name}
+[string] {+xsd:string ?sh:datatype}
+[name] {+ex:name ?sh:path}
+[1] {sh:minCount sh:maxCount ^^xsd:integer}
+[Add the missing {$path} — every hand tool declares one] {sh:message}
+
+## Test Data {=ex:data .Container}
+
+### DeWalt DCD771 {=ex:drill .ex:PowerTool label}
+[Drill] {ex:name}
+[20] {ex:voltage ^^xsd:integer}
+
+### Claw hammer {=ex:hammer .ex:HandTool label}
+[Hammer] {ex:name}
+
+### Black+Decker sheet sander {=ex:sander .ex:PowerTool label}
+[Sander] {ex:name}
+[20] {ex:voltage ^^xsd:integer}
+[2.9] {ex:weight ^^xsd:decimal}
+
+### Skil worm drive {=ex:saw .ex:PowerTool label}
+[Saw] {ex:name}
+
+### Workbench {=ex:workbench label}
+[Workbench] {ex:name}
+~~~~~~
+
+~~~~~~json {cat:extractedPOJO}
+{
+    "ex:PowerTool": {
+        "ex:drill": {
+            "name": "Drill",
+            "voltage": 20
+        },
+        "ex:saw": {
+            "name": "Saw"
+        }
+    },
+    "ex:HandTool": {
+        "ex:hammer": {
+            "name": "Hammer"
+        }
+    }
+}
+~~~~~~
+
 <a id="targeting-targetnode"></a>
 
 # Target Node {=sh:targetNode .class:TargetingMechanism label}
@@ -224,7 +315,7 @@ Every [instance] {+ex:Class ?sh:targetClass} is validated by this shape.
 The targetNode constraint targets specific individual nodes for validation. This example demonstrates critical infrastructure and executive validation scenarios.
 
 ### Target Node Demo {=cat:demo/targetNode .cat:Demo ?cat:hasDemo}
-**Expected Result:** [3] {cat:expectedViolations ^^xsd:integer} violation(s): `Main database must be online` {cat:expectedViolationMessage}, `Database uptime must be at least 99.9%` {cat:expectedViolationMessage}, `CEO must have top-secret security clearance` {cat:expectedViolationMessage} violations (MainDatabase fails twice: status offline AND uptime < 99.9%; CEO fails: clearance is secret not top-secret; BackupDatabase and CFO not validated as they're not targeted)
+**Expected Result:** [3] {cat:expectedViolations ^^xsd:integer} violation(s): `Set main database status to online` {cat:expectedViolationMessage}, `Raise database uptime to at least 99.9%` {cat:expectedViolationMessage}, `Set CEO clearance to top-secret` {cat:expectedViolationMessage} violations (MainDatabase fails twice: status offline AND uptime < 99.9%; CEO fails: clearance is secret not top-secret; BackupDatabase and CFO not validated as they're not targeted)
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:targeting/>
 
@@ -232,15 +323,15 @@ The targetNode constraint targets specific individual nodes for validation. This
 
 The **Database Validation Shape** {=ex:DatabaseValidationShape .sh:NodeShape label} targets the [Main Database] {+ex:MainDatabase ?sh:targetNode} for critical infrastructure validation: [status] {+#databaseStatus ?sh:property sh:name} and [uptime] {+#databaseUptime ?sh:property sh:name}.
 
-**Main database must be online** {=#databaseStatus .sh:PropertyShape sh:message} requires the [status] {+ex:status ?sh:path} property to be exactly [online] {sh:hasValue}.
+**Set main database status to online** {=#databaseStatus .sh:PropertyShape sh:message} requires the [status] {+ex:status ?sh:path} property to be exactly [online] {sh:hasValue}.
 
-**Database uptime must be at least 99.9%** {=#databaseUptime .sh:PropertyShape sh:message} that requires the [uptime] {+ex:uptime ?sh:path} property to be at least [99.9] {sh:minInclusive ^^xsd:decimal}.
+**Raise database uptime to at least 99.9%** {=#databaseUptime .sh:PropertyShape sh:message} that requires the [uptime] {+ex:uptime ?sh:path} property to be at least [99.9] {sh:minInclusive ^^xsd:decimal}.
 
 ## Executive Validation Demo
 
 **CEO Validation Shape** {=ex:CEOValidationShape .sh:NodeShape label} targets the [CEO] {+ex:CEO ?sh:targetNode} for [executive] {+#executiveClearance ?sh:property sh:name} level clearance.
 
-**CEO must have top-secret security clearance** {=#executiveClearance .sh:PropertyShape sh:message} requires the [securityClearance] {+ex:securityClearance ?sh:path} property to be exactly [top-secret] {sh:hasValue}.
+**Set CEO clearance to top-secret** {=#executiveClearance .sh:PropertyShape sh:message} requires the [securityClearance] {+ex:securityClearance ?sh:path} property to be exactly [top-secret] {sh:hasValue}.
 
 ---
 
@@ -322,7 +413,7 @@ Target node targets specific individual nodes identified by their IRI for precis
 The targetSubjectsOf constraint targets all subjects (nodes) that have a specific property pointing to any value. This example demonstrates management and approval scenarios where we validate entities that initiate relationships.
 
 ### Target Subjects Of Demo {=cat:demo/targetSubjectsOf .cat:Demo ?cat:hasDemo }
-**Expected Result:** `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Managers must have level 3 or higher` {cat:expectedViolationMessage}, `Managers can oversee at most 10 team members` {cat:expectedViolationMessage}, `Approvers must have authority level 2 or higher` {cat:expectedViolationMessage} violations (EngineeringManager fails twice: level < 3 AND teamSize > 10; FinanceApprover fails: authority < 2; JuniorDeveloper and RegularEmployee not validated as they don't initiate the relationships)
+**Expected Result:** `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Set manager level to 3 or higher` {cat:expectedViolationMessage}, `Reduce manager team size to at most 10` {cat:expectedViolationMessage}, `Set approver authority to 2 or higher` {cat:expectedViolationMessage} violations (EngineeringManager fails twice: level < 3 AND teamSize > 10; FinanceApprover fails: authority < 2; JuniorDeveloper and RegularEmployee not validated as they don't initiate the relationships)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:targeting/>
 
@@ -330,15 +421,15 @@ The targetSubjectsOf constraint targets all subjects (nodes) that have a specifi
 
 The **Manager Validation Shape** {=ex:ManagerValidationShape .sh:NodeShape label} targets all [managers] {+ex:manages ?sh:targetSubjectsOf} of the manages relationship to validate management requirements: [level] {+#managementLevel ?sh:property sh:name} and [teamSize] {+#teamSize ?sh:property sh:name}.
 
-**Managers must have level 3 or higher** {=#managementLevel .sh:PropertyShape sh:message} requires the [level] {+ex:level ?sh:path} property to be at least [3] {sh:minInclusive ^^xsd:integer}.
+**Set manager level to 3 or higher** {=#managementLevel .sh:PropertyShape sh:message} requires the [level] {+ex:level ?sh:path} property to be at least [3] {sh:minInclusive ^^xsd:integer}.
 
-**Managers can oversee at most 10 team members** {=#teamSize .sh:PropertyShape sh:message} that requires the [teamSize] {+ex:teamSize ?sh:path} property to be at most [10] {sh:maxInclusive ^^xsd:integer}.
+**Reduce manager team size to at most 10** {=#teamSize .sh:PropertyShape sh:message} that requires the [teamSize] {+ex:teamSize ?sh:path} property to be at most [10] {sh:maxInclusive ^^xsd:integer}.
 
 ## Approval Validation Demo
 
 **Approver Validation Shape** {=ex:ApproverValidationShape .sh:NodeShape label} targets all [approvers] {+ex:approves ?sh:targetSubjectsOf} of the approves relationship to validate approval [authority] {+#approvalAuthority ?sh:property sh:name}.
 
-**Approvers must have authority level 2 or higher** {=#approvalAuthority .sh:PropertyShape sh:message} requires the [authority] {+ex:authority ?sh:path} property to be at least [2] {sh:minInclusive ^^xsd:integer}.
+**Set approver authority to 2 or higher** {=#approvalAuthority .sh:PropertyShape sh:message} requires the [authority] {+ex:authority ?sh:path} property to be at least [2] {sh:minInclusive ^^xsd:integer}.
 
 ---
 
@@ -442,7 +533,7 @@ Every subject of our [property] {+ex:property ?sh:targetSubjectsOf} is validated
 The targetObjectsOf constraint targets all objects (nodes) that are referenced by a specific property. This example demonstrates team membership and product reference scenarios where we validate entities that are referenced by others.
 
 ### Target Objects Of Demo {=cat:demo/targetObjectsOf .cat:Demo ?cat:hasDemo label}
-**Expected Result:** `4` {cat:expectedViolations ^^xsd:integer} violation(s): `Team members must not exceed 40 hours workload` {cat:expectedViolationMessage}, `Team members must be active` {cat:expectedViolationMessage}, `Referenced products must be available` {cat:expectedViolationMessage}, `Referenced products must cost $1000 or less` {cat:expectedViolationMessage} violations (EngineeringTeam fails twice: workload > 40 AND status inactive; ExpensiveProduct fails twice: price > 1000 AND unavailable; QATeam and AffordableProduct pass; developers and orders not validated as they're subjects, not objects)
+**Expected Result:** `4` {cat:expectedViolations ^^xsd:integer} violation(s): `Reduce team workload to at most 40 hours` {cat:expectedViolationMessage}, `Set team member status to active` {cat:expectedViolationMessage}, `Mark referenced products as available` {cat:expectedViolationMessage}, `Reduce referenced product price to $1000 or less` {cat:expectedViolationMessage} violations (EngineeringTeam fails twice: workload > 40 AND status inactive; ExpensiveProduct fails twice: price > 1000 AND unavailable; QATeam and AffordableProduct pass; developers and orders not validated as they're subjects, not objects)
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:targeting/>
 
@@ -450,17 +541,17 @@ The targetObjectsOf constraint targets all objects (nodes) that are referenced b
 
 The **Team Member Validation Shape** {=ex:TeamMemberValidationShape .sh:NodeShape label} targets all [team members] {+ex:memberOf ?sh:targetObjectsOf} to validate team membership requirements: [workload] {+#workloadRule ?sh:property sh:name} and [status] {+#activeStatus ?sh:property sh:name}.
 
-**Team members must not exceed 40 hours workload** {=#workloadRule .sh:PropertyShape sh:message} requires the [workload] {+ex:workload ?sh:path} property to be at most [40] {sh:maxInclusive ^^xsd:integer}.
+**Reduce team workload to at most 40 hours** {=#workloadRule .sh:PropertyShape sh:message} requires the [workload] {+ex:workload ?sh:path} property to be at most [40] {sh:maxInclusive ^^xsd:integer}.
 
-**Team members must be active** {=#activeStatus .sh:PropertyShape sh:message} that requires the [status] {+ex:status ?sh:path} property to be exactly [active] {sh:hasValue}.
+**Set team member status to active** {=#activeStatus .sh:PropertyShape sh:message} that requires the [status] {+ex:status ?sh:path} property to be exactly [active] {sh:hasValue}.
 
 ## Product Reference Demo
 
 **Referenced Product Validation Shape** {=ex:ReferencedProductValidationShape .sh:NodeShape label} targets all [referenced products] {+ex:references ?sh:targetObjectsOf} to validate product reference requirements: [availability] {+#productAvailability ?sh:property sh:name} and [price] {+#productPrice ?sh:property sh:name}.
 
-**Referenced products must be available** {=#productAvailability .sh:PropertyShape sh:message} requires the [available] {+ex:available ?sh:path} property to be exactly [true] {sh:hasValue}.
+**Mark referenced products as available** {=#productAvailability .sh:PropertyShape sh:message} requires the [available] {+ex:available ?sh:path} property to be exactly [true] {sh:hasValue}.
 
-**Referenced products must cost $1000 or less** {=#productPrice .sh:PropertyShape sh:message} that requires the [price] {+ex:price ?sh:path} property to be at most [1000.00] {sh:maxInclusive ^^xsd:decimal}.
+**Reduce referenced product price to $1000 or less** {=#productPrice .sh:PropertyShape sh:message} that requires the [price] {+ex:price ?sh:path} property to be at most [1000.00] {sh:maxInclusive ^^xsd:decimal}.
 
 ---
 
@@ -714,7 +805,7 @@ MD-LD expresses path structures with IRIs instead of blank nodes — `sh:path` p
 - Zero or One Path {+sh:zeroOrOnePath ?cat:includes .class:PropertyPath}
 
 ### Property Path Demo {=cat:demo/paths .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Email is required via primary or work address` {cat:expectedViolationMessage} violation (Eve fails because she has neither ex:email nor ex:workEmail; the alternativePath structure is an IRI, not a blank node)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Add a primary or work email address` {cat:expectedViolationMessage} violation (Eve fails because she has neither ex:email nor ex:workEmail; the alternativePath structure is an IRI, not a blank node)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:paths/>
 
@@ -722,7 +813,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Email is requi
 
 We register patients at a small clinic. Every [contact] {+ex:Contact ?sh:targetClass} must be reachable at [email] {+ex:EmailRule ?sh:property sh:name} — we accept it at either address on file.
 
-**Email is required via primary or work address** {=ex:EmailRule .sh:PropertyShape sh:message}
+**Add a primary or work email address** {=ex:EmailRule .sh:PropertyShape sh:message}
 Some [reachable email] {+ex:emailPath ?sh:path} must exist — at least [1] {sh:minCount ^^xsd:integer}.
 
 **Email path alternatives** {=ex:emailPath}
@@ -760,7 +851,7 @@ Only leaves a phone number [555-0100] {ex:phone} — no email on file at all, fa
 ~~~~~~
 
 ### Inverse Path Demo {=cat:demo/inversePath .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Expected exactly 2048 pitch-class sets` {cat:expectedViolationMessage} violation. The shape targets the `ex:Set` class node itself; `ex:inverseTypePath` walks `sh:inversePath rdf:type` backward to the two set instances, so the count is 2 rather than 2048.
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set the pitch-class count to exactly 2048` {cat:expectedViolationMessage} violation. The shape targets the `ex:Set` class node itself; `ex:inverseTypePath` walks `sh:inversePath rdf:type` backward to the two set instances, so the count is 2 rather than 2048.
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:chroma/>
 
@@ -798,7 +889,7 @@ This path walks backward along [the type predicate] {+rdf:type ?sh:inversePath}.
 
 ## Inverse type count {=ex:inverseTypeProp .sh:PropertyShape label}
 
-The reported field is [type] {sh:name} and follows [the inverse type path] {+ex:inverseTypePath ?sh:path}. The class must contain exactly [2048] {sh:minCount ^^xsd:integer} and no more than [2048] {sh:maxCount ^^xsd:integer} members; otherwise report [Expected exactly 2048 pitch-class sets] {sh:message}.
+The reported field is [type] {sh:name} and follows [the inverse type path] {+ex:inverseTypePath ?sh:path}. The class must contain exactly [2048] {sh:minCount ^^xsd:integer} and no more than [2048] {sh:maxCount ^^xsd:integer} members; otherwise report [Set the pitch-class count to exactly 2048] {sh:message}.
 
 ## Unison {=ex:100000000000 .ex:Set label}
 
@@ -830,7 +921,7 @@ The minor-second ditone set has chroma vector [110000000000] {ex:value}, decimal
 ~~~~~~
 
 ### Transitive Path Demo {=cat:demo/transitivePath .cat:Demo ?cat:hasDemo}
-Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Atlas must catalog exactly 4 entities` {cat:expectedViolationMessage}, `Every entity must roll up to exactly one category` {cat:expectedViolationMessage} violations (the census walks the whole subtree via zeroOrMorePath but only counts values conforming to the entity shape — 3 reachable entities, not the 4 the registry expects; the orphaned fourth entity also fails its category rollup)
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Catalog exactly 4 entities in Atlas` {cat:expectedViolationMessage}, `Give every entity exactly one category` {cat:expectedViolationMessage} violations (the census walks the whole subtree via zeroOrMorePath but only counts values conforming to the entity shape — 3 reachable entities, not the 4 the registry expects; the orphaned fourth entity also fails its category rollup)
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:taxonomy/>
 
@@ -869,7 +960,7 @@ We audit the [atlas] {+ex:Atlas ?sh:targetNode} itself rather than each member: 
 The field named [contents] {sh:name} follows [the subtree path] {+ex:allContents ?sh:path} and must number exactly [8] {sh:minCount ^^xsd:integer} nodes, never more than [8] {sh:maxCount ^^xsd:integer} — the walk includes the atlas itself.
 
 ## Entity census {=ex:entityCensus .sh:PropertyShape}
-Otherwise report [Atlas must catalog exactly 4 entities] {sh:message}: the field named [entities] {sh:name} follows the same [subtree path] {+ex:allContents ?sh:path} and must number exactly [4] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} entities conforming to the **Entity Shape** {=ex:EntityShape .sh:NodeShape ?sh:qualifiedValueShape}.
+Otherwise report [Catalog exactly 4 entities in Atlas] {sh:message}: the field named [entities] {sh:name} follows the same [subtree path] {+ex:allContents ?sh:path} and must number exactly [4] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} entities conforming to the **Entity Shape** {=ex:EntityShape .sh:NodeShape ?sh:qualifiedValueShape}.
 
 ## Subtree path {=ex:allContents}
 [Zero or more] {+ex:contains ?sh:zeroOrMorePath} hops along the containment edge reach the atlas itself and every descendant.
@@ -878,7 +969,7 @@ Otherwise report [Atlas must catalog exactly 4 entities] {sh:message}: the field
 Nodes typed as [entities] {+ex:Entity ?sh:targetClass} must be [entities] {+ex:Entity ?sh:class} and file exactly one [category] {+ex:categoryRule ?sh:property}.
 
 ## Category rollup {=ex:categoryRule .sh:PropertyShape}
-The field named [category] {sh:name} follows [the rollup path] {+ex:categoryPath ?sh:path}: exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}. Otherwise report [Every entity must roll up to exactly one category] {sh:message}.
+The field named [category] {sh:name} follows [the rollup path] {+ex:categoryPath ?sh:path}: exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}. Otherwise report [Give every entity exactly one category] {sh:message}.
 
 ## Rollup path {=ex:categoryPath .rdf:List label}
 A two-step path upward: [parent hop] {+ex:parentStep ?rdf:first}, [rest] {=ex:categoryRest ?rdf:rest} by [parent hop] {+ex:parentStep ?rdf:first} and [end] {+rdf:nil ?rdf:rest}.
@@ -997,7 +1088,7 @@ SHACL-AF and SHACL-SPARQL extension terms — not covered by this catalog:
 The class constraint ensures property values are instances of a specific RDF class. This example validates that employee managers must be Person instances.
 
 ### Class Demo {=cat:demo/class .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Manager must be a Person instance, got robot.` {cat:expectedViolationMessage} violation (InvalidEmployee fails because manager is not a Person)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Point manager at a Person instance` {cat:expectedViolationMessage} violation (InvalidEmployee fails because manager is not a Person)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:class/>
 
@@ -1005,7 +1096,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Manager must b
 
 We are the staff directory of a twelve-person bookkeeping firm. Every [employee] {+member ?sh:targetObjectsOf} on file reports to a **manager** {+#managerClass ?sh:property sh:name} — and that manager must be a real person, because somebody once typed "Robot" as a placeholder and it stuck.
 
-**Manager must be a Person instance, got {$value}.** {=#managerClass .sh:PropertyShape sh:message}
+**Point manager at a Person instance — got {$value}.** {=#managerClass .sh:PropertyShape sh:message}
 The [manager] {+ex:manager ?sh:path} property must point at a record typed as a [Person] {+ex:Person ?sh:class}.
 
 ## Test Data {=ex:data .Container}
@@ -1079,7 +1170,7 @@ Our [value] {+ex:propertyName ?sh:path} must be an instance of [Class] {+ex:Clas
 The datatype constraint ensures literal values have the correct datatype. This example validates that product prices must be decimal values.
 
 ### Data Type Demo {=cat:demo/datatype .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Price must be decimal — got 29.99 at price.` {cat:expectedViolationMessage} violation (InvalidProduct fails because price is string, not decimal)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set price to a decimal` {cat:expectedViolationMessage} violation (InvalidProduct fails because price is string, not decimal)
 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:datatype/>
@@ -1088,7 +1179,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Price must be 
 
 We are the catalog for a small hardware store. Every product we stock — [Valid Product] {+ex:ValidProduct ?sh:targetNode} and the [Invalid Product] {+ex:InvalidProduct ?sh:targetNode} — must carry a **price** {+#priceDecimal ?sh:property sh:name} that is a real number, not a string that merely looks like one.
 
-## Price must be decimal — got {$value} at {$path}. {=#priceDecimal .sh:PropertyShape sh:message}
+## Set price to a decimal — got {$value} at {$path}. {=#priceDecimal .sh:PropertyShape sh:message}
 Our [price] {+ex:price ?sh:path} must be typed as [decimal] {+xsd:decimal ?sh:datatype}.
 
 ## Test Data {=ex:data .Container}
@@ -1161,7 +1252,7 @@ Our [value] {+ex:propertyName ?sh:path} must be a [value] {+xsd:string ?sh:datat
 The nodeKind constraint expects a node to be of a specific kind (blank node, IRI, or literal). This example validates that content must be literal and references must be IRIs.
 
 ### Node Kind Demo {=cat:demo/nodekind .cat:Demo ?cat:hasDemo}
-Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Content must be literal.` {cat:expectedViolationMessage}, `Reference must be IRI.` {cat:expectedViolationMessage} violations (InvalidDocument fails twice: content is IRI not literal, reference is text not IRI)
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Set content to a literal value` {cat:expectedViolationMessage}, `Point reference at an IRI` {cat:expectedViolationMessage} violations (InvalidDocument fails twice: content is IRI not literal, reference is text not IRI)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:nodekind/>
 
@@ -1169,10 +1260,10 @@ Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Content must b
 
 We keep two documents on file — [Valid Document] {+ex:ValidDocument ?sh:targetNode} and [Invalid Document] {+ex:InvalidDocument ?sh:targetNode} — each carrying literal **content** {+#contentLiteral ?sh:property sh:name} and an IRI **reference** {+#referenceIRI ?sh:property sh:name}.
 
-## Content must be literal. {=#contentLiteral .sh:PropertyShape sh:message}
+## Set content to a literal value. {=#contentLiteral .sh:PropertyShape sh:message}
 Our [content] {+ex:content ?sh:path} must be typed as a [Literal] {+sh:Literal ?sh:nodeKind} — text, not a link.
 
-## Reference must be IRI. {=#referenceIRI .sh:PropertyShape sh:message}
+## Point reference at an IRI. {=#referenceIRI .sh:PropertyShape sh:message}
 Our [reference] {+ex:reference ?sh:path} must be an [IRI] {+sh:IRI ?sh:nodeKind} — a link, not a string.
 
 ## Test Data {=ex:data .Container}
@@ -1250,7 +1341,7 @@ Our [value] {+ex:propertyName ?sh:path} must be a [IRI] {+sh:IRI ?sh:nodeKind}.
 Count constraints specify the minimum and maximum number of values a property must have. This example validates that email must be exactly one value.
 
 ### Count Demo {=cat:demo/count .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Email must be exactly one.` {cat:expectedViolationMessage} violation (InvalidPerson fails because it has two emails instead of one)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Keep exactly one email` {cat:expectedViolationMessage} violation (InvalidPerson fails because it has two emails instead of one)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:count/>
 
@@ -1258,7 +1349,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Email must be 
 
 We publish a member directory where every [member] {+member ?sh:targetObjectsOf} lists exactly one **email** {+#emailExact ?sh:property sh:name} — one address per person, no duplicates, no gaps.
 
-## Email must be exactly one. {=#emailExact .sh:PropertyShape sh:message}
+## Keep exactly one email. {=#emailExact .sh:PropertyShape sh:message}
 Each [email] {+ex:email ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time.
 
 ## Test Data {=ex:data .Container}
@@ -1342,7 +1433,7 @@ Our [value] {+ex:propertyName ?sh:path} must have at least [1] {sh:minCount ^^xs
 Range constraints specify minimum and maximum values for numeric or date properties. This example validates that product prices must be between 10 and 100 inclusive.
 
 ### Range Demo {=cat:demo/range .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Price must be between 10 and 100 inclusive.` {cat:expectedViolationMessage} violation (InvalidProduct fails because price is 5, below the minimum of 10)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set price between 10 and 100 inclusive` {cat:expectedViolationMessage} violation (InvalidProduct fails because price is 5, below the minimum of 10)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:range/>
 
@@ -1350,7 +1441,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Price must be 
 
 We are the price list for a small print shop. Every [product] {+member ?sh:targetObjectsOf} we sell must carry a **price** {+#priceRange ?sh:property sh:name} that makes business sense — nobody buys a banner for five cents or five thousand dollars.
 
-## Price must be between 10 and 100 inclusive. {=#priceRange .sh:PropertyShape sh:message}
+## Set price between 10 and 100 inclusive. {=#priceRange .sh:PropertyShape sh:message}
 Our [price] {+ex:price ?sh:path} must be at least [10] {sh:minInclusive ^^xsd:decimal} and at most [100] {sh:maxInclusive ^^xsd:decimal}.
 
 ## Test Data {=ex:data .Container}
@@ -1427,7 +1518,7 @@ Also provides [Less than or equals] {+sh:lessThanOrEquals .class:ComparisonConst
 Comparison constraints validate property values against reference nodes using comparison operators. This example validates that order dates must be before shipping dates.
 
 ### Comparison Demo {=cat:demo/comparison .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Order date must be before shipping date.` {cat:expectedViolationMessage} violation (InvalidOrder fails because order date is after shipping date)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set order date before shipping date` {cat:expectedViolationMessage} violation (InvalidOrder fails because order date is after shipping date)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:comparison/>
 
@@ -1435,7 +1526,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Order date mus
 
 We keep the order book for a neighborhood bakery. Every [order] {+member ?sh:targetObjectsOf} must record its order date before shipping date, kept as [orderDate] {+#orderDateRule ?sh:property sh:name} — you cannot ship a cake before you bake the order.
 
-## Order date must be before shipping date. {=#orderDateRule .sh:PropertyShape sh:message}
+## Set order date before shipping date. {=#orderDateRule .sh:PropertyShape sh:message}
 Our [order date] {+ex:orderDate ?sh:path} must come before the [shipping date] {+ex:shippingDate ?sh:lessThan}.
 
 ## Test Data {=ex:data .Container}
@@ -1509,7 +1600,7 @@ Our [value] {+ex:propertyName ?sh:path} must be [below] {+ex:reference ?sh:lessT
 The disjoint constraint ensures that values of a property are disjoint with values of another property. This example validates that preferred labels must be different from alternative labels.
 
 ### Disjoint Demo {=cat:demo/disjoint .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Preferred labels must be different from alternative labels.` {cat:expectedViolationMessage} violation (Germany fails because preferred and alternative labels are the same)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Change preferred labels to differ from alternative labels` {cat:expectedViolationMessage} violation (Germany fails because preferred and alternative labels are the same)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:disjoint/>
 
@@ -1517,7 +1608,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Preferred labe
 
 We catalog exhibits for a small natural-history museum. Every [item] {+member ?sh:targetObjectsOf} gets a preferred label, kept as [prefLabel] {+#disjointRule ?sh:property sh:name}, and any **alternative labels** {+ex:altLabel ?sh:disjoint} it is also known by — but an alternative can't just repeat the preferred one.
 
-## Preferred labels must be different from alternative labels. {=#disjointRule .sh:PropertyShape sh:message}
+## Change preferred labels to differ from alternative labels. {=#disjointRule .sh:PropertyShape sh:message}
 Our [preferred labels] {+ex:prefLabel ?sh:path} must never overlap with the [alternative labels] {+ex:altLabel ?sh:disjoint}.
 
 ## Test Data {=ex:data .Container}
@@ -1663,13 +1754,13 @@ Cancelled last month — status [deleted] {ex:status}, matches the forbidden sha
 The AND constraint requires all specified constraints to be satisfied. This example validates that products must have both a price and a category.
 
 ### AND Demo {=cat:demo/and .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Product must have price and category` {cat:expectedViolationMessage} violation (MissingPriceProduct fails because it lacks price)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Add price and category` {cat:expectedViolationMessage} violation (MissingPriceProduct fails because it lacks price)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:and/>
 
 ## Vendor Sign-up Shape {=ex:ProductValidationShape .sh:NodeShape label}
 
-We run vendor sign-up for a weekend farmers market. Every [vendor] {+member ?sh:targetObjectsOf} must satisfy **Product must have price and category** {sh:message} — an application without both isn't an application.
+We run vendor sign-up for a weekend farmers market. Every [vendor] {+member ?sh:targetObjectsOf} must satisfy **Add price and category to the product** {sh:message} — an application without both isn't an application.
 
 **Constraints List** {=ex:and-l1 ?sh:and .rdf:List}: [Price Required] {+ex:priceRequired ?rdf:first}, then [followed] {=ex:and-l2 ?rdf:rest} by [Category Required] {+ex:categoryRequired ?rdf:first} and [nil] {+rdf:nil ?rdf:rest}. {=}
 
@@ -1741,13 +1832,13 @@ Selling from the [baked goods] {ex:category} stall but never listed a [price] {e
 The OR constraint requires at least one of the specified constraints to be satisfied. This example validates that a contact must be either an email (contains @) or a phone number (contains -).
 
 ### OR Demo {=cat:demo/or .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Contact must be email or phone` {cat:expectedViolationMessage} violation (InvalidContact fails because it matches neither email nor phone pattern)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Add an email or phone contact` {cat:expectedViolationMessage} violation (InvalidContact fails because it matches neither email nor phone pattern)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:or/>
 
 ## Dog-Walking Contact Card {=ex:ContactValidationShape .sh:NodeShape label}
 
-We are the contact card for a dog-walking service. Every [client] {+member ?sh:targetObjectsOf} must leave us **Contact must be email or phone** {sh:message} — an email address or a phone number, whichever they prefer, but at least one way to reach them.
+We are the contact card for a dog-walking service. Every [client] {+member ?sh:targetObjectsOf} must leave us **Add an email or phone contact** {sh:message} — an email address or a phone number, whichever they prefer, but at least one way to reach them.
 
 **Options List** {=ex:or-l1 ?sh:or .rdf:List}: [Email Contact] {+ex:emailContact ?rdf:first}, then [followed] {=ex:or-l2 ?rdf:rest} by [Phone Contact] {+ex:phoneContact ?rdf:first} and [nil] {+rdf:nil ?rdf:rest}. {=}
 
@@ -1826,13 +1917,13 @@ All we have is [invalid] {ex:contact} — no @, no digits, unreachable, fails.
 The XONE constraint requires exactly one of the specified constraints to be satisfied. This example validates that a role must be exactly one type (admin or user), not both and not neither.
 
 ### XONE Demo {=cat:demo/xone .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Role must be exactly one type` {cat:expectedViolationMessage} violation (NoRole fails because it matches neither admin nor user)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Assign exactly one role type` {cat:expectedViolationMessage} violation (NoRole fails because it matches neither admin nor user)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:xone/>
 
 ## Tool Library Passes {=ex:RoleValidationShape .sh:NodeShape label}
 
-We issue membership passes for a community tool-lending library. Every [member] {+member ?sh:targetObjectsOf} must satisfy **Role must be exactly one type** {sh:message} — admin or regular user, one badge, not two, not none.
+We issue membership passes for a community tool-lending library. Every [member] {+member ?sh:targetObjectsOf} must satisfy **Assign exactly one role type** {sh:message} — admin or regular user, one badge, not two, not none.
 
 **Options List** {=ex:xone-l1 ?sh:xone .rdf:List}: [Admin Role] {+ex:adminRole ?rdf:first}, then [followed] {=ex:xone-l2 ?rdf:rest} by [User Role] {+ex:userRole ?rdf:first} and [nil] {+rdf:nil ?rdf:rest}. {=}
 
@@ -1913,7 +2004,7 @@ Showing up as [guest] {ex:role} — neither badge type, fails.
 Length constraints specify the minimum and maximum length of string values. This example validates that usernames must be between 3 and 20 characters.
 
 ### Length Demo {=cat:demo/length .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Username must be 3-20 characters.` {cat:expectedViolationMessage} violation (InvalidUser fails because username is only 2 characters, below the minimum of 3)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set username length between 3 and 20 characters` {cat:expectedViolationMessage} violation (InvalidUser fails because username is only 2 characters, below the minimum of 3)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:length/>
 
@@ -1921,7 +2012,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Username must 
 
 We run a neighborhood makerspace, and every [member] {+member ?sh:targetObjectsOf} gets a door badge. The **username** {+#usernameLength ?sh:property sh:name} printed on it must be 3–20 characters — long enough to be distinct, short enough to fit the badge.
 
-## Username must be 3-20 characters. {=#usernameLength .sh:PropertyShape sh:message}
+## Set username length between 3 and 20 characters. {=#usernameLength .sh:PropertyShape sh:message}
 Our [username] {+ex:username ?sh:path} must be at least [3] {sh:minLength ^^xsd:integer} and at most [20] {sh:maxLength ^^xsd:integer} characters.
 
 ## Test Data {=ex:data .Container}
@@ -1994,7 +2085,7 @@ Also may have [Flags] {+sh:flags .class:PatternConstraint label} added.
 The pattern constraint validates string values against regular expression patterns. This example validates that emails must end with example.com.
 
 ### Pattern Demo {=cat:demo/pattern .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation: `Email must end with example.com, got user@example.org` {cat:expectedViolationMessage}
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation: `Change email to end with example.com` {cat:expectedViolationMessage}
 
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:pattern/>
@@ -2003,7 +2094,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation: `Email must end wi
 
 We process sign-ups for a company whose email domain is strictly corporate. Every [employee] {+member ?sh:targetObjectsOf} must give a corporate **email** {+ex:EmailPatternConstraint ?sh:property sh:name} — anything outside our domain doesn't belong in the directory.
 
-**Email must end with example.com, got {$value}** {=ex:EmailPatternConstraint .sh:PropertyShape sh:message}
+**Change email to end with example.com — got {$value}** {=ex:EmailPatternConstraint .sh:PropertyShape sh:message}
 Our [email] {+ex:email ?sh:path} must match [example\.com$] {sh:pattern}, case-insensitively via [i] {sh:flags}.
 
 ## Test Data {=ex:data .Container}
@@ -2077,7 +2168,7 @@ Our [value] {+ex:propertyName ?sh:path} must match [^[a-z][0-9]$] {sh:pattern} w
 The languageIn constraint constrains string literals to have language tags from a specified list. This example validates that document titles must be in English or French.
 
 ### Language Demo {=cat:demo/language .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Title language must be en or fr.` {cat:expectedViolationMessage} violation (GermanDocument fails because title language is de, not in the allowed list)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set title language to en or fr` {cat:expectedViolationMessage} violation (GermanDocument fails because title language is de, not in the allowed list)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:language/>
 
@@ -2085,7 +2176,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Title language
 
 We print the welcome pack for a bed-and-breakfast on the Quebec border. Every [document] {+member ?sh:targetObjectsOf} we hand to guests carries a **title** {+#titleLanguage ?sh:property sh:name} in english or french — our two working languages, nothing else.
 
-## Title language must be en or fr. {=#titleLanguage .sh:PropertyShape sh:message}
+## Set title language to en or fr. {=#titleLanguage .sh:PropertyShape sh:message}
 The [title] {+ex:title ?sh:path} language tag must appear in the **Allowed Languages List** {=ex:lang-l1 ?sh:languageIn .rdf:List}: **en** {rdf:first},  [or] {=ex:lang-l2 ?rdf:rest} **fr** {rdf:first} - [only these 2 languages are allowed] {+rdf:nil ?rdf:rest}. {=}
 
 ## Test Data {=ex:data .Container}
@@ -2153,7 +2244,7 @@ Greeted with [Hallo Welt] {ex:title @de} — lovely German, but not one of our t
 The uniqueLang constraint ensures that language tags of string literals are unique within a property. This example validates that document titles cannot have duplicate language tags.
 
 ### UniqueLang Demo {=cat:demo/uniqueLang .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Each language tag must appear only once.` {cat:expectedViolationMessage} violation (InvalidDocument fails because it has duplicate @en language tags)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Remove duplicate language tags` {cat:expectedViolationMessage} violation (InvalidDocument fails because it has duplicate @en language tags)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:uniqueLang/>
 
@@ -2161,7 +2252,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Each language 
 
 We maintain the translation memory for a small publisher. Every [document] {+member ?sh:targetObjectsOf} carries a **language** {+ex:TitleProperty ?sh:property sh:name} tag on its title — and each tag may appear only once per document, or our counts double-count.
 
-## Each language tag must appear only once. {=ex:TitleProperty .sh:PropertyShape sh:message}
+## Remove duplicate language tags. {=ex:TitleProperty .sh:PropertyShape sh:message}
 Our [title] {+ex:title ?sh:path} values must respect [true] {sh:uniqueLang ^^xsd:boolean} uniqueness.
 
 ## Test Data {=ex:data .Container}
@@ -2236,7 +2327,7 @@ Our [value] {+ex:propertyName ?sh:path} values have [unique language tags] {sh:u
 The hasValue constraint requires a property to have exactly a specific value. This example validates that server status must be exactly "active".
 
 ### Has Value Demo {=cat:demo/hasvalue .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Status must be active.` {cat:expectedViolationMessage} violation (BackupServer fails because status is standby, not active)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set status to active` {cat:expectedViolationMessage} violation (BackupServer fails because status is standby, not active)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:hasvalue/>
 
@@ -2244,7 +2335,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Status must be
 
 We keep the status board in the server room of a small hosting outfit. Every [machine] {+member ?sh:targetObjectsOf} must report an **status** {+#statusRequired ?sh:property sh:name} of exactly one thing: [active] {sh:hasValue ^^xsd:string}. Standby is not active.
 
-## Status must be active. {=#statusRequired .sh:PropertyShape sh:message}
+## Set status to active. {=#statusRequired .sh:PropertyShape sh:message}
 Our [status] {+ex:status ?sh:path} must read exactly [active] {sh:hasValue ^^xsd:string}.
 
 ## Test Data {=ex:data .Container}
@@ -2323,7 +2414,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation (InvalidEmployee fa
 
 We manage rental units for a small landlord. Every [lease] {+member ?sh:targetObjectsOf} must carry a **address** {+#addressRule ?sh:property sh:name} that is itself a proper address record — not a stub, not a placeholder.
 
-**Employee must have valid address** {=#addressRule .sh:PropertyShape sh:message}
+**Add a valid address to the employee** {=#addressRule .sh:PropertyShape sh:message}
 Our [address] {+ex:address ?sh:path} must conform to the [Address Shape] {+ex:AddressShape ?sh:node}.
 
 **Address Shape** {=ex:AddressShape .sh:NodeShape} requires the [street] {+ex:street ?sh:path} to have at least [5] {sh:minLength ^^xsd:integer} characters — "St" is not a street.
@@ -2398,7 +2489,7 @@ Our [value] {+ex:propertyName ?sh:path} must conform to [the nested shape] {+ex:
 The in constraint constrains property values to be within a specified list of allowed values. This example validates that status must be either "Active" or "Inactive".
 
 ### In Demo {=cat:demo/in .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Status must be Active or Inactive.` {cat:expectedViolationMessage} violation (InvalidStatusEmployee fails because status is Pending, not in the allowed list)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set status to Active or Inactive` {cat:expectedViolationMessage} violation (InvalidStatusEmployee fails because status is Pending, not in the allowed list)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:in/>
 
@@ -2406,7 +2497,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Status must be
 
 We keep the membership roster for a small gym. Every [member] {+member ?sh:targetObjectsOf} must report a **status** {+#allowedStatus ?sh:property sh:name} drawn from exactly two values — nothing in between.
 
-## Status must be Active or Inactive. {=#allowedStatus .sh:PropertyShape sh:message}
+## Set status to Active or Inactive. {=#allowedStatus .sh:PropertyShape sh:message}
 Our [status] {+ex:status ?sh:path} must be one of the values in the **Allowed Values List** {=ex:in-l1 ?sh:in .rdf:List}: **Active** {+ex:Active ?rdf:first} [or] {=ex:in-l2 ?rdf:rest} **Inactive** {+ex:Inactive ?rdf:first} - [only] {+rdf:nil ?rdf:rest} these 2 values are allowed.
 
 ## Test Data {=ex:data .Container}
@@ -2475,7 +2566,7 @@ And it's opposite boundary - [Maximum Qualified Count] {=sh:qualifiedMaxCount .c
 Qualified count constraints apply count constraints only to values that meet additional shape criteria. This example validates that employees must have exactly one work email (matching the WorkEmailShape pattern).
 
 ### Qualified Demo {=cat:demo/qualified .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Employee must have exactly one work email` {cat:expectedViolationMessage} violation (NoWorkEmployee fails because it has 0 work emails - the email doesn't match the WorkEmailShape pattern)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Add exactly one work email` {cat:expectedViolationMessage} violation (NoWorkEmployee fails because it has 0 work emails - the email doesn't match the WorkEmailShape pattern)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:qualified/>
 
@@ -2483,7 +2574,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Employee must 
 
 We keep the staff directory for a small company. Every [employee] {+member ?sh:targetObjectsOf} must list exactly one work email, kept as [email] {+#workEmailRule ?sh:property sh:name} — and "work" means it ends in our company domain.
 
-**Employee must have exactly one work email** {=#workEmailRule .sh:PropertyShape sh:message}
+**Add exactly one work email to the employee** {=#workEmailRule .sh:PropertyShape sh:message}
 Our [email] {+ex:email ?sh:path} must number exactly [1] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} work address matching the **Work Email Shape** {=ex:WorkEmailShape .sh:NodeShape ?sh:qualifiedValueShape}.
 
 **Work Email Shape** {=ex:WorkEmailShape .sh:NodeShape} requires a [literal] {+sh:Literal ?sh:nodeKind} ending in [company[.]org$] {sh:pattern}.
@@ -2563,10 +2654,10 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation (InvalidPerson fail
 
 We print membership cards for a small gym. Our registry is deliberately **closed** — it covers [ValidPerson] {+ex:ValidPerson ?sh:targetNode} and [InvalidPerson] {+ex:InvalidPerson ?sh:targetNode}, and every card carries **no additional properties** {sh:closed} beyond what we print: a [Name] {+ex:NameProperty ?sh:property sh:name} and an [Age] {+ex:AgeProperty ?sh:property sh:name}. Anything else on a card is an error.
 
-**Person must have a name** {=ex:NameProperty .sh:PropertyShape sh:message}
+**Add a name to the person** {=ex:NameProperty .sh:PropertyShape sh:message}
 Every card's [name] {+ex:name ?sh:path} must be a [string] {+xsd:string ?sh:datatype} appearing at least [1] {sh:minCount ^^xsd:integer} time.
 
-**Person must have exactly one age** {=ex:AgeProperty .sh:PropertyShape sh:message}
+**Set exactly one age on the person** {=ex:AgeProperty .sh:PropertyShape sh:message}
 Every card's [age] {+ex:age ?sh:path} must be an [integer] {+xsd:integer ?sh:datatype} appearing exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time.
 
 ## Test Data {=ex:data .Container}
@@ -2661,7 +2752,7 @@ The closed constraint enables closed world validation where only explicitly decl
 The deactivated constraint temporarily disables specific constraints during validation. This example shows a deactivated category rule while the status rule remains active.
 
 ### Deactivated Demo {=cat:demo/deactivated .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `User status must be active` {cat:expectedViolationMessage} violation (InvalidAccount fails because status is inactive; category rule is deactivated so it doesn't cause a violation)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set user status to active` {cat:expectedViolationMessage} violation (InvalidAccount fails because status is inactive; category rule is deactivated so it doesn't cause a violation)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:deactivated/>
 
@@ -2669,7 +2760,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `User status mu
 
 We manage badge access for a small office building. Every **member** {+member ?sh:targetObjectsOf} must be an active *user* {+ex:ActiveProperty ?sh:property sh:name} — and, when the category rule is switched back on, an active *category* {+ex:DeactivatedProperty ?sh:property sh:name} too.
 
-**User status must be active** {=ex:ActiveProperty .sh:PropertyShape sh:message}
+**Set user status to active** {=ex:ActiveProperty .sh:PropertyShape sh:message}
 Our [status] {+ex:status ?sh:path} must read [active] {sh:hasValue}.
 
 **Category rule** {=ex:DeactivatedProperty .sh:PropertyShape sh:message}
@@ -2737,7 +2828,7 @@ Paired with the text [message] {+sh:message ?seeAlso}
 The severity constraint defines the severity level of validation violations (Info, Warning, Violation). This example demonstrates user account validation with different severity levels for different constraints.
 
 ### Severity Demo {=cat:demo/severity .cat:Demo ?cat:hasDemo}
-Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Email address is required and must be valid` {cat:expectedViolationMessage}, `Age should be between 18 and 120` {cat:expectedViolationMessage}, `Name should be a string of 2+ letters` {cat:expectedViolationMessage} violations (InvalidUser fails three times: Critical for invalid email, Warning for age > 120, Info for missing name)
+Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Add a valid email address` {cat:expectedViolationMessage}, `Set age between 18 and 120` {cat:expectedViolationMessage}, `Set name to a string of 2+ letters` {cat:expectedViolationMessage} violations (InvalidUser fails three times: Critical for invalid email, Warning for age > 120, Info for missing name)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:range/>
 
@@ -2745,13 +2836,13 @@ Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Email address 
 
 We triage intake forms at a small vet clinic, and every problem gets graded by urgency. All [users] {+ex:User ?sh:targetClass} — pets and owners alike — face three checks at different severity levels: critical **email** {+ex:CriticalRule ?sh:property sh:name}, warning **age** {+ex:WarningRule ?sh:property sh:name}, info **name** {+ex:InfoNameRule ?sh:property sh:name}.
 
-**Email address is required and must be valid** {=ex:CriticalRule .sh:PropertyShape sh:message}
+**Add a valid email address** {=ex:CriticalRule .sh:PropertyShape sh:message}
 Contact [email] {+ex:email ?sh:path} must be a [string] {+xsd:string ?sh:datatype}, at least [1] {sh:minCount ^^xsd:integer} of them, matching corporate [example[.]com$] {sh:pattern} — graded [Violation severity] {+sh:Violation ?sh:severity}.
 
-**Age should be between 18 and 120** {=ex:WarningRule .sh:PropertyShape sh:message}
+**Set age between 18 and 120** {=ex:WarningRule .sh:PropertyShape sh:message}
 [Age] {+ex:age ?sh:path} must be [integer] {+xsd:integer ?sh:datatype}, more than [18] {sh:minInclusive ^^xsd:integer}, less than [120] {sh:maxInclusive ^^xsd:integer} — graded [Warning severity] {+sh:Warning ?sh:severity}.
 
-**Name should be a string of 2+ letters** {=ex:InfoNameRule .sh:PropertyShape sh:message}
+**Set name to a string of 2+ letters** {=ex:InfoNameRule .sh:PropertyShape sh:message}
 [name] {+ex:name ?sh:path} must be [string] {+xsd:string ?sh:datatype}, at least [1] {sh:minCount}, longer than [3] {sh:minInclusive} — graded [Info severity] {+sh:Info ?sh:severity}.
 
 ## Test Data {=ex:data .Container}
@@ -2838,7 +2929,7 @@ The severity constraint defines the severity level of validation violations.
 The message constraint provides human-readable error messages for constraint violations. This example shows a custom violation message for contract value validation.
 
 ### Message Demo {=cat:demo/message .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Contract value must be positive` {cat:expectedViolationMessage} violation (InvalidContract fails with message "Contract value must be positive")
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set contract value above zero` {cat:expectedViolationMessage} violation (InvalidContract fails with message "Set contract value above zero")
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:message/>
 
@@ -2846,7 +2937,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Contract value
 
 We keep the contract ledger for a freelance designer. Every [client] {+member ?sh:targetObjectsOf} must carry a positive **contract** {+ex:ContractValueRule ?sh:property sh:name} value — nobody signs a contract to lose money.
 
-**Contract value must be positive** {=ex:ContractValueRule .sh:PropertyShape sh:message}
+**Set contract value above zero** {=ex:ContractValueRule .sh:PropertyShape sh:message}
 Our [contract value] {+ex:contractValue ?sh:path} must be greater than [0] {sh:minInclusive ^^xsd:decimal}.
 
 ## Test Data {=ex:data .Container}
@@ -3023,11 +3114,11 @@ Validates all [Product] {+ex:Product ?sh:targetClass} instances to have mandator
 
 ## Product Validation Shape required properties {=ex:ProductShape}
 
-**Product name is required** {=ex:NameRule .sh:PropertyShape sh:message} requires that [name] {+ex:name ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
+**Add the product name** {=ex:NameRule .sh:PropertyShape sh:message} requires that [name] {+ex:name ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
 
-**Product price is required** {=ex:PriceRule .sh:PropertyShape sh:message} requires that [price] {+ex:price ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
+**Add the product price** {=ex:PriceRule .sh:PropertyShape sh:message} requires that [price] {+ex:price ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
 
-**Product category is required** {=ex:CategoryRule .sh:PropertyShape sh:message} requires that [category] {+ex:category ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
+**Add the product category** {=ex:CategoryRule .sh:PropertyShape sh:message} requires that [category] {+ex:category ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
 ~~~~~~
 
 ## Step 3: Add Value Constraints
@@ -3037,7 +3128,7 @@ Validates all [Product] {+ex:Product ?sh:targetClass} instances to have mandator
 
 **Product** {=ex:ProductShape} also must have a positive [price] {+ex:PriceRule ?sh:property sh:name}.
 
-**Product price must be positive** {=ex:PriceRule .sh:PropertyShape sh:message}: [price] {+ex:price ?sh:path} must be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
+**Set the price above zero** {=ex:PriceRule .sh:PropertyShape sh:message}: [price] {+ex:price ?sh:path} must be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
 ~~~~~~
 
 ## Step 4: Add Enumeration Constraint
@@ -3047,7 +3138,7 @@ Validates all [Product] {+ex:Product ?sh:targetClass} instances to have mandator
 
 **Product** {=ex:ProductShape} must have an allowed [category] {+ex:CategoryRule ?sh:property sh:name}.
 
-**Product category must be from allowed list** {=ex:CategoryRule .sh:PropertyShape sh:message}: [category] {+ex:category ?sh:path} must be in **Allowed Categories List** {=ex:cat-l1 ?sh:in .rdf:List}: [Electronics] {rdf:first}, then [followed by] {=ex:cat-l2 ?rdf:rest} by [Clothing] {rdf:first} - [only these] {+rdf:nil ?rdf:rest}. {=}
+**Set category to an allowed value** {=ex:CategoryRule .sh:PropertyShape sh:message}: [category] {+ex:category ?sh:path} must be in **Allowed Categories List** {=ex:cat-l1 ?sh:in .rdf:List}: [Electronics] {rdf:first}, then [followed by] {=ex:cat-l2 ?rdf:rest} by [Clothing] {rdf:first} - [only these] {+rdf:nil ?rdf:rest}. {=}
 ~~~~~~
 
 ## Step 5: Add Optional Property with Conditional Constraint
@@ -3057,7 +3148,7 @@ Validates all [Product] {+ex:Product ?sh:targetClass} instances to have mandator
 
 **Product** {=ex:ProductShape} must have an optional [descripton] {+ex:DescriptionRule ?sh:property sh:name}.
 
-**Product description is optional** {=ex:DescriptionRule .sh:PropertyShape sh:message}: [description] {+ex:description ?sh:path} must have at least [10] {sh:minLength ^^xsd:integer} characters.
+**Lengthen description to at least 10 characters** {=ex:DescriptionRule .sh:PropertyShape sh:message}: [description] {+ex:description ?sh:path} must have at least [10] {sh:minLength ^^xsd:integer} characters.
 ~~~~~~
 
 ## Step 6: Add Pattern Constraint
@@ -3067,7 +3158,7 @@ Validates all [Product] {+ex:Product ?sh:targetClass} instances to have mandator
 
 **Product** {=ex:ProductShape} must have an [SKU] {+ex:SKURule ?sh:property sh:name}.
 
-**Product SKU must match pattern** {=ex:SKURule .sh:PropertyShape sh:message}: [sku] {+ex:sku ?sh:path} must match [PROD-[0-9][0-9][0-9][0-9][0-9]] {sh:pattern}.
+**Set SKU to the PROD-##### pattern** {=ex:SKURule .sh:PropertyShape sh:message}: [sku] {+ex:sku ?sh:path} must match [PROD-[0-9][0-9][0-9][0-9][0-9]] {sh:pattern}.
 ~~~~~~
 
 ## Complete Shape
@@ -3080,7 +3171,7 @@ Expects `4` {cat:expectedViolations ^^xsd:integer} violations (InvalidProduct1-4
 **Product Catalog** {=ex:Products .sh:NodeShape  label}
 We are the catalog for an online shop. Every [Product] {+ex:Product ?sh:targetClass} we list must carry a mandatory [name] {+ex:NameRule ?sh:property sh:name}, [price] {+ex:PriceRule ?sh:property sh:name} and [category] {+ex:CategoryRule ?sh:property sh:name} — plus a positive price, an allowed category, an optional [descripton] {+ex:DescriptionRule ?sh:property sh:name}, and a correct [SKU] {+ex:SKURule ?sh:property sh:name}.
 
-**Product name is required** {=ex:NameRule .sh:PropertyShape}
+**Add the product name** {=ex:NameRule .sh:PropertyShape}
 Every listing's [name] {+ex:name ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value.
 
 **Product price is required and positive** {=ex:PriceRule .sh:PropertyShape}
@@ -3092,7 +3183,7 @@ Every listing's [category] {+ex:category ?sh:path} must have exactly [1] {sh:min
 **Product description is optional but must be 10+ characters** {=ex:DescriptionRule .sh:PropertyShape}
 If a listing has a [description] {+ex:description ?sh:path}, it must run at least [10] {sh:minLength ^^xsd:integer} characters.
 
-**Product SKU must match pattern** {=ex:SKURule .sh:PropertyShape}
+**Set SKU to the PROD-##### pattern** {=ex:SKURule .sh:PropertyShape}
 Every [sku] {+ex:sku ?sh:path} must look like [PROD-[0-9][0-9][0-9][0-9][0-9]] {sh:pattern}.
 
 ======
@@ -3214,7 +3305,7 @@ The NOT constraint prevents data from conforming to a specific shape pattern.
 
 **Example:**
 ~~~md
-**Employee status cannot be terminated** {=ex:StatusRule .sh:PropertyShape ?sh:property}
+**Change employee status away from terminated** {=ex:StatusRule .sh:PropertyShape ?sh:property}
 Employee status must not conform to [Terminated Status Shape] {+ex:TerminatedStatusShape ?sh:not}.
 ~~~
 
@@ -3237,7 +3328,7 @@ Qualified count constraints allow you to count only values that conform to a spe
 
 **Example:**
 ~~~md
-**Employee must have at least 2 completed projects** {=ex:ProjectsRule .sh:PropertyShape ?sh:property}
+**Complete at least 2 projects** {=ex:ProjectsRule .sh:PropertyShape ?sh:property}
 [projects] {+ex:projects ?sh:path} must have at least [2] {sh:qualifiedMinCount ^^xsd:integer} values that conform to [Completed Project Shape] {=ex:CompletedProjectShape .sh:NodeShape ?sh:qualifiedValueShape}.
 ~~~
 
@@ -3288,7 +3379,7 @@ Status: [active] {ex:status}
 The following example demonstrates multiple advanced techniques in a single validation scenario:
 
 ### Advanced Demo {=cat:demo/advanced .cat:Demo ?cat:hasDemo}
-Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Employee must have at least 2 completed projects` {cat:expectedViolationMessage}, `Salary must be positive` {cat:expectedViolationMessage} violations (Employee2 fails: invalid department; Employee4 fails: only 1 completed project, needs 2; Employee5 fails: negative salary; Employee1 and Employee3 pass — the sh:not on the literal status value cannot conform to TerminatedStatusShape)
+Expects `3` {cat:expectedViolations ^^xsd:integer} violation(s): `Complete at least 2 projects` {cat:expectedViolationMessage}, `Set salary above zero` {cat:expectedViolationMessage} violations (Employee2 fails: invalid department; Employee4 fails: only 1 completed project, needs 2; Employee5 fails: negative salary; Employee1 and Employee3 pass — the sh:not on the literal status value cannot conform to TerminatedStatusShape)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:advanced/>
 
@@ -3300,27 +3391,27 @@ We keep the personnel file for a small company. Every [Employee] {+ex:Employee ?
 
 **Employee must have valid department** {=ex:DepartmentRule .sh:PropertyShape} requires [department] {+ex:department ?sh:path} must have exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} value and must be in **Allowed Departments List** {=ex:dept-l1 ?sh:in .rdf:List}: [Engineering] {rdf:first}, then [rest] {=ex:dept-l2 ?rdf:rest} by [Sales] {rdf:first} and [nil] {+rdf:nil ?rdf:rest}. {=}
 
-**Employee status cannot be terminated** {=ex:StatusRule .sh:PropertyShape sh:message}: Employee [status] {+ex:status ?sh:path} must not conform to [Terminated Status Shape] {+ex:TerminatedStatusShape ?sh:not}.
+**Change employee status away from terminated** {=ex:StatusRule .sh:PropertyShape sh:message}: Employee [status] {+ex:status ?sh:path} must not conform to [Terminated Status Shape] {+ex:TerminatedStatusShape ?sh:not}.
 
-**Employee must have at least 2 completed projects** {=ex:ProjectsRule .sh:PropertyShape sh:message}: [projects] {+ex:projects ?sh:path} must have at least [2] {sh:qualifiedMinCount ^^xsd:integer} values that conform to [Completed Project Shape] {=ex:CompletedProjectShape .sh:NodeShape ?sh:qualifiedValueShape}.
+**Complete at least 2 projects** {=ex:ProjectsRule .sh:PropertyShape sh:message}: [projects] {+ex:projects ?sh:path} must have at least [2] {sh:qualifiedMinCount ^^xsd:integer} values that conform to [Completed Project Shape] {=ex:CompletedProjectShape .sh:NodeShape ?sh:qualifiedValueShape}.
 
-**Salary must be positive** {=ex:SalaryRule .sh:PropertyShape sh:message}: [salary] {+ex:salary ?sh:path} must be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
+**Set salary above zero** {=ex:SalaryRule .sh:PropertyShape sh:message}: [salary] {+ex:salary ?sh:path} must be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
 
 ---
 
 ## The Forbidden Roster {=ex:TerminatedStatusShape .sh:NodeShape  label}
 Our forbidden-status list names anyone whose [status] {+ex:TerminatedStatusRule ?sh:property sh:name} reads "terminated" — such people must never conform.
 
-**Status must be terminated** {=ex:TerminatedStatusRule .sh:PropertyShape sh:message}: [status] {+ex:status ?sh:path} must be exactly [terminated] {sh:hasValue}.
+**Set status to terminated** {=ex:TerminatedStatusRule .sh:PropertyShape sh:message}: [status] {+ex:status ?sh:path} must be exactly [terminated] {sh:hasValue}.
 
 ---
 
 ## Completed Project Standard {=ex:CompletedProjectShape .sh:NodeShape  label}
 A project only counts toward the two-project rule if it is genuinely finished: completed [status] {+ex:ProjectStatusRule ?sh:property sh:name} and a positive [budget] {+ex:ProjectBudgetRule ?sh:property sh:name}.
 
-**Project must be completed** {=ex:ProjectStatusRule .sh:PropertyShape sh:message}: [status] {+ex:status ?sh:path} must be exactly [completed] {sh:hasValue}.
+**Set project status to completed** {=ex:ProjectStatusRule .sh:PropertyShape sh:message}: [status] {+ex:status ?sh:path} must be exactly [completed] {sh:hasValue}.
 
-**Project must have positive budget** {=ex:ProjectBudgetRule .sh:PropertyShape sh:message}: [budget] {+ex:budget ?sh:path} must be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
+**Set project budget above zero** {=ex:ProjectBudgetRule .sh:PropertyShape sh:message}: [budget] {+ex:budget ?sh:path} must be at least [0.01] {sh:minInclusive ^^xsd:decimal}.
 
 ---
 
@@ -3495,7 +3586,7 @@ Budget: [15000.00] {ex:budget ^^xsd:decimal}
 - **Incorrect subject chaining** - Use proper syntax for nested objects
 
 ### Subclass Demo {=cat:demo/subclass .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Animal label is required` {cat:expectedViolationMessage} violation (Whiskers fails: no label — targetClass prov:Person-style subclass closure means Dog and Cat instances are both Animals; meta-modeling: shapes can target rdfs:Class itself)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Add a label to the animal` {cat:expectedViolationMessage} violation (Whiskers fails: no label — targetClass prov:Person-style subclass closure means Dog and Cat instances are both Animals; meta-modeling: shapes can target rdfs:Class itself)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:subclass/>
 [rdfs] <http://www.w3.org/2000/01/rdf-schema#>
@@ -3504,7 +3595,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Animal label i
 
 Every [animal] {+ex:Animal ?sh:targetClass} on file — including subclasses — must have a **label** {+#animalLabel ?sh:property sh:name} so the registry UI can render a card.
 
-## Animal label is required {=#animalLabel .sh:PropertyShape sh:message}
+## Add a label to the animal {=#animalLabel .sh:PropertyShape sh:message}
 Our [label] {+rdfs:label ?sh:path} must have at least [1] {sh:minCount ^^xsd:integer} value.
 
 ## Dog {=ex:Dog .Class label}
@@ -3533,7 +3624,7 @@ No label — the card would render blank.
 ~~~~~~
 
 ### SubProperty Entailment Demo {=cat:demo/subPropertyOf .cat:Demo ?cat:hasDemo}
-Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Every activity needs at least one participant` {cat:expectedViolationMessage}, `Every activity must produce at least one result` {cat:expectedViolationMessage} violations (Friday's deploy passes through custom predicates declared rdfs:subPropertyOf the PROV terms; Sunday's deploy has neither participant nor result)
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Add at least one participant to the activity` {cat:expectedViolationMessage}, `Add at least one result to the activity` {cat:expectedViolationMessage} violations (Friday's deploy passes through custom predicates declared rdfs:subPropertyOf the PROV terms; Sunday's deploy has neither participant nor result)
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:provlog/>
 [prov] <http://www.w3.org/ns/prov#>
@@ -3547,10 +3638,10 @@ We audit a PROV event log: every activity needs a participant and a result.
 Every [activity] {+prov:Activity ?sh:targetClass} must name at least one [participant] {+ex:participantRule ?sh:property} and produce at least one [result] {+ex:resultRule ?sh:property}.
 
 ## Participant rule {=ex:participantRule .sh:PropertyShape}
-Follows [wasAssociatedWith] {+prov:wasAssociatedWith ?sh:path} — at least [1] {sh:minCount ^^xsd:integer} value. Report [Every activity needs at least one participant] {sh:message}.
+Follows [wasAssociatedWith] {+prov:wasAssociatedWith ?sh:path} — at least [1] {sh:minCount ^^xsd:integer} value. Report [Add at least one participant to the activity] {sh:message}.
 
 ## Result rule {=ex:resultRule .sh:PropertyShape}
-Follows [generated] {+prov:generated ?sh:path} — at least [1] {sh:minCount ^^xsd:integer} value. Report [Every activity must produce at least one result] {sh:message}.
+Follows [generated] {+prov:generated ?sh:path} — at least [1] {sh:minCount ^^xsd:integer} value. Report [Add at least one result to the activity] {sh:message}.
 
 ## On-call engineer {=ex:onCallEngineer label}
 Our log's narrower participant role: declared [a sub-property of wasAssociatedWith] {+prov:wasAssociatedWith ?rdfs:subPropertyOf}, so every on-call link also counts as a PROV association.
@@ -3593,10 +3684,10 @@ Scheduled but never staffed or recorded — no participant, no result.
 
 These shapes are data like any other: they are quads in this document, evaluated by the same validator they describe.
 
-**Demo source is required** {=cat:SourceRule .sh:PropertyShape sh:message}
+**Add the demo source block** {=cat:SourceRule .sh:PropertyShape sh:message}
 [demo] {+cat:demo ?sh:path} must have at least [1] {sh:minCount ^^xsd:integer} value.
 
-**Expected violations are required for covered demos** {=cat:ExpectationRule .sh:PropertyShape sh:message}
+**Add expectedViolations to this demo** {=cat:ExpectationRule .sh:PropertyShape sh:message}
 [expectedViolations] {+cat:expectedViolations ?sh:path} must have at least [1] {sh:minCount ^^xsd:integer} value of type [integer] {+xsd:integer ?sh:datatype}.
 
 **Every demo carries source and expectation** {=cat:DemoShape .sh:NodeShape}

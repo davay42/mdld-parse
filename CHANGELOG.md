@@ -1,5 +1,10 @@
 # MD-LD evolution
 
+## v1.4.3
+
+- **Web editor improvements** — in-place cell editing now supports both literal and object cells, with proper IRIs and literals validation
+- **.Class on .sh:NodeShape** - you can make a Class work as a shape itself without ?sh:targetClass needed - convenient for ontology authoring.
+
 ## v1.4.2
 
 - **Web editor improvements** — in-place cell editing now supports both literal and object cells, with proper IRIs and literals validation
