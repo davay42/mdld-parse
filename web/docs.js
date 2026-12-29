@@ -1,5 +1,6 @@
 // Documents as editable slots in localStorage — a tiny flat filesystem. Zero deps.
 import { parse } from '../src/parse.js';
+import { validate } from '../src/index.js';
 import { createNames, T } from './names.js';
 
 const INDEX = 'mdld-docs';          // [{ id, title, comment, example? }]
@@ -16,17 +17,38 @@ const put = (k, v) => {
 };
 const drop = (k) => { memory.delete(k); try { localStorage.removeItem(k); } catch { /* unavailable */ } };
 
-/** Title and comment of a document, from its primary subject. */
-export function describe(text, result) {
+/** How many flags of each severity a parse result carries. */
+export function countFlags({ quads, context }) {
+    const counts = {};
+    try {
+        const { violations = [], illTyped = [] } = validate({ quads, context });
+        for (const v of violations) {
+            const level = v.severity?.value.split('#').pop().toLowerCase() || 'violation';
+            counts[level] = (counts[level] || 0) + 1;
+        }
+        if (illTyped.length) counts['ill-typed'] = illTyped.length;
+    } catch { /* no usable shapes */ }
+    return counts;
+}
+
+/** What a document card shows: its primary subject and what the graph holds.
+ *  Pass `flags` when already counted. */
+export function describe(text, result, flags) {
     try {
         result ??= parse({ text });
-        const { quads, primarySubject } = result;
-        const title = createNames(quads).titleLiteral(primarySubject)?.value;
+        const { quads, context, primary = {}, primarySubject } = result;
+        const names = createNames(quads, context);
+        const title = names.titleLiteral(primarySubject)?.value;
         const comment = quads.find(q => q.subject.value === primarySubject
             && q.predicate.value === T.comment && q.object.termType === 'Literal')?.object.value;
-        return { title: title || heading(text), comment: comment || '' };
+        return {
+            title: title || heading(text), comment: comment || '',
+            subject: primarySubject ? names.curie(primarySubject) : '',
+            type: primary.type ? names.name(primary.type) : '',
+            quads: quads.length, flags: flags ?? countFlags(result),
+        };
     } catch {
-        return { title: heading(text), comment: '' };
+        return { title: heading(text), comment: '', subject: '', type: '', quads: 0, flags: {} };
     }
 }
 
@@ -51,7 +73,7 @@ export const docs = {
     describe(id, meta) {
         const list = docs.list();
         const doc = list.find(d => d.id === id);
-        if (!doc || (doc.title === meta.title && doc.comment === meta.comment)) return false;
+        if (!doc || Object.keys(meta).every(k => JSON.stringify(doc[k]) === JSON.stringify(meta[k]))) return false;
         Object.assign(doc, meta);
         put(INDEX, JSON.stringify(list));
         return true;

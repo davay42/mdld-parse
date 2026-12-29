@@ -184,7 +184,7 @@
         import examples from './web/examples.js';
         import { docs, describe } from './web/docs.js';
         import { getIRIColor } from './src/highlight.js';
-        import { createSheet } from './web/sheet.js';
+        import { createSheet, desktop } from './web/sheet.js';
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
         import { nodeCard, nodeLink, ref, escapeHtml } from './web/cards.js';
@@ -196,7 +196,7 @@
         let jar = null;
 
         // ── Documents ────────────────────────────────────────────────────
-        // Slots shown in the strip above the editor, seeded from the examples
+        // Slots listed in the library panel, seeded from the examples
         const { index: _, ...seeds } = examples; // the crawl index is not a note
         let activeId = null;
         let storageWarned = false;
@@ -207,56 +207,45 @@
             showNotification('Browser storage is unavailable or full: edits are not being saved', 'error');
         }
 
+        const FLAG_LEVELS = ['violation', 'warning', 'info', 'ill-typed'];
         function renderDocuments() {
-            const strip = document.getElementById('doc-strip');
+            const list = document.getElementById('doc-list');
+            const flags = (doc) => FLAG_LEVELS.filter(level => doc.flags?.[level])
+                .map(level => `<b class="doc-flag doc-flag-${level}" title="${level}">${doc.flags[level]}</b>`).join('');
             const card = (doc) => `
                 <li class="doc ${doc.id === activeId ? 'active' : ''}">
                     <button type="button" class="doc-open" data-doc="${escapeHtml(doc.id)}" ${doc.id === activeId ? 'aria-current="true"' : ''}>
                         <strong>${escapeHtml(doc.title)}</strong>
-                        ${doc.comment ? `<span>${escapeHtml(doc.comment.replaceAll('**', '').replaceAll('`', ''))}</span>` : ''}
+                        ${doc.comment ? `<span class="doc-note">${escapeHtml(doc.comment.replaceAll('**', '').replaceAll('`', ''))}</span>` : ''}
+                        ${doc.subject ? `<span class="doc-meta">${doc.type ? `<i>${escapeHtml(doc.type)}</i>` : ''}<code>${escapeHtml(doc.subject)}</code></span>` : ''}
+                        ${doc.quads === undefined ? '' : `<span class="doc-meta">${doc.quads} quads ${flags(doc)}</span>`}
                     </button>
                     <button type="button" class="doc-remove" data-remove="${escapeHtml(doc.id)}"
                         title="Delete document" aria-label="Delete ${escapeHtml(doc.title)}">✕</button>
                 </li>`;
-            const scrolled = strip.scrollLeft;
-            strip.innerHTML = docs.list().map(card).join('');
-            strip.scrollLeft = scrolled;
+            const all = docs.list();
+            list.innerHTML = all.map(card).join('');
+            document.getElementById('doc-title').textContent = all.find(d => d.id === activeId)?.title ?? '';
             document.getElementById('restore-docs-btn').hidden = !docs.missing(seeds).length;
         }
 
         function revealActiveDocument() {
-            const strip = document.getElementById('doc-strip');
-            const card = strip.querySelector('.doc.active');
-            if (card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
+            document.querySelector('#doc-list .doc.active')?.scrollIntoView({ block: 'nearest' });
         }
 
-        const scrollToEditor = (behavior = 'smooth') =>
-            document.getElementById('playground').scrollIntoView({ block: 'start', behavior });
-
-        // Panels float over the editor: a side column on wide screens, a bottom
-        // drawer (only its tabs showing) on narrow ones.
-        const wide = matchMedia('(min-width: 900px)');
-        const side = document.getElementById('side');
-        const sideToggle = document.getElementById('side-toggle');
-        function setSide(open) {
-            document.body.classList.toggle('side-open', open);
-            sideToggle.setAttribute('aria-expanded', String(open));
+        // Cards saved before they carried graph facts get them one at a time
+        function measureDocuments() {
+            const doc = docs.list().find(d => d.quads === undefined);
+            if (!doc) return;
+            docs.describe(doc.id, describe(docs.read(doc.id) ?? ''));
+            renderDocuments();
+            setTimeout(measureDocuments, 30);
         }
-        setSide(wide.matches);
-        wide.addEventListener('change', () => setSide(wide.matches));
-        sideToggle.addEventListener('click', () => setSide(!document.body.classList.contains('side-open')));
-        // Narrow: a tab opens the drawer, the current tab closes it again
-        side.addEventListener('click', (event) => {
-            const tab = event.target.closest('.tab');
-            if (!tab || wide.matches) return;
-            const open = document.body.classList.contains('side-open');
-            setSide(!(open && tab.getAttribute('aria-selected') === 'true'));
-        }, true);
 
-        // The header is the top of the page: the first keystroke scrolls it away
-        document.getElementById('editor').addEventListener('input', (event) => {
-            if (event.isTrusted && document.getElementById('playground').getBoundingClientRect().top > 1) scrollToEditor();
-        });
+        const scrollToEditor = () => {
+            scrollTo(0, 0);
+            if (!wide.matches) librarySheet.close();
+        };
 
         function showDocument(text) {
             const editor = document.getElementById('editor');
@@ -299,7 +288,7 @@
             openDocument(next ? next.id : docs.add(blankDocument()));
         }
 
-        document.getElementById('doc-strip').addEventListener('click', (event) => {
+        document.getElementById('doc-list').addEventListener('click', (event) => {
             const open = event.target.closest('[data-doc]');
             const remove = event.target.closest('[data-remove]');
             if (remove) removeDocument(remove.dataset.remove);
@@ -333,6 +322,89 @@
         let messageViolations = [], illTypedList = [], selectedSeverity = null;
         let dialogQuads = [];
         let names = createNames();
+
+        // ── Panels: documents on the left, evaluation from below ─────────
+        // Both are sheets. The layout is remembered: which are open, where the
+        // evaluation sits (bottom, right or floating) and how tall it is.
+        const UI_KEY = 'mdld-ui';
+        const wide = matchMedia('(min-width: 1100px) and (pointer: fine)');
+        let ui = {};
+        try { ui = JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { /* unavailable */ }
+        let restoring = true;
+
+        const librarySheet = createSheet({
+            id: 'library', title: 'Library', edge: 'left', base: true,
+            onOpen() { if (!restoring && !wide.matches) evalSheet.close(); }, onChange: () => syncLayout(),
+        });
+        const evalSheet = createSheet({
+            id: 'eval', title: 'Graph, records and flags', base: true, peek: true, dockable: true,
+            onOpen() { if (!restoring && !wide.matches) librarySheet.close(); }, onChange: () => syncLayout(),
+        });
+        {
+            librarySheet.body.append(document.querySelector('.app > .header'), document.getElementById('documents'));
+            const content = document.getElementById('eval-content');
+            evalSheet.heading.replaceWith(content.querySelector('.tabs'));
+            evalSheet.body.append(...content.children);
+            content.remove();
+        }
+
+        function syncLayout() {
+            if (!evalSheet || !librarySheet) return;
+            const { mode, isOpen, tall } = evalSheet;
+            // pulled tall, docked or floating there is room for the graph too
+            evalSheet.root.classList.toggle('split', tall || mode !== 'bottom');
+            document.body.classList.toggle('eval-side', mode === 'side' && isOpen);
+            document.body.classList.toggle('eval-peek', mode === 'bottom');
+            document.body.classList.toggle('library-open', librarySheet.isOpen);
+            document.getElementById('library-toggle').setAttribute('aria-expanded', String(librarySheet.isOpen));
+            document.getElementById('eval-toggle').setAttribute('aria-expanded', String(isOpen));
+            if (restoring) return;
+            Object.assign(ui, { library: librarySheet.isOpen, open: isOpen, tall, rect: evalSheet.rect });
+            if (desktop.matches) ui.mode = mode; // a narrow window must not forget the desktop choice
+            try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* unavailable */ }
+        }
+
+        function restoreLayout() {
+            evalSheet.rect = ui.rect ?? null;
+            // a first visit gets the side column only if the text still has room beside both panels
+            const roomy = wide.matches && innerWidth >= 1440;
+            const mode = desktop.matches ? ui.mode ?? (roomy ? 'side' : 'bottom') : 'bottom';
+            const open = ui.open ?? roomy;
+            if (mode === 'float' && open) { evalSheet.open({ quiet: true }); evalSheet.setMode(mode); }
+            else { evalSheet.setMode(mode); if (open) evalSheet.open({ quiet: true }); }
+            if (ui.tall && evalSheet.isOpen) evalSheet.tall = true;
+            // first-time visitors meet the library; authors find it as they left it
+            if (ui.library ?? true) librarySheet.open({ quiet: true });
+            if (!wide.matches && librarySheet.isOpen) evalSheet.close();
+            restoring = false;
+            syncLayout();
+        }
+        desktop.addEventListener('change', () => {
+            if (desktop.matches) evalSheet.setMode(ui.mode ?? 'bottom');
+            syncLayout();
+        });
+
+        document.getElementById('library-toggle').addEventListener('click', () =>
+            librarySheet.isOpen ? librarySheet.close() : librarySheet.open());
+        document.getElementById('eval-toggle').addEventListener('click', () =>
+            evalSheet.isOpen ? evalSheet.close() : evalSheet.open());
+        // A tab pulls the sheet up; along the bottom, the current tab puts it away
+        evalSheet.head.addEventListener('click', (event) => {
+            const tab = event.target.closest('.tab');
+            if (!tab) return;
+            if (!evalSheet.isOpen) evalSheet.open({ quiet: true });
+            else if (evalSheet.mode === 'bottom' && tab.getAttribute('aria-selected') === 'true') evalSheet.close();
+        }, true);
+
+        // Writing clears the way; so does a tap on the text where panels cover it
+        document.getElementById('editor').addEventListener('input', (event) => {
+            if (!event.isTrusted) return;
+            librarySheet.close();
+            if (!desktop.matches) evalSheet.close();
+        });
+        document.getElementById('editor').addEventListener('pointerdown', () => {
+            if (!wide.matches) librarySheet.close();
+        });
 
         // ── Sheets: node explorer + the three text exports ───────────────
         let currentNode = null;
@@ -625,13 +697,25 @@
         function setRecordsCount(shapes, records) {
             document.getElementById('records-count').textContent = shapes ? `${shapes}/${records}` : '0';
         }
+        function setGraphCount(n) {
+            document.getElementById('graph-count').textContent = n;
+        }
+        function setDocSize(text) {
+            const bytes = new TextEncoder().encode(text).length;
+            document.getElementById('doc-size').textContent = bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
+        }
+        const SEV_BADGE_TITLES = { violation: 'violations', warning: 'warnings', info: 'infos', 'ill-typed': 'ill-typed literals' };
         function setMessageCounts(violations = []) {
-            for (const level of [...SEVERITIES, 'ill-typed']) {
-                const count = violations.filter(v => severityOf(v) === level).length;
-                const badge = document.querySelector(`#messages-count [data-severity="${level}"]`);
-                badge.textContent = count;
-                badge.classList.toggle('zero', !count);
+            const counts = {};
+            for (const v of violations) {
+                const s = severityOf(v);
+                counts[s] = (counts[s] || 0) + 1;
             }
+            document.getElementById('messages-count').innerHTML = [...SEVERITIES, 'ill-typed']
+                .filter(level => counts[level])
+                .map(level => `<b class="sev-badge" data-severity="${level}"
+                    title="${counts[level]} ${SEV_BADGE_TITLES[level] || level}">${counts[level]}</b>`)
+                .join('');
         }
         function setStatements(statements = [], context = {}) {
             const graph = document.getElementById('statements-graph');
@@ -895,12 +979,14 @@
             const input = jar ? jar.toString() : '';
             const output = document.getElementById('output');
             const stats = document.getElementById('parse-stats');
+            setDocSize(input);
 
 
 
             if (!input.trim()) {
                 if (output) output.textContent = 'Quads will appear here...';
                 stats.textContent = '';
+                setGraphCount(0);
 
                 // // Clear primary subject display
                 // const primarySubjectDiv = document.getElementById('primary-subject');
@@ -935,7 +1021,7 @@
                 lastQuads = quads;
                 names = createNames(quads, context);
                 updateDocStats(quads, primarySubject);
-                if (activeId && docs.describe(activeId, describe(input, result))) renderDocuments();
+                setGraphCount(quads.length);
 
                 // generate() is the canonical serialization of quads + context +
                 // primarySubject — identical text means every graph-derived view
@@ -989,6 +1075,9 @@
                 if (graphChanged) updateGraphPanels(result, context, quads);
                 // offsets move with every edit, even when the graph does not
                 markFlags();
+                const counts = {};
+                for (const v of messageViolations) counts[severityOf(v)] = (counts[severityOf(v)] || 0) + 1;
+                if (activeId && docs.describe(activeId, describe(input, result, counts))) renderDocuments();
 
                 // Convert quads to readable format
 
@@ -1290,7 +1379,8 @@
                     if (!range) return;
                     // A docked sheet would cover the editor; a floating one stays
                     if (!nodeSheet.floating) nodeSheet.close();
-                    if (!wide.matches) setSide(false);
+                    if (evalSheet.mode === 'bottom') evalSheet.close();
+                    if (!wide.matches) librarySheet.close();
                     const editor = document.getElementById('editor');
                     // Source lives in the editor — leave preview mode first if active
                     const wasPreview = previewVisible;
@@ -1346,6 +1436,9 @@
             const first = docs.init(seeds, 'recipe') ?? docs.add(blankDocument());
             openDocument(first);
             scrollTo(0, 0);
+            restoreLayout();
+            revealActiveDocument();
+            measureDocuments();
 
         });
 
@@ -1626,6 +1719,14 @@
         </div>
     </div>
 
+    <div class="topbar">
+        <button type="button" id="library-toggle" aria-label="Documents" title="Documents" aria-controls="sheet-library">☰</button>
+        <span id="doc-title"></span>
+        <button type="button" id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
+        <button type="button" id="eval-toggle" title="Graph, records and flags" aria-label="Graph, records and flags"
+            aria-controls="sheet-eval">▤</button>
+    </div>
+
     <main class="app">
 
         <header class="header">
@@ -1651,17 +1752,18 @@
         <nav id="documents" aria-label="Documents">
             <div class="doc-bar">
                 <h2>Documents</h2>
+
                 <button type="button" id="restore-docs-btn" class="button" hidden>Restore examples</button>
                 <button type="button" class="button" onclick="openCrawlDialog()">🌐 Crawl</button>
                 <button type="button" id="new-doc-btn" class="button primary">＋ New</button>
             </div>
-            <ul id="doc-strip"></ul>
+            <p class="doc-where">Kept in this browser</p>
+            <ul id="doc-list"></ul>
         </nav>
 
         <section id="playground" class="section">
             <!-- MD-LD Input Section -->
             <div class="editor-pane">
-                <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
                 <article id="preview"></article>
                 <mdld-editor id="editor"
                     style="font-size:0.9em; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
@@ -1669,36 +1771,30 @@
             </div>
 
             <!-- Preview Section with Graph and Quads -->
-            <button type="button" id="side-toggle" title="Show or hide graph and records" aria-controls="side"
-                aria-expanded="true">◨</button>
-            <aside class="playground" id="side" aria-label="Graph and records">
-
-
-                <!-- Interactive Graph (Primary) -->
-
+            <!-- moved into the evaluation sheet on start -->
+            <div id="eval-content" hidden>
+                <div class="view view-graph" role="tabpanel" id="view-graph" aria-labelledby="tab-graph">
                 <quad-graph id="quad-graph"></quad-graph>
                 <span id="parse-stats"
                     style="position:absolute; top:0; right:0; padding:0.5rem;font-size:12px;opacity:0.8;"
                     class="stats"></span>
+                </div>
 
                 <div class="views">
                     <div class="tabs" role="tablist" aria-label="Document views">
+                        <button type="button" class="tab" role="tab" id="tab-graph" aria-controls="view-graph">Graph <span id="graph-count" class="tab-count">0</span></button>
                         <button type="button" class="tab" role="tab" id="tab-records" aria-controls="view-records">
                             Records <span id="records-count" class="tab-count" title="shapes / records">0</span>
                         </button>
                         <button type="button" class="tab" role="tab" id="tab-messages" aria-controls="view-messages">
-                            Flags <span id="messages-count" class="tab-count">
-                                <b data-severity="violation" title="violations">0</b>/<b data-severity="warning"
-                                    title="warnings">0</b>/<b data-severity="info" title="infos">0</b>/<b
-                                    data-severity="ill-typed" title="ill-typed literals">0</b>
-                            </span>
+                            Flags <span id="messages-count" class="tab-flags"></span>
                         </button>
                         <button type="button" class="tab" role="tab" id="tab-statements" aria-controls="view-statements"
                             hidden>
                             Statements <span id="statements-count" class="tab-count">0</span>
                         </button>
                         <button type="button" class="tab" role="tab" id="tab-document" aria-controls="view-document">
-                            Document
+                            Document <span id="doc-size" class="tab-count">0 B</span>
                         </button>
                     </div>
 
@@ -1745,7 +1841,7 @@
                         </div>
                     </div>
                 </div>
-            </aside>
+            </div>
         </section>
 
 

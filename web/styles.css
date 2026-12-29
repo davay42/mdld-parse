@@ -2259,21 +2259,33 @@
         white-space: nowrap;
     }
 
-    .tab-count b[data-severity="violation"] {
-        color: var(--error);
+    /* Flags tab: one round badge per severity that has flags */
+    .tab-flags {
+        display: inline-flex;
+        align-items: center;
+        gap: .2rem;
     }
 
-    .tab-count b[data-severity="warning"] {
-        color: var(--warning);
+    .sev-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.15rem;
+        height: 1.15rem;
+        padding: 0 .28rem;
+        border-radius: 999px;
+        font-size: .68rem;
+        font-weight: 700;
+        font-style: normal;
+        line-height: 1;
+        color: #fff;
+        font-variant-numeric: tabular-nums;
     }
 
-    .tab-count b[data-severity="info"] {
-        color: var(--info);
-    }
-
-    .tab-count b.zero {
-        opacity: .35;
-    }
+    .sev-badge[data-severity="violation"] { background: var(--error); }
+    .sev-badge[data-severity="warning"] { background: var(--warning); }
+    .sev-badge[data-severity="info"] { background: var(--info); }
+    .sev-badge[data-severity="ill-typed"] { background: var(--ill-typed); }
 
     .view {
         flex: 1;
@@ -2641,39 +2653,6 @@
         opacity: .6;
     }
 
-    /* Document strip: sits just above the full-height editor */
-    #documents {
-        margin-bottom: .75rem;
-    }
-
-    .doc-bar {
-        display: flex;
-        align-items: center;
-        gap: .4rem;
-    }
-
-    .doc-bar h2 {
-        flex: 1;
-        margin: 0;
-        font-size: 1rem;
-    }
-
-    .doc-bar [hidden] {
-        display: none;
-    }
-
-    #doc-strip {
-        position: relative;
-        display: flex;
-        gap: .5rem;
-        margin: .5rem 0 0;
-        padding: 2px 2px .5rem;
-        list-style: none;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x proximity;
-    }
-
     .doc {
         position: relative;
         flex: 0 0 13rem;
@@ -2743,28 +2722,6 @@
         opacity: 1;
     }
 
-    .editor-pane {
-        flex: 1 0 220px;
-        min-width: 0;
-        max-width: 65ch;
-        position: relative;
-        height: 95vh;
-        height: 95svh;
-    }
-
-    .editor-pane>mdld-editor,
-    .editor-pane>#preview {
-        height: 100%;
-        box-sizing: border-box;
-        overflow-y: auto;
-        scrollbar-gutter: stable;
-    }
-
-    /* At its top edge the editor hands the scroll to the page, so the documents stay reachable */
-    .editor-pane>mdld-editor,
-    .editor-pane>#preview {
-        overscroll-behavior: auto;
-    }
 /* Records: one table per shape; sticky header and name column */
 #view-records .record-list {
     display: block;
@@ -2826,7 +2783,8 @@
 .cell-value:hover { background: color-mix(in srgb, var(--accent, #3b82f6) 8%, transparent); border-radius: 3px; }
 .cell-edit {
     position: fixed;
-    z-index: 500;
+    /* above the sheets (901+), below dialogs and toasts (1000) */
+    z-index: 950;
     font: inherit;
     font-size: .85rem;
     padding: 1px 5px;
@@ -2960,81 +2918,136 @@ td.flag { cursor: pointer; }
 
 /* ── App shell ───────────────────────────────────────────────────────────
    The page is the only scroller, so text and highlight layer move as one.
-   Header and documents are its top; the editor grows with its text and is
-   the ground everything else floats on. */
+   The editor is the canvas; a thin top bar and sheets float over it. */
 html, body { overscroll-behavior: none; }
-body { --side: min(44vw, 40rem); --dock: calc(3rem + env(safe-area-inset-bottom)); }
+body { --side: min(42vw, 40rem); --library: min(21rem, 88vw); --bar: 3rem; --dock: calc(3.5rem + env(safe-area-inset-bottom)); }
 .app { padding: 0; }
-.app > .header, .app > #documents { padding-inline: 1rem; margin-bottom: .5rem; }
 
-#playground { display: block; margin: 0; padding: 0; }
+.topbar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 110;
+    height: var(--bar);
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding: 0 .5rem;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-primary);
+}
+.topbar > button {
+    min-width: 2.5rem;
+    height: 2.25rem;
+    font-size: 1.2rem;
+    color: var(--text-primary);
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.topbar > button:hover, .topbar > button[aria-expanded="true"], #preview-toggle.active { background: var(--bg-tertiary); }
+#doc-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: .9rem; }
+
+#playground { display: block; margin: 0; padding: var(--bar) 0 0; }
 .editor-pane { max-width: none; height: auto; position: static; }
 .editor-pane > mdld-editor,
 .editor-pane > #preview {
     height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
+    min-height: calc(100vh - var(--bar));
+    min-height: calc(100dvh - var(--bar));
     max-height: none;
     overflow: visible;
     scrollbar-gutter: auto;
     border: 0;
-    border-top: 1px solid var(--border-primary);
     border-radius: 0;
     /* a readable column, and room to scroll past the last line */
     padding: 1rem max(1rem, (100% - 84ch) / 2) 40svh;
 }
-
-#preview-toggle, #side-toggle { position: fixed; top: .75rem; right: .75rem; z-index: 110; }
-#side-toggle {
-    right: 4.25rem;
-    font-size: 1.5rem;
-    color: #fff;
-    background: #555;
-    border: 0;
-    border-radius: .25rem;
-    cursor: pointer;
-    opacity: .5;
-}
-#side-toggle:hover, #side-toggle:focus-visible { opacity: .95; }
-
-#side.playground {
-    position: fixed;
-    z-index: 100;
-    display: flex;
-    min-height: 0;
-    max-height: none;
-    padding: .5rem;
-    background: var(--bg-primary);
-    box-shadow: 0 0 32px rgb(0 0 0 / .22);
-    transition: translate .35s cubic-bezier(.22, 1, .36, 1), visibility .35s;
-}
-#side > quad-graph { position: relative; }
-
-@media (min-width: 900px) {
-    #side.playground { inset: 0 0 0 auto; width: var(--side); height: auto; translate: 100% 0; visibility: hidden; }
-    .side-open #side.playground { translate: none; visibility: visible; }
-    .side-open .app { padding-right: var(--side); }
-    .side-open #preview-toggle { right: calc(var(--side) + .75rem); }
-    .side-open #side-toggle { right: calc(var(--side) + 4.25rem); }
+.eval-peek .editor-pane > mdld-editor, .eval-peek .editor-pane > #preview { padding-bottom: calc(40svh + var(--dock)); }
+.eval-side .app { padding-right: var(--side); }
+.eval-side .topbar { right: var(--side); }
+@media (min-width: 1100px) and (pointer: fine) {
+    .library-open .app { padding-left: var(--library); }
+    .library-open .topbar { left: var(--library); }
 }
 
-@media (max-width: 899px) {
-    #side.playground {
-        inset: auto 0 0 0;
-        height: 85vh;
-        height: 85svh;
-        padding: 0;
-        border-radius: 16px 16px 0 0;
-        translate: 0 calc(100% - var(--dock));
-    }
-    .side-open #side.playground { translate: none; }
-    #side-toggle { display: none; }
-    /* tabs first, so they are what stays on screen */
-    #side .views { flex: 1 1 0; min-height: 0; border-radius: 16px 16px 0 0; }
-    #side .tabs { min-height: 3rem; }
-    #side > quad-graph { order: 2; flex: 0 0 34%; min-height: 0; }
-    #side > #parse-stats { top: auto !important; bottom: 0; }
-    .editor-pane > mdld-editor, .editor-pane > #preview { padding-bottom: calc(40svh + var(--dock)); }
-}
+/* a base sheet closed along the bottom keeps its head on screen */
+.sheet.base.peek:not(.side):not(.floating) { visibility: visible; translate: 0 calc(100% - var(--dock)); box-shadow: 0 -2px 16px rgb(0 0 0 / .18); }
+.sheet.base.peek.open:not(.side):not(.floating) { translate: 0 0; }
+.sheet.dragging { transition: none !important; }
 
-@media (prefers-reduced-motion: reduce) { #side.playground { transition: none; } }
+.sheet.left {
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: var(--library);
+    height: 100vh;
+    height: 100dvh;
+    border-width: 0 1px 0 0;
+    border-radius: 0 16px 16px 0;
+    translate: calc(-100% - 48px) 0;
+}
+.sheet.left.open { translate: 0 0; }
+.sheet.left .sheet-head { touch-action: pan-y; }
+.sheet.left .sheet-head::before { display: none; }
+
+.sheet.side {
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: var(--side);
+    height: auto;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
+    translate: calc(100% + 48px) 0;
+}
+.sheet.side.open { translate: 0 0; }
+.sheet.side .sheet-head { cursor: default; padding-top: .25rem; }
+.sheet.side .sheet-head::before { display: none; }
+
+/* Library: heading, links, documents */
+#sheet-library .header { padding: .75rem 1rem 0; }
+#sheet-library .logo { font-size: 1.75rem; }
+#sheet-library .title { font-size: 2rem; margin: 0; }
+#sheet-library .subtitle, #sheet-library .tagline { font-size: .9rem; margin: .15rem 0; }
+#sheet-library .nav { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+#sheet-library .nav-link { font-size: .8rem; padding: .25rem .6rem; }
+#documents { padding: 1rem; margin: 0; }
+.doc-bar { flex-wrap: wrap; }
+.doc-where { margin: .25rem 0 0; font-size: .72rem; color: var(--text-secondary); }
+#doc-list { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+#doc-list .doc { flex: none; min-width: 0; }
+#doc-list .doc-open { min-height: 0; }
+#doc-list .doc-open span.doc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.doc-meta i { font-style: normal; font-weight: 600; }
+.doc-meta code { font-size: .68rem; opacity: .7; }
+.doc-flag { padding: 0 .35rem; border-radius: 999px; color: #fff; background: var(--error); }
+.doc-flag-warning { background: var(--warning); }
+.doc-flag-info { background: var(--info); }
+.doc-flag-ill-typed { background: var(--ill-typed); }
+
+/* Evaluation: tabs are the sheet's head, the graph is one of its views */
+#sheet-eval .sheet-head { gap: .25rem; padding: .75rem .5rem 0; min-height: 3.5rem; }
+#sheet-eval .tabs { flex: 1; min-width: 0; border-bottom: 0; }
+#sheet-eval .tab { touch-action: none; }
+#sheet-eval .sheet-body { display: flex; flex-direction: column; overflow: hidden; }
+#sheet-eval #view-graph { position: relative; }
+#sheet-eval #quad-graph { display: block; height: 100%; min-height: 0; position: static; border-radius: 0; }
+#sheet-eval .views { flex: 1 1 0; min-height: 0; border-radius: 0; }
+#sheet-eval .view { min-height: 0; }
+#sheet-eval .views:has(> .view:not([hidden])) { order: 1; }
+/* one view at a time: the graph tab leaves no room for the others, and back */
+#sheet-eval .views:not(:has(> .view:not([hidden]))) { display: none; }
+/* split: the graph stays above whichever view is chosen */
+#sheet-eval.split #view-graph[hidden] { display: block; flex: 0 0 45%; }
+
+@media (max-width: 480px) {
+    #sheet-eval .tab { padding: 0 .35rem; font-size: .8rem; }
+    #sheet-eval .tab-count { font-size: .65rem; padding: 0 .25rem; }
+    #sheet-eval .sheet-close { min-width: 1.75rem; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet.left, .sheet.side, .sheet.base.peek { transition: none; } }
+#preview [data-iri] { scroll-margin-top: calc(var(--bar) + .5rem); } /* jumps clear the top bar */
+.topbar > #preview-toggle { position: static; opacity: 1; font-size: 1.2rem; }
+.sheet:not(.open) .sheet-actions, .sheet:not(.open) .sheet-head > .sheet-btn { display: none; } /* a peeking head is only tabs */
+.topbar > #preview-toggle { background: none; }
+.topbar > #preview-toggle.active { background: var(--bg-tertiary); }
