@@ -85,6 +85,7 @@
         --warning-dark: #f59e0b;
         --info: #2563eb;
         --info-dark: #3b82f6;
+        --ill-typed: #a855f7;
     }
 
     /* Dark mode support - only apply when .dark class is present */
@@ -2165,6 +2166,10 @@
         background-color: var(--info);
     }
 
+    .severity-badge.severity-ill-typed {
+        background-color: var(--ill-typed);
+    }
+
     .violation-component,
     .violation-path {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -2837,6 +2842,7 @@
 .records .flag-violation { --flag: var(--error); }
 .records .flag-warning { --flag: var(--warning); }
 .records .flag-info { --flag: var(--info); }
+.records .flag-ill-typed { --flag: var(--ill-typed); }
 .records td.flag,
 .records tbody tr:hover > td.flag { background: color-mix(in srgb, var(--flag) 13%, var(--bg-primary)); }
 .records td.flag .empty-value { opacity: 1; color: var(--flag); font-weight: 600; }

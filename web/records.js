@@ -83,11 +83,30 @@ export function recordRows(shape, quads, records) {
     return focusNodes(shape, g, quads, records);
 }
 
+/** One illTyped entry → a violation-shaped object the flag machinery reads.
+ *  Custom 'ill-typed' severity + TypeMismatch component — never mixes with
+ *  real SHACL flags. */
+export function illViolation(e, names) {
+    return {
+        focusNode: { value: e.subject, termType: e.subject?.startsWith('_:') ? 'BlankNode' : 'NamedNode' },
+        path: e.predicate ? { value: e.predicate, termType: 'NamedNode' } : null,
+        value: { value: e.value, termType: 'Literal' },
+        severity: { value: 'ill-typed' },
+        component: { value: 'TypeMismatch' },
+        message: `type mismatch for ${names?.curie ? names.curie(e.datatype) : e.datatype}: ${e.reason}`,
+    };
+}
+
+/** All illTyped entries as flag-list violations (Flags tab). */
+export function illAsViolations(illTyped, names) {
+    return (illTyped || []).map(e => illViolation(e, names));
+}
+
 /**
  * @returns {{ html: string, sources: object[] }} sources[i] is the quad behind
  * the element carrying data-q="i".
  */
-export function recordTable(shape, quads, records, violations, names) {
+export function recordTable(shape, quads, records, violations, names, illTyped = []) {
     const g = index(quads);
     const columns = columnsOf(shape, g, names);
     // sh:and / sh:or / sh:xone add keys the direct properties don't list
@@ -110,6 +129,12 @@ export function recordTable(shape, quads, records, violations, names) {
         return { cls: `flag flag-${worst}`, worst, found };
     };
 
+    // ill-typed literals flag their cell like any violation, matched by quad coords
+    const illMap = new Map((illTyped || []).map(e => [`${e.subject}|${e.predicate}|${e.value}`, e]));
+    const illFlags = (hits) => hits
+        .map(h => illMap.get(`${h.q.subject.value}|${h.q.predicate.value}|${h.q.object.value}`))
+        .filter(Boolean).map(e => illViolation(e, names));
+
     const rows = focusNodes(shape, g, quads, records).map(iri => {
         const found = problems.get(iri) || [];
         const used = new Set();
@@ -120,7 +145,7 @@ export function recordTable(shape, quads, records, violations, names) {
                 .map(q => ({ q, term: column.inverse ? q.subject : q.object }));
             const opaque = !column.predicate || column.nested
                 || hits.some(h => h.term.termType !== 'Literal' && g.one(h.term.value, RDF + 'first'));
-            return { hits, opaque, pojo: records[iri]?.[column.key], ...flag(own) };
+            return { hits, opaque, pojo: records[iri]?.[column.key], ...flag([...own, ...illFlags(hits)]) };
         });
         const source = g.out(iri, T.label)[0] || g.out(iri, T.type)[0];
         return { iri, source, cells, ...flag(found.filter(v => !used.has(v))) };

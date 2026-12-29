@@ -188,7 +188,7 @@
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
         import { nodeCard, nodeLink, ref, escapeHtml } from './web/cards.js';
-        import { recordTable, recordRows, toggleSort } from './web/records.js';
+        import { recordTable, recordRows, toggleSort, illAsViolations } from './web/records.js';
         // Import crawl functionality
         import { crawl } from './web/crawl.js';
 
@@ -305,7 +305,7 @@
         let lastGraphText = null;
         let lastPrimarySubject = null;
         let selectedShapeIri = null;
-        let messageViolations = [], selectedSeverity = null;
+        let messageViolations = [], illTypedList = [], selectedSeverity = null;
         let dialogQuads = [];
         let names = createNames();
 
@@ -503,7 +503,7 @@
             document.getElementById('records-count').textContent = shapes ? `${shapes}/${records}` : '0';
         }
         function setMessageCounts(violations = []) {
-            for (const level of SEVERITIES) {
+            for (const level of [...SEVERITIES, 'ill-typed']) {
                 const count = violations.filter(v => severityOf(v) === level).length;
                 const badge = document.querySelector(`#messages-count [data-severity="${level}"]`);
                 badge.textContent = count;
@@ -553,13 +553,14 @@
             document.getElementById('shacl-output').innerHTML = '<div class="notice">No SHACL shapes in this document.</div>';
             document.getElementById('msg-tabs').innerHTML = '';
             messageViolations = [];
+            illTypedList = [];
             selectedSeverity = null;
         }
         setMessageCounts();
 
-        // Messages tab: one chip per severity present, most severe first;
+        // Flags tab: one chip per severity present, most severe first;
         // unknown severities keep their own name with a neutral fallback color
-        const SEV_VARS = { violation: 'var(--error)', warning: 'var(--warning)', info: 'var(--info)' };
+        const SEV_VARS = { violation: 'var(--error)', warning: 'var(--warning)', info: 'var(--info)', 'ill-typed': 'var(--ill-typed)' };
         function paintMessages() {
             const vOut = document.getElementById('shacl-output');
             const tabsEl = document.getElementById('msg-tabs');
@@ -668,14 +669,18 @@
             // SHACL validation + POJO extraction (documents without shapes show a notice)
             try {
                 const shaclReport = validate({ quads: result.quads, context });
-                setMessageCounts(shaclReport.violations);
-                messageViolations = shaclReport.violations || [];
+                // ill-typed literals join the flags as top-severity violations
+                illTypedList = shaclReport.illTyped || [];
+                const allFlags = [...(shaclReport.violations || []), ...illAsViolations(illTypedList, names)];
+                setMessageCounts(allFlags);
+                messageViolations = allFlags;
                 paintMessages();
             } catch (e) {
                 const vOut = document.getElementById('shacl-output');
                 const tabsEl = document.getElementById('msg-tabs');
                 setMessageCounts();
                 messageViolations = [];
+                illTypedList = [];
                 if (tabsEl) tabsEl.innerHTML = '';
                 if (vOut) vOut.innerHTML = `<div class="notice">No SHACL shapes: ${escapeHtml(e.message)}</div>`;
             }
@@ -716,7 +721,7 @@
                         paintRecords = () => {
                             // this shape's own problems only: another shape's must not flag these cells
                             const own = validate({ quads: result.quads, context, shape: iri }).violations;
-                            const table = recordTable(iri, result.quads, byNode, own, names);
+                            const table = recordTable(iri, result.quads, byNode, own, names, illTypedList);
                             recordSources = table.sources;
                             recordNotes = table.notes;
                             recordClipboard = table.clipboard;
@@ -1508,9 +1513,10 @@
                             Records <span id="records-count" class="tab-count" title="shapes / records">0</span>
                         </button>
                         <button type="button" class="tab" role="tab" id="tab-messages" aria-controls="view-messages">
-                            Messages <span id="messages-count" class="tab-count">
+                            Flags <span id="messages-count" class="tab-count">
                                 <b data-severity="violation" title="violations">0</b>/<b data-severity="warning"
-                                    title="warnings">0</b>/<b data-severity="info" title="infos">0</b>
+                                    title="warnings">0</b>/<b data-severity="info" title="infos">0</b>/<b
+                                    data-severity="ill-typed" title="ill-typed literals">0</b>
                             </span>
                         </button>
                         <button type="button" class="tab" role="tab" id="tab-statements" aria-controls="view-statements"
