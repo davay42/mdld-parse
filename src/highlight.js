@@ -243,7 +243,7 @@ const LINES = {
         const spanW = Math.max(0, w - inset * 2);
         return `M${startX} ${startY}q${spanW / 2} ${h * 0.3} ${spanW} 0`;
     },
-    rule: (x, y, w) => flat(x, y - 4, w)
+    rule: (x, y, w, h) => flat(x, y + h + 3, w)
 };
 
 function stroke(line, width) {
@@ -508,7 +508,7 @@ export function highlight(element, options = {}) {
             // The smile sits under the two carets; the rule spans the whole row.
             const range = index.select(span.start, own?.line === 'smile' ? span.start + 2 : span.end);
             let rects = rectsOf(range, span.block);
-            if (level) rects = [{ left: area.left + left, top: rects[0]?.top, width: area.width - left - right, height: 0 }];
+            if (level) rects = [{ left: area.left + left, top: rects[0]?.top, width: area.width - left - right, height: rects[0]?.height || 0 }];
             for (const r of rects) {
                 if (r.width < 0.5) continue;
                 const x = r.left - area.left, y = r.top - area.top;
