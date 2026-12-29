@@ -851,7 +851,7 @@ Only leaves a phone number [555-0100] {ex:phone} — no email on file at all, fa
 ~~~~~~
 
 ### Inverse Path Demo {=cat:demo/inversePath .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Set the pitch-class count to exactly 2048` {cat:expectedViolationMessage} violation. The shape targets the `ex:Set` class node itself; `ex:inverseTypePath` walks `sh:inversePath rdf:type` backward to the two set instances, so the count is 2 rather than 2048.
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Adjust membership to exactly 2048` {cat:expectedViolationMessage} violation. The shape targets the `ex:Set` class node itself; `ex:inverseTypePath` walks `sh:inversePath rdf:type` backward to the two set instances, so the count is 2 rather than 2048.
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:chroma/>
 
@@ -889,7 +889,7 @@ This path walks backward along [the type predicate] {+rdf:type ?sh:inversePath}.
 
 ## Inverse type count {=ex:inverseTypeProp .sh:PropertyShape label}
 
-The reported field is [type] {sh:name} and follows [the inverse type path] {+ex:inverseTypePath ?sh:path}. The class must contain exactly [2048] {sh:minCount ^^xsd:integer} and no more than [2048] {sh:maxCount ^^xsd:integer} members; otherwise report [Set the pitch-class count to exactly 2048] {sh:message}.
+The reported field is [type] {sh:name} and follows [the inverse type path] {+ex:inverseTypePath ?sh:path}. The class must contain exactly [2048] {sh:minCount ^^xsd:integer} and no more than [2048] {sh:maxCount ^^xsd:integer} members; otherwise report [Adjust membership to exactly 2048 — add or remove instances] {sh:message}.
 
 ## Unison {=ex:100000000000 .ex:Set label}
 
@@ -921,7 +921,7 @@ The minor-second ditone set has chroma vector [110000000000] {ex:value}, decimal
 ~~~~~~
 
 ### Transitive Path Demo {=cat:demo/transitivePath .cat:Demo ?cat:hasDemo}
-Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Catalog exactly 4 entities in Atlas` {cat:expectedViolationMessage}, `Give every entity exactly one category` {cat:expectedViolationMessage} violations (the census walks the whole subtree via zeroOrMorePath but only counts values conforming to the entity shape — 3 reachable entities, not the 4 the registry expects; the orphaned fourth entity also fails its category rollup)
+Expects `2` {cat:expectedViolations ^^xsd:integer} violation(s): `Make exactly 4 entities in Atlas conform` {cat:expectedViolationMessage}, `rolls up to exactly one category` {cat:expectedViolationMessage} violations (the census walks the whole subtree via zeroOrMorePath but only counts values conforming to the entity shape — 3 reachable entities, not the 4 the registry expects; the orphaned fourth entity also fails its category rollup)
 ~~~~~~md {cat:demo}
 [ex] <tag:example.com,2026:taxonomy/>
 
@@ -960,7 +960,7 @@ We audit the [atlas] {+ex:Atlas ?sh:targetNode} itself rather than each member: 
 The field named [contents] {sh:name} follows [the subtree path] {+ex:allContents ?sh:path} and must number exactly [8] {sh:minCount ^^xsd:integer} nodes, never more than [8] {sh:maxCount ^^xsd:integer} — the walk includes the atlas itself.
 
 ## Entity census {=ex:entityCensus .sh:PropertyShape}
-Otherwise report [Catalog exactly 4 entities in Atlas] {sh:message}: the field named [entities] {sh:name} follows the same [subtree path] {+ex:allContents ?sh:path} and must number exactly [4] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} entities conforming to the **Entity Shape** {=ex:EntityShape .sh:NodeShape ?sh:qualifiedValueShape}.
+Otherwise report [Make exactly 4 entities in Atlas conform] {sh:message}: the field named [entities] {sh:name} follows the same [subtree path] {+ex:allContents ?sh:path} and must number exactly [4] {sh:qualifiedMinCount sh:qualifiedMaxCount ^^xsd:integer} entities conforming to the **Entity Shape** {=ex:EntityShape .sh:NodeShape ?sh:qualifiedValueShape}.
 
 ## Subtree path {=ex:allContents}
 [Zero or more] {+ex:contains ?sh:zeroOrMorePath} hops along the containment edge reach the atlas itself and every descendant.
@@ -969,7 +969,7 @@ Otherwise report [Catalog exactly 4 entities in Atlas] {sh:message}: the field n
 Nodes typed as [entities] {+ex:Entity ?sh:targetClass} must be [entities] {+ex:Entity ?sh:class} and file exactly one [category] {+ex:categoryRule ?sh:property}.
 
 ## Category rollup {=ex:categoryRule .sh:PropertyShape}
-The field named [category] {sh:name} follows [the rollup path] {+ex:categoryPath ?sh:path}: exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}. Otherwise report [Give every entity exactly one category] {sh:message}.
+The field named [category] {sh:name} follows [the rollup path] {+ex:categoryPath ?sh:path}: exactly [1] {sh:minCount ^^xsd:integer} value, never more than [1] {sh:maxCount ^^xsd:integer}. Otherwise report [Adjust containment so each entity rolls up to exactly one category] {sh:message}.
 
 ## Rollup path {=ex:categoryPath .rdf:List label}
 A two-step path upward: [parent hop] {+ex:parentStep ?rdf:first}, [rest] {=ex:categoryRest ?rdf:rest} by [parent hop] {+ex:parentStep ?rdf:first} and [end] {+rdf:nil ?rdf:rest}.
@@ -1341,7 +1341,7 @@ Our [value] {+ex:propertyName ?sh:path} must be a [IRI] {+sh:IRI ?sh:nodeKind}.
 Count constraints specify the minimum and maximum number of values a property must have. This example validates that email must be exactly one value.
 
 ### Count Demo {=cat:demo/count .cat:Demo ?cat:hasDemo}
-Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Keep exactly one email` {cat:expectedViolationMessage} violation (InvalidPerson fails because it has two emails instead of one)
+Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Adjust to exactly one email` {cat:expectedViolationMessage} violation (InvalidPerson fails because it has two emails instead of one)
 ~~~~~~md {cat:demo}
 [ex] <tag:my@example.org,2026:count/>
 
@@ -1349,7 +1349,7 @@ Expects `1` {cat:expectedViolations ^^xsd:integer} violation(s): `Keep exactly o
 
 We publish a member directory where every [member] {+member ?sh:targetObjectsOf} lists exactly one **email** {+#emailExact ?sh:property sh:name} — one address per person, no duplicates, no gaps.
 
-## Keep exactly one email. {=#emailExact .sh:PropertyShape sh:message}
+## Adjust to exactly one email — add if missing, remove extras. {=#emailExact .sh:PropertyShape sh:message}
 Each [email] {+ex:email ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time.
 
 ## Test Data {=ex:data .Container}
@@ -2763,7 +2763,7 @@ We manage badge access for a small office building. Every **member** {+member ?s
 **Set user status to active** {=ex:ActiveProperty .sh:PropertyShape sh:message}
 Our [status] {+ex:status ?sh:path} must read [active] {sh:hasValue}.
 
-**Category rule** {=ex:DeactivatedProperty .sh:PropertyShape sh:message}
+**Set category status to active** {=ex:DeactivatedProperty .sh:PropertyShape sh:message}
 Our [category] {+ex:category ?sh:path} must read [active] {sh:hasValue}. This rule is deactivated — [true] {sh:deactivated ^^xsd:boolean} — while we re-tag the floors.
 
 ## Test Data {=ex:data .Container}
@@ -2876,7 +2876,7 @@ The severity constraint defines the severity level of validation violations.
 [ex] <tag:catalog,2026:ex/>
 
 
-**[Constraint description]** {=ex:PropertyConstraint .sh:PropertyShape sh:message}
+**[Fix the flagged value]** {=ex:PropertyConstraint .sh:PropertyShape sh:message}
 
 [Property Name] {+ex:propertyName ?sh:path} [constraint description] with [Severity] {+sh:SeverityLevel ?sh:severity}.
 ~~~~~~
@@ -2967,7 +2967,7 @@ Signed for [-1000.00] {ex:contractValue ^^xsd:decimal} — a contract that pays 
 [ex] <tag:catalog,2026:ex/>
 
 
-**[Business rule]** {=ex:PropertyConstraint .sh:PropertyShape sh:message}
+**[Fix the flagged value]** {=ex:PropertyConstraint .sh:PropertyShape sh:message}
 [Property] {+ex:propertyName ?sh:path} [constraint description].
 ~~~~~~
 

@@ -50,7 +50,9 @@ flag (in cell) → click → edit value → commit splices source → re-parse
 → evaluate() re-runs → flag clears or moves → counts drop
 ```
 
-Every iteration of that loop is one gratification cycle: the flag named the fix, the edit applied it, the evaluator confirmed it. A passive message ("Missing required property.") makes the user re-derive the action; an instructive one (`add 1 more voltage to saw`) makes the flag itself the next step. The same loop is the agent loop: an LLM reading the document plus the violation objects sees a declarative state and a set of imperative commands — it can execute them literally, one flag at a time, and watch the violation count fall.
+Every iteration of that loop is one gratification cycle: the flag named the fix, the edit applied it, the evaluator confirmed it. A passive message ("Missing required property.") makes the user re-derive the action; an instructive one (`add 1 more voltage to saw`) makes the flag itself the next step.
+
+The same loop is the agent loop — with one role distinction worth naming. An agent editing an MD-LD document is not a patcher silencing lint. Document edits are **acts of truth**: every assertion it writes is a claim it stands behind as author. But the *prescription* comes from the shape's authority — once shapes are active, the agent operates under contract, not taste. `sh:message` is where that contract speaks: not "this is wrong" but "this is what must become true." The agent decides the value; the shape decides what counts as done. Read that way, a violation list is a work order issued by the schema — and the catalog's messages are written to be executable as one: verb, target, direction, evidence (`got {$value}`).
 
 ## The declarative patch
 
