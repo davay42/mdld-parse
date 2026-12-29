@@ -60,13 +60,12 @@ export function bindCellEditing(root, api) {
             : term.termType === 'NamedNode' ? 'object' : null;
         if (!kind || quad.predicate.value.startsWith(SHACL)) return;
 
-        const rect = el.getBoundingClientRect();
         const input = document.createElement('input');
         input.className = 'cell-edit';
+        input.enterKeyHint = 'done';
+        input.autocapitalize = 'off';
+        input.spellcheck = false;
         input.value = kind === 'literal' ? term.value : api.names().curie(term.value);
-        input.style.left = `${rect.left}px`;
-        input.style.top = `${rect.top}px`;
-        input.style.minWidth = `${Math.max(rect.width, 140)}px`;
 
         let list = null, byLabel = null;
         if (kind === 'object') {
@@ -106,11 +105,30 @@ export function bindCellEditing(root, api) {
             api.apply(next);
             return true;
         };
-        const onScroll = () => cleanup();
+        // The input is position:fixed over the cell — on scroll or keyboard
+        // open (visualViewport resize) re-anchor it rather than killing the
+        // session; mobile keyboards fire scroll without any real scroll intent
+        const place = () => {
+            const r = el.getBoundingClientRect();
+            // keep the input inside the viewport — an overflowing fixed
+            // element makes mobile browsers zoom out to fit it
+            const w = Math.min(Math.max(r.width, 140), innerWidth - 16);
+            input.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+            input.style.top = `${Math.max(8, Math.min(r.top, innerHeight - 40))}px`;
+            input.style.width = `${w}px`;
+            input.style.minWidth = '0';
+            input.style.visibility = r.bottom < 0 || r.top > innerHeight ? 'hidden' : '';
+        };
+        const onViewport = () => place();
+        addEventListener('scroll', onViewport, { capture: true, passive: true });
+        visualViewport?.addEventListener('resize', onViewport);
+        visualViewport?.addEventListener('scroll', onViewport);
         const cleanup = () => {
             input.remove();
             list?.remove();
-            removeEventListener('scroll', onScroll, true);
+            removeEventListener('scroll', onViewport, true);
+            visualViewport?.removeEventListener('resize', onViewport);
+            visualViewport?.removeEventListener('scroll', onViewport);
             if (session?.input === input) session = null;
         };
         input.addEventListener('keydown', (e) => {
@@ -123,8 +141,8 @@ export function bindCellEditing(root, api) {
             tryCommit();
             cleanup();
         });
-        addEventListener('scroll', onScroll, { capture: true, passive: true });
         document.body.appendChild(input);
+        place();
         input.focus();
         input.select();
         session = { input, cleanup };

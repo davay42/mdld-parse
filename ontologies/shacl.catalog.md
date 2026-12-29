@@ -2039,7 +2039,7 @@ Every [instance] {+ex:Class ?sh:targetClass} has a **property** {+#prop ?sh:prop
 
 # Property {=#prop .sh:PropertyShape sh:name}
 
-Our [value] {+ex:propertyName ?sh:path} must match [the pattern] {sh:pattern "^[a-z]+$"} with [flags] {sh:flags "i"}.
+Our [value] {+ex:propertyName ?sh:path} must match [^[a-z][0-9]$] {sh:pattern} with [i] {sh:flags}.
 
 ~~~~~~
 

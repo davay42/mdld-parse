@@ -2827,6 +2827,10 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
     outline: none;
 }
+/* iOS zooms the page when a focused input is under 16px */
+@media (pointer: coarse) {
+    .cell-edit { font-size: 16px; }
+}
 .empty-value { opacity: .45; cursor: pointer; }
 
 /* Failing cells keep their value and say why on hover */
@@ -2934,5 +2938,10 @@ td.flag { cursor: pointer; }
 }
 
 @media (pointer: coarse) {
-    #pojo-output [data-q], #pojo-output [data-q] a { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .records {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+#pojo-output [data-q], #pojo-output [data-q] a { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 }
