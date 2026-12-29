@@ -233,6 +233,31 @@
         const scrollToEditor = (behavior = 'smooth') =>
             document.getElementById('playground').scrollIntoView({ block: 'start', behavior });
 
+        // Panels float over the editor: a side column on wide screens, a bottom
+        // drawer (only its tabs showing) on narrow ones.
+        const wide = matchMedia('(min-width: 900px)');
+        const side = document.getElementById('side');
+        const sideToggle = document.getElementById('side-toggle');
+        function setSide(open) {
+            document.body.classList.toggle('side-open', open);
+            sideToggle.setAttribute('aria-expanded', String(open));
+        }
+        setSide(wide.matches);
+        wide.addEventListener('change', () => setSide(wide.matches));
+        sideToggle.addEventListener('click', () => setSide(!document.body.classList.contains('side-open')));
+        // Narrow: a tab opens the drawer, the current tab closes it again
+        side.addEventListener('click', (event) => {
+            const tab = event.target.closest('.tab');
+            if (!tab || wide.matches) return;
+            const open = document.body.classList.contains('side-open');
+            setSide(!(open && tab.getAttribute('aria-selected') === 'true'));
+        }, true);
+
+        // The header is the top of the page: the first keystroke scrolls it away
+        document.getElementById('editor').addEventListener('input', (event) => {
+            if (event.isTrusted && document.getElementById('playground').getBoundingClientRect().top > 1) scrollToEditor();
+        });
+
         function showDocument(text) {
             const editor = document.getElementById('editor');
             clearTimeout(window.parseTimeout);
@@ -429,6 +454,59 @@
                 if (q) out.push({ key: 'path', quad: q });
             }
             return out;
+        }
+
+        const sourceRangeFor = (quad, loc) => {
+            if (!loc) return null;
+            if (quad.object?.termType === 'Literal') return loc.valueRange || loc.range || null;
+            const ann = loc.attrsRange;
+            if (!ann) return loc.valueRange || loc.range || null;
+            const spans = semanticSpans(lastParse?.input || '', { context: loc.context || lastParse?.result?.context })
+                .filter(s => s.iri && s.start >= ann.start && s.end <= ann.end);
+            const hit = spans.find(s => (s.kind === 'object' || s.kind === 'class') && s.iri === quad.object?.value)
+                || spans.find(s => (s.kind === 'predicate' || s.kind === 'reverse' || s.kind === 'literal') && s.iri === quad.predicate?.value)
+                || spans.find(s => s.kind === 'subject' && s.iri === quad.subject?.value);
+            return hit ? { start: hit.start, end: hit.end } : (loc.valueRange || loc.range);
+        };
+
+        // ── Flags on the source: one badge per place in the editor ─────────
+        // A wrong value is flagged on its carrier; anything missing, or about
+        // the path, where the focus node is declared; else its first mention.
+        function flagRange(v, spans, origin) {
+            const focus = v.focusNode?.value;
+            const rangeOf = (quad) => quad && sourceRangeFor(quad, locate(quad, origin));
+            if (v.value) {
+                const hit = findViolationQuads(v).find(f => f.key === 'value' && f.quad.subject.value === focus);
+                const range = rangeOf(hit?.quad);
+                if (range) return range;
+            }
+            const span = spans.find(s => s.kind === 'subject' && s.iri === focus)
+                || spans.find(s => s.kind === 'object' && s.iri === focus);
+            if (span) return [span.start, span.end];
+            return rangeOf((lastQuads || []).find(q => q.subject.value === focus));
+        }
+
+        const MARK_RANK = { 'ill-typed': 4, violation: 3, warning: 2, info: 1 };
+        function markFlags() {
+            const editor = document.getElementById('editor');
+            if (!editor) return;
+            const { input = '', result } = lastParse || {};
+            const places = new Map();
+            if (result && messageViolations.length) {
+                const spans = semanticSpans(input, { context: result.context });
+                for (const v of messageViolations) {
+                    const found = flagRange(v, spans, result.origin);
+                    if (!found) continue;
+                    const [start, end] = Array.isArray(found) ? found : [found.start, found.end];
+                    const key = `${start}|${end}`;
+                    if (!places.has(key)) places.set(key, { start, end, flags: new Map() });
+                    places.get(key).flags.set(`${severityOf(v)}|${v.focusNode?.value}|${v.path?.value}|${v.message}`, v);
+                }
+            }
+            editor.marks = [...places.values()].map(({ start, end, flags }) => {
+                const data = [...flags.values()].sort((a, b) => (MARK_RANK[severityOf(b)] || 0) - (MARK_RANK[severityOf(a)] || 0));
+                return { start, end, count: data.length, color: SEV_VARS[severityOf(data[0])] || 'var(--text-secondary)', data };
+            });
         }
 
         function renderViolationCard(v) {
@@ -652,7 +730,9 @@
         const flagNote = document.getElementById('flag-note');
         function openNote(button) {
             const note = recordNotes[Number(button.dataset.note)];
-            if (!note) return;
+            if (note) showNote(note, button.getBoundingClientRect());
+        }
+        function showNote(note, at) {
             flagNote.innerHTML = `
                 <header><strong>${escapeHtml(note.where)}</strong>
                     <button type="button" class="sheet-btn" popovertarget="flag-note" popovertargetaction="hide" aria-label="Close">✕</button></header>
@@ -661,7 +741,6 @@
                     <p>${escapeHtml(m.text)}</p><small>${escapeHtml(m.component)}</small></li>`).join('')}</ul>
                 ${note.source === null ? '' : `<button type="button" class="button secondary" data-jump="${note.source}">Show in editor</button>`}`;
             flagNote.showPopover();
-            const at = button.getBoundingClientRect();
             const below = at.bottom + 6 + flagNote.offsetHeight < innerHeight;
             flagNote.style.setProperty('--x', `${Math.max(8, Math.min(at.left, innerWidth - flagNote.offsetWidth - 8))}px`);
             flagNote.style.setProperty('--y', `${Math.max(8, below ? at.bottom + 6 : at.top - flagNote.offsetHeight - 6)}px`);
@@ -830,6 +909,7 @@
                 names = createNames();
                 lastGraphText = null;
                 currentMD = currentMDLD = '';
+                markFlags();
                 if (activeId && docs.describe(activeId, describe(input))) renderDocuments();
                 refreshSheets();
                 return;
@@ -899,6 +979,8 @@
                 lastPrimarySubject = primarySubject;
 
                 if (graphChanged) updateGraphPanels(result, context, quads);
+                // offsets move with every edit, even when the graph does not
+                markFlags();
 
                 // Convert quads to readable format
 
@@ -1171,6 +1253,20 @@
             });
 
             document.addEventListener('mdld-iri', (e) => openNodeDialog(e.detail.iri));
+            document.addEventListener('mdld-mark', ({ detail }) => {
+                const local = (iri = '') => iri.split(/[#/]/).pop();
+                const nodes = [...new Set(detail.data.map(v => names.name(v.focusNode.value)))];
+                showNote({
+                    where: nodes.join(', '),
+                    source: null,
+                    messages: detail.data.map(v => ({
+                        severity: severityOf(v),
+                        text: v.message || local(v.component?.value || 'constraint'),
+                        component: [v.path?.termType === 'NamedNode' && names.name(v.path.value),
+                            local(v.component?.value).replace('ConstraintComponent', '')].filter(Boolean).join(' · '),
+                    })),
+                }, detail.rect);
+            });
 
             window.addEventListener('hashchange', openNodeFromHash);
             openNodeFromHash();
@@ -1179,18 +1275,6 @@
             // dialog line resolves its quad through locate() and reveals the
             // byte range in the editor. Clicks still navigate; drags select.
             {
-                const sourceRangeFor = (quad, loc) => {
-                    if (!loc) return null;
-                    if (quad.object?.termType === 'Literal') return loc.valueRange || loc.range || null;
-                    const ann = loc.attrsRange;
-                    if (!ann) return loc.valueRange || loc.range || null;
-                    const spans = semanticSpans(lastParse?.input || '', { context: loc.context || lastParse?.result?.context })
-                        .filter(s => s.iri && s.start >= ann.start && s.end <= ann.end);
-                    const hit = spans.find(s => (s.kind === 'object' || s.kind === 'class') && s.iri === quad.object?.value)
-                        || spans.find(s => (s.kind === 'predicate' || s.kind === 'reverse' || s.kind === 'literal') && s.iri === quad.predicate?.value)
-                        || spans.find(s => s.kind === 'subject' && s.iri === quad.subject?.value);
-                    return hit ? { start: hit.start, end: hit.end } : (loc.valueRange || loc.range);
-                };
                 const jumpToSource = (quad) => {
                     const origin = lastParse?.result?.origin;
                     const loc = quad && origin ? locate(quad, origin) : null;
@@ -1198,12 +1282,12 @@
                     if (!range) return;
                     // A docked sheet would cover the editor; a floating one stays
                     if (!nodeSheet.floating) nodeSheet.close();
+                    if (!wide.matches) setSide(false);
                     const editor = document.getElementById('editor');
                     // Source lives in the editor — leave preview mode first if active
                     const wasPreview = previewVisible;
                     if (wasPreview) togglePreview();
                     setTimeout(() => {
-                        editor?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                         editor?.revealRange?.(range.start, range.end);
                     }, wasPreview ? 50 : 0);
                 };
@@ -1249,11 +1333,11 @@
             }
 
             // Open the last document (first visit: seed the examples) and start
-            // at the editor; the document strip is one scroll up
+            // with the header, which scrolls away once you start working
             history.scrollRestoration = 'manual';
             const first = docs.init(seeds, 'recipe') ?? docs.add(blankDocument());
             openDocument(first);
-            scrollToEditor('instant');
+            scrollTo(0, 0);
 
         });
 
@@ -1508,7 +1592,7 @@
         </div>
     </div>
 
-    <main class="container mx-auto p-4">
+    <main class="app">
 
         <header class="header">
 
@@ -1545,13 +1629,15 @@
             <div class="editor-pane">
                 <button id="preview-toggle" title="Toggle rendered preview" onclick="togglePreview()">👀</button>
                 <article id="preview"></article>
-                <mdld-editor id="editor" height="100%"
-                    style="font-size:0.9em;min-height: 400px; border: 1px solid var(--border-primary, #d1d5db); border-radius: 6px; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
+                <mdld-editor id="editor"
+                    style="font-size:0.9em; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
 
             </div>
 
             <!-- Preview Section with Graph and Quads -->
-            <div class="playground" style="flex: 1 0 220px; position: relative;">
+            <button type="button" id="side-toggle" title="Show or hide graph and records" aria-controls="side"
+                aria-expanded="true">◨</button>
+            <aside class="playground" id="side" aria-label="Graph and records">
 
 
                 <!-- Interactive Graph (Primary) -->
@@ -1625,7 +1711,7 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </aside>
         </section>
 
 

@@ -19,6 +19,14 @@
  * through to native word selection. Press-and-hold (~500 ms, pointer stays
  * within 8 px) dispatches a bubbling `mdld-iri` event instead:
  * detail = { iri, predicate, kind, retract, start, end, text }.
+ *
+ * Marks are small clickable badges the host puts on text ranges; the editor
+ * knows nothing about what they mean. `editor.marks = [{ start, end, color,
+ * count?, data? }]` draws a dot (a number when count > 1) at the end of each
+ * range, above the text and never inside it. Clicking one dispatches a bubbling
+ * `mdld-mark` event, detail = { ...mark, rect }, and leaves the caret alone.
+ * While the text changes, marks outside the edit move with it and marks it
+ * touches are dropped until the host sets new ones.
  */
 import { scanTokens } from './parse.js';
 import { scanInlineCarriers } from './tokenizers.js';
@@ -270,12 +278,14 @@ function normalize(styles = {}) {
 }
 
 const CSS_TEXT = `.mdld-overlay{position:absolute;margin:0;padding:0;overflow:hidden;pointer-events:none;z-index:1;mix-blend-mode:var(--mdld-blend,multiply)}
+.mdld-marks{mix-blend-mode:normal;z-index:2}
+.mdld-marks circle{stroke:var(--mdld-mark-ring,#fff);stroke-width:1.5}
+.mdld-marks text{fill:var(--mdld-mark-text,#fff);font:700 9px/1 system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
 .dark,[data-mdld-theme="dark"]{--mdld-blend:screen}[data-mdld-theme="light"]{--mdld-blend:multiply}
-mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;outline:none;cursor:text;user-select:text;-webkit-user-select:text;-webkit-touch-callout:none;touch-action:manipulation}
+mdld-editor{display:block;position:relative;height:320px;min-height:120px;box-sizing:border-box;padding:12px;line-height:2;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;tab-size:2;color:var(--mdld-text,inherit);caret-color:var(--mdld-caret,currentColor);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;overscroll-behavior:none;outline:none;cursor:text;user-select:text;-webkit-user-select:text;-webkit-touch-callout:none;touch-action:manipulation}
 mdld-editor[data-empty]::before{content:attr(placeholder);color:var(--mdld-placeholder,#666);pointer-events:none;user-select:none}
 mdld-editor:focus[data-empty]::before{content:none}
-mdld-editor[readonly]{cursor:default}
-@supports (-moz-appearance:none){mdld-editor{overscroll-behavior:none}}`;
+mdld-editor[readonly]{cursor:default}`;
 
 let styled = false;
 function installStyle() {
@@ -333,12 +343,13 @@ const rectsOf = (range, block) => block ? [range.getBoundingClientRect()] : rang
 
 /**
  * Highlight `element`, whose text is MD-LD source. Works for a scrolling editor
- * or a full-length document and never takes pointer events.
+ * or a full-length document; its overlays never take pointer events.
  *
  * @param {HTMLElement} element
- * @param {{ styles?: object, width?: number, context?: object }} [options]
+ * @param {{ styles?: object, width?: number, context?: object, marks?: object[] }} [options]
  * @returns {{ update(): void, redraw(): void, configure(options): void,
  *             spanAt(x: number, y: number): object|undefined,
+ *             setMarks(marks: object[]): void,
  *             revealRange(start: number, end: number): boolean,
  *             spans: object[], connected: boolean, destroy(): void }}
  */
@@ -358,11 +369,73 @@ export function highlight(element, options = {}) {
     const svg = svgNode('svg', { class: 'mdld-overlay', 'aria-hidden': 'true' });
     const layer = svgNode('g', {});
     svg.append(layer);
-    element.before(svg);
+    const pins = svgNode('svg', { class: 'mdld-overlay mdld-marks', 'aria-hidden': 'true' });
+    const pinLayer = svgNode('g', {});
+    pins.append(pinLayer);
+    element.before(svg, pins);
+
+    // Marks are offsets into `markText`; an edit carries them over to the new text.
+    let marks = [], markText = '';
+    const keepMarks = (list) => {
+        markText = element.textContent;
+        marks = (list || []).filter((m) => m.start >= 0 && m.end > m.start && m.end <= markText.length);
+    };
+    keepMarks(options.marks);
+
+    function rebase(next) {
+        if (next === markText) return;
+        const n = Math.min(next.length, markText.length);
+        let head = 0, tail = 0;
+        while (head < n && next[head] === markText[head]) head++;
+        while (tail < n - head && next[next.length - 1 - tail] === markText[markText.length - 1 - tail]) tail++;
+        const after = markText.length - tail, delta = next.length - markText.length;
+        marks = marks.flatMap((m) => m.end < head ? [m] : m.start > after ? [{ ...m, start: m.start + delta, end: m.end + delta }] : []);
+        markText = next;
+    }
+
+    // A badge sits on the top right corner of the last character of its range.
+    const corner = (mark, area) => {
+        const r = index.select(mark.end - 1, mark.end).getBoundingClientRect();
+        return { x: Math.min(r.right + 1, area.right - 8), y: r.top };
+    };
+
+    function drawMarks(area, top, bottom) {
+        const nodes = [];
+        for (const mark of marks) {
+            const at = corner(mark, area);
+            const x = at.x - area.left, y = at.y - area.top;
+            if (at.y < top || at.y > bottom) continue;
+            const many = mark.count > 1;
+            const dot = svgNode('circle', { cx: x, cy: y, r: many ? 7 : 4.5 });
+            dot.style.fill = mark.color || 'currentColor';
+            nodes.push(dot);
+            if (!many) continue;
+            const label = svgNode('text', { x, y });
+            label.textContent = mark.count > 99 ? '99' : String(mark.count);
+            nodes.push(label);
+        }
+        pinLayer.removeAttribute('transform');
+        pinLayer.replaceChildren(...nodes);
+    }
+
+    // The mark nearest to a viewport point, within `radius` px.
+    function markAt(x, y, radius) {
+        if (stale) draw();
+        if (!index || !marks.length) return;
+        const area = element.getBoundingClientRect();
+        let hit, best = radius;
+        for (const mark of marks) {
+            const at = corner(mark, area);
+            const distance = Math.hypot(x - at.x, y - at.y);
+            if (distance <= best) { hit = mark; best = distance; }
+        }
+        return hit;
+    }
 
     function read() {
         stale = false;
         index = indexText(element);
+        rebase(index.text);
         const all = semanticSpans(index.text, { context: settings.context });
         // Scopes are long and disjoint: kept apart so they don't widen the window below.
         spans = all.filter((s) => s.kind !== 'scope');
@@ -381,20 +454,22 @@ export function highlight(element, options = {}) {
             // Hidden target: collapse the overlay too, or its last measured
             // box keeps contributing layout/scroll overflow as an orphan SVG.
             // Skip read() — a hidden element's spans can't be seen anyway.
-            layer.replaceChildren();
-            svg.style.width = svg.style.height = '0px';
-            svg.style.transform = '';
+            for (const [root, group] of [[svg, layer], [pins, pinLayer]]) {
+                group.replaceChildren();
+                root.style.width = root.style.height = '0px';
+                root.style.transform = '';
+            }
             return;
         }
         if (stale) read();
 
-        // Sit exactly over the element, wherever its parent placed the SVG.
-        const at = svg.getBoundingClientRect();
-        const style = svg.style;
-        style.width = `${area.width}px`;
-        style.height = `${area.height}px`;
-        const [dx, dy] = (style.transform.match(/-?[\d.]+/g) || [0, 0]).map(Number);
-        style.transform = `translate(${dx + area.left - at.left}px,${dy + area.top - at.top}px)`;
+        // Sit exactly over the element, wherever its parent placed the SVGs.
+        for (const { style, at } of [svg, pins].map((root) => ({ style: root.style, at: root.getBoundingClientRect() }))) {
+            style.width = `${area.width}px`;
+            style.height = `${area.height}px`;
+            const [dx, dy] = (style.transform.match(/-?[\d.]+/g) || [0, 0]).map(Number);
+            style.transform = `translate(${dx + area.left - at.left}px,${dy + area.top - at.top}px)`;
+        }
 
         // Measure only spans near the visible part.
         const view = window.innerHeight;
@@ -473,6 +548,7 @@ export function highlight(element, options = {}) {
         }
         layer.removeAttribute('transform');
         layer.replaceChildren(...nodes);
+        drawMarks(area, top, bottom);
     }
 
     const redraw = () => { frame ||= requestAnimationFrame(draw); };
@@ -489,8 +565,11 @@ export function highlight(element, options = {}) {
         const rect = rects.length ? rects[0] : null;
         const area = element.getBoundingClientRect();
         if (rect && area.height) {
-            const target = area.top + area.height / 2 - rect.height / 2;
-            element.scrollTop += rect.top - target;
+            if (element.scrollHeight > element.clientHeight) {
+                element.scrollTop += rect.top - (area.top + area.height / 2 - rect.height / 2);
+            } else {                                          // grown to its text: the page scrolls
+                element.ownerDocument.defaultView.scrollBy(0, rect.top - (window.innerHeight - rect.height) / 2);
+            }
         }
         const sel = element.ownerDocument?.getSelection?.();
         if (sel && sel.setBaseAndExtent) {
@@ -534,6 +613,7 @@ export function highlight(element, options = {}) {
     // side is taken), a carrier's text, or the whole {...} when the point
     // lands between tokens. Plain text keeps native word selection.
     const onDoubleClick = (event) => {
+        if (markAt(event.clientX, event.clientY, 9)) return event.preventDefault();
         const detail = spanAt(event.clientX, event.clientY);
         if (!detail || !index) return;
         let { start, end } = detail;
@@ -556,11 +636,14 @@ export function highlight(element, options = {}) {
     };
 
     // Press-and-hold (~500 ms, pointer stays within 8 px) dispatches `mdld-iri`.
-    let hold = 0, holdX = 0, holdY = 0, holding = false;
+    let hold = 0, holdX = 0, holdY = 0, holding = false, pressed;
     const LONG_PRESS = 500, SLOP = 8;
     const cancelHold = () => { clearTimeout(hold); hold = 0; };
     const onPointerDown = (event) => {
         if (event.button !== undefined && event.button !== 0) return;
+        // A press on a badge is the badge's: no caret, no press-and-hold.
+        pressed = markAt(event.clientX, event.clientY, event.pointerType === 'touch' ? 14 : 9);
+        if (pressed) return event.preventDefault();
         holding = true;
         holdX = event.clientX; holdY = event.clientY;
         hold = setTimeout(() => {
@@ -572,9 +655,21 @@ export function highlight(element, options = {}) {
         }, LONG_PRESS);
     };
     const onPointerMove = (event) => {
+        // the overlay is inert, so the editor shows the pointer for it
+        if (event.pointerType === 'mouse' && !holding) element.style.cursor = markAt(event.clientX, event.clientY, 9) ? 'pointer' : '';
         if (holding && (Math.abs(event.clientX - holdX) > SLOP || Math.abs(event.clientY - holdY) > SLOP)) cancelHold();
     };
     const onPointerEnd = () => { holding = false; cancelHold(); };
+    // On click rather than pointerup, so a swipe starting on a badge only scrolls.
+    const onClick = (event) => {
+        const mark = pressed;
+        pressed = undefined;
+        if (!mark) return;
+        event.preventDefault();
+        const { x, y } = corner(mark, element.getBoundingClientRect());
+        const rect = { left: x - 7, right: x + 7, top: y - 7, bottom: y + 7 };
+        element.dispatchEvent(new CustomEvent('mdld-mark', { bubbles: true, composed: true, detail: { ...mark, rect } }));
+    };
 
     // Scrolling moves what is already drawn; we measure again only near its edge.
     // The viewport check costs a layout read, so it runs at most once per frame
@@ -594,7 +689,7 @@ export function highlight(element, options = {}) {
         if (target === element) {
             if (!band) return redraw();
             const dx = band.x - element.scrollLeft, dy = band.y - element.scrollTop;
-            layer.setAttribute('transform', `translate(${dx} ${dy})`);
+            for (const group of [layer, pinLayer]) group.setAttribute('transform', `translate(${dx} ${dy})`);
             if (Math.abs(dy) > band.slack || dx) redraw();
             return;
         }
@@ -613,6 +708,7 @@ export function highlight(element, options = {}) {
     observer.observe(element.parentElement || element);
     element.addEventListener('dblclick', onDoubleClick);
     element.addEventListener('pointerdown', onPointerDown);
+    element.addEventListener('click', onClick);
     element.addEventListener('pointermove', onPointerMove);
     element.addEventListener('pointerup', onPointerEnd);
     element.addEventListener('pointercancel', onPointerEnd);
@@ -626,6 +722,7 @@ export function highlight(element, options = {}) {
         update,
         redraw,
         spanAt,
+        setMarks(list) { keepMarks(list); redraw(); },
         configure(next) { apply(next); stale = true; redraw(); },
         get spans() { if (stale) read(); return [...spans, ...scopes].sort((a, b) => a.start - b.start || b.end - a.end); },
         revealRange,
@@ -637,6 +734,7 @@ export function highlight(element, options = {}) {
             observer.disconnect();
             element.removeEventListener('dblclick', onDoubleClick);
             element.removeEventListener('pointerdown', onPointerDown);
+            element.removeEventListener('click', onClick);
             element.removeEventListener('pointermove', onPointerMove);
             element.removeEventListener('pointerup', onPointerEnd);
             element.removeEventListener('pointercancel', onPointerEnd);
@@ -646,6 +744,7 @@ export function highlight(element, options = {}) {
             window.removeEventListener('resize', redraw);
             document.fonts?.removeEventListener('loadingdone', redraw);
             svg.remove();
+            pins.remove();
             layers.delete(element);
         }
     };
@@ -744,6 +843,11 @@ class MdldEditorImpl extends Base {
     set styles(styles) { this._configure({ styles }); }
     get context() { return this._options.context; }
     set context(context) { this._configure({ context }); }
+    get marks() { return this._options.marks ?? []; }
+    set marks(marks) {
+        this._options.marks = marks;
+        this._layer?.setMarks(marks);
+    }
     get spans() { return this._layer?.spans ?? semanticSpans(this.value, this._options); }
     spanAt(x, y) { return this._layer?.spanAt(x, y); }
     revealRange(start, end) { return this._layer?.revealRange(start, end) ?? false; }
