@@ -98,6 +98,9 @@ Portable text as an epistemological engine — `evaluate()` as the act of knowin
 ### [Tables — evaluation in physical terms](./tables.md)
 Text plus annotations *is* a table awaiting render: shapes supply columns, `evaluate()` fills cells and flags them in place — violations as cell annotations, not a separate report. The clipboard contract makes the result a paste-able artifact.
 
+### [Flags — validation as instruction](./flags.md)
+A violation is not a report of failure but an imperative command for reaching validity: `sh:message` authored, `defaultMessage()` guaranteed, structured fields that make every flag a declarative patch in machine-readable form.
+
 ### [Document-Driven Forms](./contenteditabe.md)
 The `contenteditable` pattern — the document is the form; `render()`/`deconstruct()` make prose editable without losing semantics.
 Philosophy manifesto: why semantic systems drift toward complexity, and how MD-LD enables human-readable, deterministic, locally-inspectable computation. Addresses preservation, long-term comprehensibility, and operational sustainability.

@@ -6063,6 +6063,50 @@ function shortenTerm(term, prefixes) {
 	const i = Math.max(iri.lastIndexOf("/"), iri.lastIndexOf("#"));
 	return i >= 0 ? iri.slice(i + 1) : iri;
 }
+/**
+* Instructive default messages — every violation says what to do, not just
+* what failed. sh:message always wins; these fill the null case so flags are
+* actionable by definition. Imperative voice: add / remove / change / point.
+*/
+function defaultMessage({ component, params, value, values, focusNode, path, prefixes }) {
+	const t = (x) => shortenTerm(x, prefixes) || "";
+	const list = (v) => (Array.isArray(v) ? v : [v]).map(t).join(", ");
+	const pathL = path ? t(path) : "";
+	const focusL = focusNode ? t(focusNode) : "";
+	const valL = value ? t(value) : "";
+	const n = values?.length ?? 0;
+	switch (component) {
+		case "MinCountConstraintComponent": return `add ${params.minCount - n} more ${pathL} to ${focusL} (has ${n}, needs ${params.minCount})`;
+		case "MaxCountConstraintComponent": return `remove ${n - params.maxCount} ${pathL} from ${focusL} (has ${n}, allows ${params.maxCount})`;
+		case "DatatypeConstraintComponent": return `${valL} is not a valid ${t(params.datatype)} — fix the value or the datatype`;
+		case "ClassConstraintComponent": return `${valL} is not a ${t(params["class"])} — point it at an instance of that class`;
+		case "NodeKindConstraintComponent": return `${valL} has the wrong node kind — expected ${t(params.nodeKind)}`;
+		case "MinLengthConstraintComponent": return `lengthen ${pathL || valL} to at least ${params.minLength} characters`;
+		case "MaxLengthConstraintComponent": return `shorten ${pathL || valL} to at most ${params.maxLength} characters`;
+		case "PatternConstraintComponent": return `${valL} does not match ${params.pattern ? `/${params.pattern.pattern}/${params.pattern.flags || ""}` : "the required pattern"}`;
+		case "LanguageInConstraintComponent": return `${valL} must be in one of: ${list(params.languageIn)}`;
+		case "UniqueLangConstraintComponent": return `${focusL} has multiple values in one language — keep a single value per language`;
+		case "MinInclusiveConstraintComponent": return `${valL} must be at least ${t(params.minInclusive)}`;
+		case "MaxInclusiveConstraintComponent": return `${valL} must be at most ${t(params.maxInclusive)}`;
+		case "MinExclusiveConstraintComponent": return `${valL} must be greater than ${t(params.minExclusive)}`;
+		case "MaxExclusiveConstraintComponent": return `${valL} must be less than ${t(params.maxExclusive)}`;
+		case "EqualsConstraintComponent": return `${valL} must equal ${t(params.equals)}`;
+		case "DisjointConstraintComponent": return `${valL} must differ from ${t(params.disjoint)}`;
+		case "LessThanConstraintComponent": return `${valL} must be less than ${t(params.lessThan)}`;
+		case "LessThanOrEqualsConstraintComponent": return `${valL} must be at most ${t(params.lessThanOrEquals)}`;
+		case "NotConstraintComponent": return `${valL} must not satisfy the forbidden shape`;
+		case "AndConstraintComponent": return `${focusL} must satisfy all of the required shapes`;
+		case "OrConstraintComponent": return `${focusL} must satisfy at least one of the alternative shapes`;
+		case "XoneConstraintComponent": return `${focusL} must satisfy exactly one of the alternative shapes`;
+		case "NodeConstraintComponent": return `${valL} does not satisfy the nested shape — fix the value or the shape`;
+		case "HasValueConstraintComponent": return `${focusL} must have ${t(params.hasValue)}`;
+		case "InConstraintComponent": return `${valL} must be one of: ${list(params.in)}`;
+		case "ClosedConstraintComponent": return `remove ${pathL} from ${focusL} — the shape does not declare it`;
+		case "QualifiedMinCountConstraintComponent": return `at least ${params.qualifiedMinCount} ${pathL} values must satisfy the qualified shape`;
+		case "QualifiedMaxCountConstraintComponent": return `at most ${params.qualifiedMaxCount} ${pathL} values may satisfy the qualified shape`;
+		default: return null;
+	}
+}
 var COUNT_CHECKS = {
 	MinCountConstraintComponent: {
 		param: "minCount",
@@ -6110,9 +6154,17 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 	const violations = [];
 	const severity = constraint.severities?.[0] || nn(SH + "Violation");
 	const rawMessage = constraint.messages?.[0]?.value || null;
-	function renderMessage() {
-		if (!rawMessage) return null;
-		return rawMessage.replaceAll("{$value}", shortenTerm(value, ctx.prefixes) ?? "").replaceAll("{$path}", shortenTerm(ctx.path, ctx.prefixes) ?? "").replaceAll("{$focusNode}", shortenTerm(focusNode, ctx.prefixes) ?? "");
+	function renderMessage(pathTerm = ctx.path, valueTerm = value) {
+		if (rawMessage) return rawMessage.replaceAll("{$value}", shortenTerm(valueTerm, ctx.prefixes) ?? "").replaceAll("{$path}", shortenTerm(pathTerm, ctx.prefixes) ?? "").replaceAll("{$focusNode}", shortenTerm(focusNode, ctx.prefixes) ?? "");
+		return defaultMessage({
+			component,
+			params,
+			value: valueTerm,
+			values,
+			focusNode,
+			path: pathTerm,
+			prefixes: ctx.prefixes
+		});
 	}
 	function viol(extra = {}) {
 		return {
@@ -6120,7 +6172,7 @@ function evalConstraint(constraint, dataDS, shapesDS, focusNode, value, values, 
 			value,
 			severity,
 			component: nn(SH + component),
-			message: renderMessage(),
+			message: renderMessage(extra.path ?? ctx.path, "value" in extra ? extra.value : value),
 			shape: ctx.shapeTerm,
 			path: ctx.path,
 			...extra
