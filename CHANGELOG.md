@@ -4,6 +4,7 @@
 
 - **Web editor improvements** — in-place cell editing now supports both literal and object cells, with proper IRIs and literals validation
 - **.Class on .sh:NodeShape** - you can make a Class work as a shape itself without ?sh:targetClass needed - convenient for ontology authoring.
+- **Web editor improvements** — panels and sheets for everything
 
 ## v1.4.2
 
