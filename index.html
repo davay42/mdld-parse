@@ -395,10 +395,52 @@
             nodeSheet.body.innerHTML = card.html;
         }
 
+        // Resolve a violation's rendered terms to the quads that produced them,
+        // so press-and-hold on a card's IRI jumps to source like everywhere else.
+        // Returns [{key:'value'|'focus'|'path', quad}] — best candidate each.
+        const RDF_TYPE_IRI = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+        const SH_PATH_IRI = 'http://www.w3.org/ns/shacl#path';
+        const termEq = (a, b) => !!a && !!b && a.termType === b.termType && a.value === b.value;
+        const literalEq = (a, b) => {
+            if (!termEq(a, b) || a.termType !== 'Literal') return false;
+            if ((a.language || '') !== (b.language || '')) return false;
+            const adt = a.datatype?.value ?? a.datatype ?? '', bdt = b.datatype?.value ?? b.datatype ?? '';
+            return !bdt || adt === bdt; // synthesized terms (ill-typed) carry no datatype — match on value+lang
+        };
+        const objEq = (a, b) => a?.termType === 'Literal' || b?.termType === 'Literal' ? literalEq(a, b) : termEq(a, b);
+        function findViolationQuads(v) {
+            const qs = lastQuads || [];
+            const out = [];
+            const node = (iri) => ({ termType: 'NamedNode', value: iri });
+            if (v.value && v.path) {
+                const q = qs.find(q => termEq(q.subject, v.focusNode) && termEq(q.predicate, v.path) && objEq(q.object, v.value))
+                    || qs.find(q => termEq(q.predicate, v.path) && objEq(q.object, v.value));
+                if (q) out.push({ key: 'value', quad: q });
+            }
+            if (v.focusNode) {
+                const subj = qs.filter(q => termEq(q.subject, v.focusNode));
+                const q = subj.find(q => termEq(q.predicate, node(RDF_TYPE_IRI))) || subj[0]
+                    || qs.find(q => objEq(q.object, v.focusNode) && q.object.termType !== 'Literal');
+                if (q) out.push({ key: 'focus', quad: q });
+            }
+            if (v.path) {
+                const q = qs.find(q => termEq(q.predicate, node(SH_PATH_IRI)) && termEq(q.object, v.path))
+                    || qs.find(q => termEq(q.predicate, v.path));
+                if (q) out.push({ key: 'path', quad: q });
+            }
+            return out;
+        }
+
         function renderViolationCard(v) {
             const severity = (v.severity?.value || '').split('#').pop() || 'Violation';
             const component = (v.component?.value || '').split('#').pop() || 'Constraint';
             const term = (t) => !t ? '' : t.termType === 'Literal' ? escapeHtml(`"${t.value}"`) : nodeLink(t.value, names.name(t.value));
+            const found = findViolationQuads(v);
+            const srcWrap = (key, html) => {
+                const hit = found.find(f => f.key === key);
+                if (!hit) return html;
+                return `<span class="vsrc" data-q="${violationSources.push(hit.quad) - 1}" title="Hold to jump to source">${html}</span>`;
+            };
             const value = v.value?.value !== v.focusNode?.value ? term(v.value) : '';
             return `
                 <div class="violation-card">
@@ -406,9 +448,9 @@
                     <div class="violation-meta">
                         <span class="severity-badge severity-${escapeHtml(severity.toLowerCase())}">${escapeHtml(severity)}</span>
                         <span class="violation-component">${escapeHtml(component)}</span>
-                        ${v.path ? `<span class="violation-path">${term(v.path)}</span>` : ''}
+                        ${v.path ? `<span class="violation-path">${srcWrap('path', term(v.path))}</span>` : ''}
                     </div>
-                    <div class="violation-focus">${term(v.focusNode)}${value ? ` → ${value}` : ''}</div>
+                    <div class="violation-focus">${srcWrap('focus', term(v.focusNode))}${value ? ` → ${srcWrap('value', value)}` : ''}</div>
                 </div>`;
         }
 
@@ -554,6 +596,7 @@
             document.getElementById('msg-tabs').innerHTML = '';
             messageViolations = [];
             illTypedList = [];
+            violationSources = [];
             selectedSeverity = null;
         }
         setMessageCounts();
@@ -564,6 +607,7 @@
         function paintMessages() {
             const vOut = document.getElementById('shacl-output');
             const tabsEl = document.getElementById('msg-tabs');
+            violationSources = [];
             if (!vOut || !tabsEl) return;
             if (!messageViolations.length) {
                 tabsEl.innerHTML = '';
@@ -600,6 +644,7 @@
         let recordNotes = [];
         let recordClipboard = '';
         let shapeSources = []; // NodeShape definition quads behind the shape chips' data-q
+        let violationSources = []; // quads behind the IRIs in Flags-tab violation cards
         let paintRecords = () => { };
 
         // A flagged cell's messages: beside the flag on desktop, a bottom
@@ -1200,6 +1245,7 @@
                 bindHold(document.getElementById('node-debug-body'), () => dialogQuads);
                 bindHold(document.getElementById('pojo-output'), () => recordSources);
                 bindHold(document.getElementById('pojo-tabs'), () => shapeSources);
+                bindHold(document.getElementById('shacl-output'), () => violationSources);
             }
 
             // Open the last document (first visit: seed the examples) and start
