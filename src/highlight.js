@@ -833,7 +833,24 @@ class MdldEditorImpl extends Base {
         this._layer?.update();
     }
 
-    get value() { return this.textContent ?? ''; }
+    // textContent drops the newlines that pasted/entered text lives in as
+    // <div>/<br> boundaries — serialize the DOM so .value sees real \n.
+    get value() {
+        let out = '';
+        const walk = (node) => {
+            for (const child of node.childNodes) {
+                if (child.nodeType === 3) { out += child.nodeValue; continue; }
+                if (child.nodeType !== 1) continue;
+                if (child.tagName === 'BR') { out += '\n'; continue; }
+                const block = /^(DIV|P|LI|PRE|BLOCKQUOTE|H[1-6]|SECTION|ARTICLE|HEADER|FOOTER|TR|TABLE)$/.test(child.tagName);
+                if (block && out && !out.endsWith('\n')) out += '\n';
+                walk(child);
+                if (block && !out.endsWith('\n')) out += '\n';
+            }
+        };
+        walk(this);
+        return out.replace(/\n$/, '');
+    }
     set value(v) {
         this.textContent = v ?? '';
         this._refresh();
