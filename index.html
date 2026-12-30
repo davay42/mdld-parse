@@ -68,10 +68,10 @@
             min-height: 400px;
             overflow-y: auto;
             padding: 12px;
-            border: 1px solid var(--border-primary, #d1d5db);
+            border: 1px solid var(--border-primary, #d8d1c6);
             border-radius: 6px;
             background: var(--bg-primary, #fff);
-            color: var(--text-primary, #1f2937);
+            color: var(--text-primary, #24211e);
             font: 15px/1.65 ui-sans-serif, system-ui, -apple-system, sans-serif;
         }
 
@@ -148,19 +148,19 @@
         #preview .mdld-quote, .sheet-preview .mdld-quote {
             margin: .8em 0;
             padding: .2em 1em;
-            border-left: 3px solid var(--border-primary, #d1d5db);
-            color: var(--text-secondary, #6b7280);
+            border-left: 3px solid var(--border-primary, #d8d1c6);
+            color: var(--text-secondary, #756d63);
         }
 
         #preview .mdld-hr, .sheet-preview .mdld-hr {
             border: none;
-            border-top: 1px solid var(--border-primary, #d1d5db);
+            border-top: 1px solid var(--border-primary, #d8d1c6);
             margin: 1.5em 0;
         }
 
         #preview .mdld-prefix, .sheet-preview .mdld-prefix,
         #preview .mdld-standalone, .sheet-preview .mdld-standalone {
-            color: var(--text-secondary, #6b7280);
+            color: var(--text-secondary, #756d63);
             font-size: .85em;
         }
 
@@ -169,7 +169,7 @@
         }
 
         #preview-toggle.active {
-            outline: 2px solid #f97316;
+            outline: 2px solid #b8580f;
             outline-offset: 2px;
             border-radius: 4px;
         }
@@ -1704,26 +1704,26 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     /* Dark mode variables and base styles */
     :root {
-        --color-primary: #f97316;
-        --color-primary-dark: #fb923c;
+        --color-primary: #b8580f;
+        --color-primary-dark: #d98a52;
         --bg-primary: #ffffff;
-        --bg-primary-dark: #111827;
-        --bg-secondary: #f9fafb;
-        --bg-secondary-dark: #1f2937;
-        --bg-tertiary: #f3f4f6;
-        --bg-tertiary-dark: #374151;
-        --text-primary: #111827;
-        --text-primary-dark: #f9fafb;
-        --text-secondary: #6b7280;
-        --text-secondary-dark: #9ca3af;
-        --text-tertiary: #9ca3af;
-        --text-tertiary-dark: #6b7280;
-        --border-primary: #d1d5db;
-        --border-primary-dark: #4b5563;
-        --border-secondary: #e5e7eb;
-        --border-secondary-dark: #6b7280;
-        --border-tertiary: #9ca3af;
-        --border-tertiary-dark: #9ca3af;
+        --bg-primary-dark: #1d1b19;
+        --bg-secondary: #f1ede6;
+        --bg-secondary-dark: #24211e;
+        --bg-tertiary: #ebe7df;
+        --bg-tertiary-dark: #2d2a26;
+        --text-primary: #1d1b19;
+        --text-primary-dark: #f1ede6;
+        --text-secondary: #756d63;
+        --text-secondary-dark: #9a9185;
+        --text-tertiary: #9a9185;
+        --text-tertiary-dark: #756d63;
+        --border-primary: #d8d1c6;
+        --border-primary-dark: #3d3833;
+        --border-secondary: #e5dfd5;
+        --border-secondary-dark: #756d63;
+        --border-tertiary: #9a9185;
+        --border-tertiary-dark: #9a9185;
         --success: #16a34a;
         --success-dark: #22c55e;
         --error: #dc2626;
@@ -2165,12 +2165,12 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .from-orange-500 {
-        --tw-gradient-from: #f97316;
+        --tw-gradient-from: #b8580f;
         --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(251 146 60 / 0));
     }
 
     .to-orange-600 {
-        --tw-gradient-to: #ea580c;
+        --tw-gradient-to: #9c480a;
     }
 
     .bg-clip-text {
@@ -2187,23 +2187,23 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .border-gray-300 {
-        border-color: #d1d5db;
+        border-color: #d8d1c6;
     }
 
     .dark .border-gray-300 {
-        border-color: #4b5563;
+        border-color: #3d3833;
     }
 
     .dark\:border-gray-600 {
-        border-color: #4b5563;
+        border-color: #3d3833;
     }
 
     .dark\:border-gray-500 {
-        border-color: #6b7280;
+        border-color: #756d63;
     }
 
     .dark\:border-gray-400 {
-        border-color: #9ca3af;
+        border-color: #9a9185;
     }
 
     .flex {
@@ -2259,69 +2259,69 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .bg-gray-50 {
-        background-color: #f9fafb;
+        background-color: #f1ede6;
     }
 
     .dark .bg-gray-50 {
-        background-color: #111827;
+        background-color: #1d1b19;
     }
 
     .bg-gray-600 {
-        background-color: #4b5563;
+        background-color: #3d3833;
     }
 
     .bg-green-600 {
-        background-color: #16a34a;
+        background-color: var(--success);
     }
 
     .bg-blue-600 {
-        background-color: #2563eb;
+        background-color: var(--info);
     }
 
     .hover\:bg-gray-200:hover {
-        background-color: #e5e7eb;
+        background-color: #e5dfd5;
     }
 
     .hover\:bg-gray-700:hover {
-        background-color: #374151;
+        background-color: #2d2a26;
     }
 
     .hover\:bg-green-700:hover {
-        background-color: #15803d;
+        background-color: var(--success);
     }
 
     .hover\:bg-blue-700:hover {
-        background-color: #1d4ed8;
+        background-color: var(--info);
     }
 
     .hover\:bg-gray-300:hover {
-        background-color: #d1d5db;
+        background-color: #d8d1c6;
     }
 
     .hover\:bg-gray-800:hover {
-        background-color: #1f2937;
+        background-color: #24211e;
     }
 
     .hover\:border-orange-500:hover {
-        border-color: #f97316;
+        border-color: #b8580f;
     }
 
 
     .text-gray-600 {
-        color: #4b5563;
+        color: #3d3833;
     }
 
     .text-orange-600 {
-        color: #ea580c;
+        color: #9c480a;
     }
 
 
     .dark .text-gray-600 {
-        color: #9ca3af;
+        color: #9a9185;
     }
 
     .dark .text-orange-600 {
-        color: #fb923c;
+        color: #d98a52;
     }
 
     .dark\:text-white {
@@ -2329,31 +2329,31 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .dark\:text-gray-100 {
-        color: #f3f4f6;
+        color: #ebe7df;
     }
 
     .dark\:text-gray-200 {
-        color: #e5e7eb;
+        color: #e5dfd5;
     }
 
     .dark\:text-gray-300 {
-        color: #d1d5db;
+        color: #d8d1c6;
     }
 
     .dark\:text-gray-400 {
-        color: #9ca3af;
+        color: #9a9185;
     }
 
     .dark\:text-orange-400 {
-        color: #fb923c;
+        color: #d98a52;
     }
 
     .dark\:text-green-400 {
-        color: #4ade80;
+        color: var(--success);
     }
 
     .dark\:text-red-400 {
-        color: #f87171;
+        color: var(--error);
     }
 
     .dark\:text-blue-400 {
@@ -2361,15 +2361,15 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .dark\:bg-gray-800 {
-        background-color: #1f2937;
+        background-color: #24211e;
     }
 
     .dark\:bg-gray-900 {
-        background-color: #111827;
+        background-color: #1d1b19;
     }
 
     .dark\:bg-gray-700 {
-        background-color: #374151;
+        background-color: #2d2a26;
     }
 
     .dark\:bg-blue-900 {
@@ -2381,19 +2381,19 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .dark\:bg-amber-900 {
-        background-color: #1f2937;
+        background-color: #24211e;
     }
 
     .dark\:bg-amber-800 {
-        background-color: #374151;
+        background-color: #2d2a26;
     }
 
     .dark\:border-l-green-400 {
-        border-left-color: #4ade80;
+        border-left-color: var(--success);
     }
 
     .dark\:border-l-red-400 {
-        border-left-color: #f87171;
+        border-left-color: var(--error);
     }
 
     .opacity-50 {
@@ -2449,15 +2449,15 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .border-gray-600 {
-        border-color: #4b5563;
+        border-color: #3d3833;
     }
 
     .border-gray-500 {
-        border-color: #6b7280;
+        border-color: #756d63;
     }
 
     .border-blue-700 {
-        border-color: #1d4ed8;
+        border-color: var(--info);
     }
 
     .border-blue-300 {
@@ -2465,7 +2465,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .border-green-700 {
-        border-color: #15803d;
+        border-color: var(--success);
     }
 
     .border-green-300 {
@@ -2473,11 +2473,11 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .border-amber-700 {
-        border-color: #6b7280;
+        border-color: #756d63;
     }
 
     .border-amber-300 {
-        border-color: #d1d5db;
+        border-color: #d8d1c6;
     }
 
     .border-l-4 {
@@ -2485,11 +2485,11 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .border-l-green-600 {
-        border-left-color: #16a34a;
+        border-left-color: var(--success);
     }
 
     .border-l-red-600 {
-        border-left-color: #dc2626;
+        border-left-color: var(--error);
     }
 
     .border-dashed {
@@ -2708,15 +2708,15 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .bg-blue-600 {
-        background-color: #2563eb;
+        background-color: var(--info);
     }
 
     .bg-red-600 {
-        background-color: #dc2626;
+        background-color: var(--error);
     }
 
     .bg-green-600 {
-        background-color: #16a34a;
+        background-color: var(--success);
     }
 
     .text-white {
@@ -2724,15 +2724,15 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .text-red-600 {
-        color: #dc2626;
+        color: var(--error);
     }
 
     .text-green-600 {
-        color: #16a34a;
+        color: var(--success);
     }
 
     .text-blue-600 {
-        color: #2563eb;
+        color: var(--info);
     }
 
     .text-base {
@@ -2773,11 +2773,11 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .text-gray-500 {
-        color: #6b7280;
+        color: #756d63;
     }
 
     .dark .text-gray-500 {
-        color: #6b7280;
+        color: #756d63;
     }
 
     .py-0\.5 {
@@ -2789,32 +2789,32 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     /* Component-specific styles */
     .link-hover {
-        color: #ea580c;
+        color: #9c480a;
         text-decoration: none;
         padding: 0.25rem 0.75rem;
-        border: 1px solid #4b5563;
+        border: 1px solid #3d3833;
         border-radius: 0.25rem;
         font-size: 0.875rem;
         transition: all 200ms;
     }
 
     .dark .link-hover {
-        color: #fb923c;
-        border-color: #9ca3af;
+        color: #d98a52;
+        border-color: #9a9185;
     }
 
     .link-hover:hover {
-        background-color: #e5e7eb;
-        border-color: #f97316;
+        background-color: #e5dfd5;
+        border-color: #b8580f;
     }
 
     .dark .link-hover:hover {
-        background-color: #374151;
-        border-color: #f97316;
+        background-color: #2d2a26;
+        border-color: #b8580f;
     }
 
     .btn-hover {
-        background-color: #4b5563;
+        background-color: #3d3833;
         color: #ffffff;
         border: none;
         padding: 0.25rem 0.5rem;
@@ -2829,23 +2829,23 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .btn-hover.bg-green-600:hover {
-        background-color: #15803d;
+        background-color: var(--success);
     }
 
     .btn-hover.bg-gray-600:hover {
-        background-color: #374151;
+        background-color: #2d2a26;
     }
 
     .btn-hover.bg-blue-600:hover {
-        background-color: #1d4ed8;
+        background-color: var(--info);
     }
 
     .btn-hover.bg-green-600:hover {
-        background-color: #15803d;
+        background-color: var(--success);
     }
 
     .btn-hover.bg-green-600:hover {
-        background-color: #15803d;
+        background-color: var(--success);
     }
 
     details summary {
@@ -2898,20 +2898,20 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     .rdf-hud span {
         font-size: 11px;
-        color: var(--color-text-secondary, #6b7280);
-        background: var(--color-background-secondary, #f9fafb);
+        color: var(--color-text-secondary, #756d63);
+        background: var(--color-background-secondary, #f1ede6);
         padding: 2px 7px;
         border-radius: 20px;
-        border: 0.5px solid var(--color-border-tertiary, #d1d5db)
+        border: 0.5px solid var(--color-border-tertiary, #d8d1c6)
     }
 
     .rdf-energy {
         width: 48px;
         height: 6px;
         border-radius: 3px;
-        border: 0.5px solid var(--color-border-tertiary, #d1d5db);
+        border: 0.5px solid var(--color-border-tertiary, #d8d1c6);
         overflow: hidden;
-        background: var(--color-background-secondary, #f9fafb)
+        background: var(--color-background-secondary, #f1ede6)
     }
 
     .rdf-ebar {
@@ -2921,18 +2921,18 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .dark .rdf-wrap {
-        border-color: var(--color-border-tertiary, #4b5563);
-        background: var(--color-background-primary, #1f2937)
+        border-color: var(--color-border-tertiary, #3d3833);
+        background: var(--color-background-primary, #24211e)
     }
 
     .dark .rdf-hud span {
-        color: var(--color-text-secondary, #9ca3af);
-        background: var(--color-background-secondary, #374151)
+        color: var(--color-text-secondary, #9a9185);
+        background: var(--color-background-secondary, #2d2a26)
     }
 
     .dark .rdf-energy {
-        border-color: var(--color-border-tertiary, #4b5563);
-        background: var(--color-background-secondary, #374151)
+        border-color: var(--color-border-tertiary, #3d3833);
+        background: var(--color-background-secondary, #2d2a26)
     }
 
     /* Custom scrollbar styles */
@@ -3032,9 +3032,9 @@ Quick start examples demonstrating core MD-LD patterns and features.
         min-height: 5rem;
         contain: layout;
         margin: 0;
-        border: 1px solid var(--border-primary, #d1d5db);
+        border: 1px solid var(--border-primary, #d8d1c6);
         border-radius: 0.5rem;
-        background: var(--bg-secondary, #f9fafb);
+        background: var(--bg-secondary, #f1ede6);
     }
 
     .details[open] {
@@ -3049,18 +3049,18 @@ Quick start examples demonstrating core MD-LD patterns and features.
         font-weight: 600;
         cursor: pointer;
         user-select: none;
-        background: var(--bg-secondary, #f9fafb);
+        background: var(--bg-secondary, #f1ede6);
         border-bottom: 1px solid transparent;
         transition: all 0.2s ease;
     }
 
     .details[open] summary {
-        border-bottom-color: var(--border-primary, #d1d5db);
-        background: var(--bg-tertiary, #f3f4f6);
+        border-bottom-color: var(--border-primary, #d8d1c6);
+        background: var(--bg-tertiary, #ebe7df);
     }
 
     .details summary:hover {
-        background: var(--bg-tertiary, #f3f4f6);
+        background: var(--bg-tertiary, #ebe7df);
     }
 
     .details[open] summary:hover {
@@ -3098,7 +3098,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
         padding: 0.75rem;
         border-radius: 0.375rem;
         background: var(--bg-primary, #ffffff);
-        border: 1px solid var(--border-primary, #d1d5db);
+        border: 1px solid var(--border-primary, #d8d1c6);
     }
 
     .output {
@@ -3113,7 +3113,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
         padding: 0.75rem;
         border-radius: 0.375rem;
         background: var(--bg-primary, #ffffff);
-        border: 1px solid var(--border-primary, #d1d5db);
+        border: 1px solid var(--border-primary, #d8d1c6);
         white-space: pre-wrap;
         word-wrap: break-word;
         word-break: break-word;
@@ -3142,33 +3142,33 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     /* Dark mode adjustments */
     .dark .details {
-        background: var(--bg-secondary-dark, #1f2937);
-        border-color: var(--border-primary-dark, #4b5563);
+        background: var(--bg-secondary-dark, #24211e);
+        border-color: var(--border-primary-dark, #3d3833);
     }
 
     .dark .details summary {
-        background: var(--bg-secondary-dark, #1f2937);
-        color: var(--text-primary-dark, #f9fafb);
+        background: var(--bg-secondary-dark, #24211e);
+        color: var(--text-primary-dark, #f1ede6);
     }
 
     .dark .details[open] summary {
-        background: var(--bg-tertiary-dark, #374151);
-        border-bottom-color: var(--border-primary-dark, #4b5563);
+        background: var(--bg-tertiary-dark, #2d2a26);
+        border-bottom-color: var(--border-primary-dark, #3d3833);
     }
 
     .dark .details summary:hover {
-        background: var(--bg-tertiary-dark, #374151);
+        background: var(--bg-tertiary-dark, #2d2a26);
     }
 
     .dark .details[open] summary:hover {
-        background: var(--bg-primary-dark, #111827);
+        background: var(--bg-primary-dark, #1d1b19);
     }
 
     .dark .output,
     .dark .output.small {
-        background: var(--bg-primary-dark, #111827);
-        border-color: var(--border-primary-dark, #4b5563);
-        color: var(--text-primary-dark, #f9fafb);
+        background: var(--bg-primary-dark, #1d1b19);
+        border-color: var(--border-primary-dark, #3d3833);
+        color: var(--text-primary-dark, #f1ede6);
     }
 
     /* TTL and MDLD output blocks - proper word wrapping */
@@ -3541,16 +3541,16 @@ Quick start examples demonstrating core MD-LD patterns and features.
         align-items: center;
         border-radius: 999px;
         padding: 0.2rem 0.55rem;
-        background: rgba(148, 163, 184, 0.08);
-        border: 1px solid rgba(148, 163, 184, 0.24);
+        background: rgba(154, 145, 133, 0.08);
+        border: 1px solid rgba(154, 145, 133, 0.24);
         font-size: 0.68rem;
         font-weight: 500;
-        color: #374151;
+        color: #2d2a26;
         line-height: 1.3;
     }
 
     .dark .entity-chip {
-        color: #e5e7eb;
+        color: #e5dfd5;
     }
 
     .entity-chip.type {
@@ -3560,8 +3560,8 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .entity-chip.more {
-        background: rgba(148, 163, 184, 0.12);
-        border-color: rgba(148, 163, 184, 0.28);
+        background: rgba(154, 145, 133, 0.12);
+        border-color: rgba(154, 145, 133, 0.28);
     }
 
     .entity-chip.muted {
@@ -3587,7 +3587,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .node-link {
-        color: #1f2937;
+        color: #24211e;
         text-decoration: none;
     }
 
@@ -3596,13 +3596,13 @@ Quick start examples demonstrating core MD-LD patterns and features.
     }
 
     .dark .node-link {
-        color: #e5e7eb;
+        color: #e5dfd5;
     }
 
     .crawl-dialog-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.55);
+        background: rgba(29, 27, 25, 0.55);
         display: none;
         align-items: center;
         justify-content: center;
@@ -3617,17 +3617,17 @@ Quick start examples demonstrating core MD-LD patterns and features.
     .crawl-dialog {
         width: min(500px, 92vw);
         background: #fff;
-        color: #111827;
+        color: #1d1b19;
         border-radius: 12px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-        border: 1px solid rgba(148, 163, 184, 0.7);
+        border: 1px solid rgba(154, 145, 133, 0.7);
         padding: 1.5rem;
     }
 
     .dark .crawl-dialog {
-        background: #111827;
-        color: #e5e7eb;
-        border-color: rgba(75, 85, 99, 0.9);
+        background: #1d1b19;
+        color: #e5dfd5;
+        border-color: rgba(61, 56, 51, 0.9);
     }
 
     .crawl-dialog-header {
@@ -3661,11 +3661,11 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     .crawl-input-group input {
         padding: 0.5rem 0.75rem;
-        border: 1px solid rgba(148, 163, 184, 0.6);
+        border: 1px solid rgba(154, 145, 133, 0.6);
         border-radius: 6px;
         font-size: 0.875rem;
         background: var(--bg-primary, white);
-        color: var(--text-primary, #1f2937);
+        color: var(--text-primary, #24211e);
     }
 
     .crawl-input-group input:focus {
@@ -3682,11 +3682,11 @@ Quick start examples demonstrating core MD-LD patterns and features.
 
     .crawl-status {
         font-size: 0.875rem;
-        color: #6b7280;
+        color: #756d63;
     }
 
     .dark .crawl-status {
-        color: #9ca3af;
+        color: #9a9185;
     }
 
     .crawl-spinner {
@@ -3695,7 +3695,7 @@ Quick start examples demonstrating core MD-LD patterns and features.
         height: 16px;
         border: 2px solid rgba(59, 130, 246, 0.3);
         border-radius: 50%;
-        border-top-color: #3b82f6;
+        border-top-color: var(--info);
         animation: spin 0.8s linear infinite;
         margin-right: 0.5rem;
         vertical-align: middle;
@@ -4698,6 +4698,70 @@ body { --side: min(42vw, 40rem); --library: min(21rem, 88vw); --bar: 3rem; --doc
 .sheet:not(.open) .sheet-actions, .sheet:not(.open) .sheet-head > .sheet-btn { display: none; } /* a peeking head is only tabs */
 .topbar > #preview-toggle { background: none; }
 .topbar > #preview-toggle.active { background: var(--bg-tertiary); }
+
+/* ── Theme ───────────────────────────────────────────────────────────────
+   Warm neutrals (hue ~35°) so the orange brand sits in its own family, with
+   paper instead of white and charcoal instead of navy. Body text stays near
+   10:1: easy to read, without glare or halation over long sessions. Status
+   hues share one muted lightness per mode. Light lifts with soft shadows;
+   dark separates with borders and slightly lighter surfaces. */
+:root {
+    color-scheme: light;
+    --bg-primary: #f6f3ed; --bg-secondary: #eeeae2; --bg-tertiary: #e6e1d7;
+    --bg-raised: #faf8f4;
+    --text-primary: #37322c; --text-secondary: #686056; --text-tertiary: #8d8478;
+    --border-primary: #d8d1c5; --border-secondary: #e4ded3; --border-tertiary: #bdb4a6;
+    --color-primary: #a9510f;
+    --success: #44743a; --error: #ad3b30; --warning: #8a6410; --info: #3d628c; --ill-typed: #7a5599;
+    --shadow: 0 1px 2px rgb(70 52 30 / .06), 0 8px 24px rgb(70 52 30 / .10);
+    --mdld-carrier: rgb(120 100 70 / .09); --mdld-annotation: rgb(120 100 70 / .08); --mdld-value-opacity: .12;
+    --marks-opacity: .8;
+}
+:root.dark {
+    color-scheme: dark;
+    --bg-primary: #1c1a18; --bg-secondary: #23201d; --bg-tertiary: #2d2925;
+    --bg-raised: #23211e;
+    --text-primary: #c6beb1; --text-secondary: #989083; --text-tertiary: #756e63;
+    --border-primary: #3b3631; --border-secondary: #302c28; --border-tertiary: #524c44;
+    --bg-primary-dark: #1c1a18; --bg-secondary-dark: #23201d; --bg-tertiary-dark: #2d2925;
+    --text-primary-dark: #c6beb1; --text-secondary-dark: #989083; --border-primary-dark: #3b3631;
+    --color-primary: #d28a56;
+    --success: #8cab74; --error: #d67b6d; --warning: #c59f5c; --info: #85a4c2; --ill-typed: #ad95c6;
+    --shadow: 0 0 0 1px rgb(0 0 0 / .25), 0 12px 32px rgb(0 0 0 / .35);
+    --mdld-carrier: rgb(214 190 160 / .07); --mdld-annotation: rgb(214 190 160 / .055); --mdld-value-opacity: .11;
+    --marks-opacity: .6;
+}
+body, .main-content { background: var(--bg-primary); color: var(--text-primary); }
+::selection { background: color-mix(in srgb, var(--color-primary) 28%, transparent); }
+
+/* a slightly smaller, quieter page to write on; highlights support the text, not compete */
+.editor-pane > mdld-editor { font-size: .84rem; line-height: 1.9; }
+.editor-pane > #preview { font-size: .92rem; line-height: 1.65; }
+svg.mdld-overlay:not(.mdld-marks) { opacity: var(--marks-opacity); }
+.mdld-marks { --mdld-mark-ring: var(--bg-primary); --mdld-mark-text: var(--bg-primary); }
+.doc-flag { color: var(--bg-primary); }
+
+/* surfaces above the page */
+.sheet, .sheet.left { background: var(--bg-raised); box-shadow: var(--shadow); }
+.sheet.side { box-shadow: none; }
+.topbar { background: var(--bg-primary); border-bottom-color: var(--border-secondary); }
+.records th, .records td { background: var(--bg-raised); border-bottom-color: var(--border-secondary); }
+.records tbody tr:hover > * { background: var(--bg-secondary); }
+#view-records .record-list { background: var(--bg-raised); }
+quad-graph {
+    --qg-bg: var(--bg-secondary); --qg-panel: var(--bg-raised); --qg-line: var(--border-primary);
+    --qg-fg: var(--text-primary); --qg-dim: var(--text-secondary); --qg-tip: var(--bg-raised);
+}
+.sev-badge[data-severity] { color: var(--bg-primary); }
+.topbar > button svg { display: block; margin: auto; }
+/* subject hues are hashed per IRI: keep their identity, lower their voice at night */
+:root.dark .chip-row, :root.dark quad-graph { filter: saturate(.65) brightness(.92); }
+:root:not(.dark) .chip-row, :root:not(.dark) quad-graph { filter: saturate(.85); }
+/* iOS Safari zooms the page when focused editable text is under 16px */
+@media (pointer: coarse) {
+    .editor-pane > mdld-editor { font-size: 16px; line-height: 1.75; }
+    input:not([type="file"]), textarea, select { font-size: 16px !important; }
+}
 /*$vite$:1*/</style>
 </head>
 
@@ -4773,7 +4837,7 @@ body { --side: min(42vw, 40rem); --library: min(21rem, 88vw); --bar: 3rem; --doc
             <div class="editor-pane">
                 <article id="preview"></article>
                 <mdld-editor id="editor"
-                    style="font-size:0.9em; background: var(--bg-primary, white); --mdld-text: var(--text-primary, #1f2937); --mdld-caret: var(--text-primary, #1f2937); --mdld-placeholder: #9ca3af;"></mdld-editor>
+                    style="background: var(--bg-primary, white); --mdld-text: var(--text-primary, #24211e); --mdld-caret: var(--text-primary, #24211e); --mdld-placeholder: #9a9185;"></mdld-editor>
 
             </div>
 
