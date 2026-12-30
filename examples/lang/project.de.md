@@ -81,7 +81,7 @@ Ein Projekt muss von mindestens [1] {sh:minCount ^^xsd:integer} [projekt:sponsor
 Validiert jede [prov:Person] {+prov:Person ?sh:targetClass} in diesem Projekt darauf, eine [email] {+#email ?sh:property sh:name} und eine [role] {+#role ?sh:property sh:name} zu haben. ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### E-Mail ist erforderlich {=#email .sh:PropertyShape sh:message}
-[projekt:email] {+projekt:email ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen und dem Muster [^.+@.+$] {sh:pattern} entsprechen. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[projekt:email] {+projekt:email ?sh:path} muss genau [1] {sh:minCount sh:maxCount ^^xsd:integer} Mal vorkommen und dem Muster [@] {sh:pattern} entsprechen. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [„Email“] {=projekt:email} bedeutet auf Englisch [„Email“] {+proj:email ?rdfs:seeAlso}.
 {=projekt:PersonShape}

@@ -81,7 +81,7 @@
 इस परियोजना में प्रत्येक [prov:Person] {+prov:Person ?sh:targetClass} के पास एक [email] {+#email ?sh:property sh:name} और एक [role] {+#role ?sh:property sh:name} होना चाहिए। ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### ईमेल आवश्यक है {=#email .sh:PropertyShape sh:message}
-[परियोजना:ईमेल] {+परियोजना:ईमेल ?sh:path} ठीक [1] {sh:minCount sh:maxCount ^^xsd:integer} बार दिखना चाहिए और पैटर्न [^.+@.+$] {sh:pattern} से मेल खाना चाहिए। ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[परियोजना:ईमेल] {+परियोजना:ईमेल ?sh:path} ठीक [1] {sh:minCount sh:maxCount ^^xsd:integer} बार दिखना चाहिए और पैटर्न [@] {sh:pattern} से मेल खाना चाहिए। ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [“ईमेल”] {=परियोजना:ईमेल} अंग्रेज़ी में [“Email”] {+proj:email ?rdfs:seeAlso}
 {=परियोजना:व्यक्ति-आकृति}

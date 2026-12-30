@@ -81,7 +81,7 @@
 이 프로젝트의 모든 [prov:Person] {+prov:Person ?sh:targetClass}이 [email] {+#email ?sh:property sh:name}과 [role] {+#role ?sh:property sh:name}을 갖도록 검증합니다. ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### 이메일은 필수입니다 {=#email .sh:PropertyShape sh:message}
-[프로젝트:이메일] {+프로젝트:이메일 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 패턴 [^.+@.+$] {sh:pattern}과 일치해야 합니다. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[프로젝트:이메일] {+프로젝트:이메일 ?sh:path}은 정확히 [1] {sh:minCount sh:maxCount ^^xsd:integer}번 나타나야 하며 패턴 [@] {sh:pattern}과 일치해야 합니다. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [“이메일”] {=프로젝트:이메일} 영어 명칭은 [“Email”] {+proj:email ?rdfs:seeAlso}.
 {=프로젝트:사람-셰이프}

@@ -81,7 +81,7 @@
 校验本项目中每个 [prov:Person] {+prov:Person ?sh:targetClass} 都必须具有[email] {+#email ?sh:property sh:name}和[role] {+#role ?sh:property sh:name}。 ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### 邮箱为必填项 {=#email .sh:PropertyShape sh:message}
-[项目:邮箱] {+项目:邮箱 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,且符合模式 [^.+@.+$] {sh:pattern}。 ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[项目:邮箱] {+项目:邮箱 ?sh:path} 必须恰好出现 [1] {sh:minCount sh:maxCount ^^xsd:integer} 次,且符合模式 [@] {sh:pattern}。 ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [「邮箱」] {=项目:邮箱} 的英文是 [「Email」] {+proj:email ?rdfs:seeAlso}。
 {=项目:人员形状}

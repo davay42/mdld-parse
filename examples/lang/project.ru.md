@@ -81,7 +81,7 @@
 Проверяет каждую [prov:Person] {+prov:Person ?sh:targetClass} в этом проекте на наличие [email] {+#email ?sh:property sh:name} и [role] {+#role ?sh:property sh:name}. ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### Электронная почта обязательна {=#email .sh:PropertyShape sh:message}
-[проект:электронная-почта] {+проект:электронная-почта ?sh:path} должна встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз и соответствовать шаблону [^.+@.+$] {sh:pattern}. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[проект:электронная-почта] {+проект:электронная-почта ?sh:path} должна встречаться ровно [1] {sh:minCount sh:maxCount ^^xsd:integer} раз и соответствовать шаблону [@] {sh:pattern}. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [«Электронная почта»] {=проект:электронная-почта} означает по-английски [«Email»] {+proj:email ?rdfs:seeAlso}.
 {=проект:форма-персоны}

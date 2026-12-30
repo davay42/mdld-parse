@@ -27,7 +27,7 @@
 [Email is required] {sh:message}
 `1` {sh:minCount ^^xsd:integer}
 [email] {sh:name}
-[^.+@.+$] {sh:pattern}
+[@] {sh:pattern}
 [proj:email] {+proj:email ?sh:path}
 
 ## PersonShape#role {=proj:PersonShape#role .sh:PropertyShape}

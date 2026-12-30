@@ -81,7 +81,7 @@ A project must be backed by at least [1] {sh:minCount ^^xsd:integer} [🚀:🫶]
 Validates every [prov:Person] {+prov:Person ?sh:targetClass} in this project to have an [email] {+#📧 ?sh:property sh:name} and a [role] {+#🎭 ?sh:property sh:name}. ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### Email is required {=#📧 .sh:PropertyShape sh:message}
-[🚀:📧] {+🚀:📧 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and match the pattern [^.+@.+$] {sh:pattern}. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[🚀:📧] {+🚀:📧 ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and match the pattern [@] {sh:pattern}. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [📧] {=🚀:📧} means in English [Email] {+proj:email ?rdfs:seeAlso}.
 {=🚀:🪪}

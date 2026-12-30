@@ -701,7 +701,7 @@ A project must be backed by at least [1] {sh:minCount ^^xsd:integer} [proj:spons
 Validates every [prov:Person] {+prov:Person ?sh:targetClass} in this project to have an [email] {+#email ?sh:property sh:name} and a [role] {+#role ?sh:property sh:name}.
 
 #### Email is required {=#email .sh:PropertyShape sh:message}
-[proj:email] {+proj:email ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and match the pattern [^.+@.+$] {sh:pattern}.
+[proj:email] {+proj:email ?sh:path} must appear exactly [1] {sh:minCount sh:maxCount ^^xsd:integer} time and match the pattern [@example.com$] {sh:pattern}.
 
 #### Role is required {=#role .sh:PropertyShape sh:message}
 [proj:role] {+proj:role ?sh:path} must appear at least [1] {sh:minCount ^^xsd:integer} time.
