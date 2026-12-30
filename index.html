@@ -186,6 +186,7 @@
         import { getIRIColor } from './src/highlight.js';
         import { zip, fileNames } from './web/zip.js';
         import { createSheet, desktop } from './web/sheet.js';
+        import { tearableTabs } from './web/tear.js';
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
         import { writingBar } from './web/complete.js';
@@ -883,9 +884,15 @@
         let wantedTab = 'tab-records';
         try { wantedTab = localStorage.getItem(TAB_STORAGE_KEY) || wantedTab; } catch { /* unavailable */ }
 
+        const docked = (t) => !t.hidden && !t.classList.contains('torn');
         function showTab(id) {
-            let active = tabs.find(t => t.id === id && !t.hidden) || tabs[0];
+            const active = tabs.find(t => t.id === id && docked(t)) || tabs.find(docked);
             for (const tab of tabs) {
+                if (tab.classList.contains('torn')) {          // lives in its own window
+                    tab.setAttribute('aria-selected', false);
+                    tab.tabIndex = 0;
+                    continue;
+                }
                 const on = tab === active;
                 tab.setAttribute('aria-selected', on);
                 tab.tabIndex = on ? 0 : -1;
@@ -901,13 +908,22 @@
         document.querySelector('.tabs').addEventListener('keydown', (event) => {
             const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
             if (!step) return;
-            const shown = tabs.filter(t => !t.hidden);
+            const shown = tabs.filter(docked);
             const next = shown[(shown.indexOf(event.target) + step + shown.length) % shown.length];
             event.preventDefault();
             selectTab(next);
             next.focus();
         });
         showTab(wantedTab);
+        tearableTabs({
+            strip: document.querySelector('.tabs'),
+            redraw: () => showTab(wantedTab),
+            saved: ui.torn,
+            save(layout) {
+                ui.torn = layout;
+                try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* unavailable */ }
+            },
+        });
 
         const SEVERITIES = ['violation', 'warning', 'info'];
         const severityOf = (v) => (v.severity?.value || '').split('#').pop().toLowerCase() || 'violation';
