@@ -3156,3 +3156,14 @@ quad-graph {
         background: #fff;
     }
 }
+
+/* Document fingerprint: three tier hashes, hue from content */
+.doc-sig { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin-top: .55rem; }
+.sig { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; color: var(--text-secondary); }
+.sig i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--sig); flex: none; }
+.sig code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .68rem; letter-spacing: .02em; }
+
+/* Oracle mismatch: the frozen hash no longer matches the live tier */
+.sig { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sig.oracle-mismatch { outline: 2px solid var(--error); outline-offset: 2px; border-radius: 4px; }
+.sig.oracle-ok { outline: 2px solid var(--success); outline-offset: 2px; border-radius: 4px; }
