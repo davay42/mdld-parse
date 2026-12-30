@@ -4797,6 +4797,24 @@ quad-graph {
 .whole #preview-toggle { visibility: hidden; }
 .whole #preview > section { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-primary); }
 .whole #preview > section[hidden] { display: none; }
+
+/* Print: the page is the document — chrome and highlight overlays stay on screen.
+   Overlay rects are measured against screen layout, so they cannot track the
+   text through print reflow; the source prints clean instead. */
+@media print {
+    .topbar, .sheet, .mdld-overlay { display: none !important; }
+    body { --bar: 0; --dock: 0; --side: 0; --library: 0; color: #111; background: #fff; }
+    .app { padding: 0 !important; }
+    #playground { padding-top: 0; }
+    .editor-pane > mdld-editor, .editor-pane > #preview {
+        min-height: 0;
+        padding: .5rem max(.5rem, (100% - 84ch) / 2) 1rem !important;
+        --mdld-text: #111;
+        --mdld-caret: #111;
+        color: #111;
+        background: #fff;
+    }
+}
 /*$vite$:1*/</style>
 </head>
 
