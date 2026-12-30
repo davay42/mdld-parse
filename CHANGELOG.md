@@ -1,5 +1,9 @@
 # MD-LD evolution
 
+## v1.4.3 
+
+- Fixed paste new lines bug
+
 ## v1.4.2
 
 - **Web editor improvements** — in-place cell editing now supports both literal and object cells, with proper IRIs and literals validation
