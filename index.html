@@ -7,7 +7,11 @@
     <title>MD-LD - Markdown Linked Data Parser</title>
     <meta name="description"
         content="MD-LD: Human-friendly RDF authoring format. Write semantic data in natural Markdown. Parse to RDF triples. Zero dependencies.">
-    <link rel="icon" href="/logo.svg">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon-180.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#f6f3ed" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1f1c19" media="(prefers-color-scheme: dark)">
     <link rel="canonical" href="https://mdld.js.org/">
     <link rel="alternate" type="text/plain" href="/llms.txt" title="MD-LD for LLM agents">
     <meta property="og:title" content="MD-LD — Write RDF Knowledge Graphs as Plain Markdown">
@@ -186,6 +190,13 @@
         import { getIRIColor } from './src/highlight.js';
         import { zip, fileNames } from './web/zip.js';
         import { createSheet, desktop } from './web/sheet.js';
+
+        // Installable and offline when served; a file opened from disk already is
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => { });
+        }
+        // installed: ask the browser not to evict the documents
+        if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.();
         import { tearableTabs } from './web/tear.js';
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
