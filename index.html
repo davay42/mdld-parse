@@ -178,12 +178,13 @@
     </style>
 
     <script type="module">
-        import { parse, expandIRI, generate, validate, extract, parseSemanticBlock, getColorHash, locate, semanticSpans } from './src/index.js';
+        import { parse, expandIRI, generate, validate, extract, parseSemanticBlock, getColorHash, locate, semanticSpans, merge } from './src/index.js';
         import { render } from './src/render.js'
         import { Writer, DataFactory as N3DataFactory, Store, Parser } from 'n3';
         import examples from './web/examples.js';
         import { docs, describe } from './web/docs.js';
         import { getIRIColor } from './src/highlight.js';
+        import { zip, fileNames } from './web/zip.js';
         import { createSheet, desktop } from './web/sheet.js';
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
@@ -202,7 +203,11 @@
         let storageWarned = false;
 
         function saveDocument(text) {
-            if (!activeId || docs.write(activeId, text) || storageWarned) return;
+            if (!activeId) return;
+            const saved = docs.write(activeId, text);
+            // the day's first edit creates a history entry: show it
+            if (document.getElementById('history-box').hidden) renderBoxes();
+            if (saved || storageWarned) return;
             storageWarned = true;
             showNotification('Browser storage is unavailable or full: edits are not being saved', 'error');
         }
@@ -225,7 +230,9 @@
                 </li>`;
             const all = docs.list();
             list.innerHTML = all.map(card).join('');
-            document.getElementById('doc-title').textContent = all.find(d => d.id === activeId)?.title ?? '';
+            document.getElementById('doc-title').textContent = whole
+                ? `All documents (${whole.ids.length}) · read-only` : all.find(d => d.id === activeId)?.title ?? '';
+            renderBoxes();
             document.getElementById('restore-docs-btn').hidden = !docs.missing(seeds).length;
         }
 
@@ -260,6 +267,7 @@
         function openDocument(id) {
             const text = docs.read(id);
             if (text === null) return;
+            if (whole) leaveWhole();
             activeId = docs.last = id;
             showDocument(text);
             renderDocuments();
@@ -280,8 +288,10 @@
         function removeDocument(id) {
             const list = docs.list();
             const at = list.findIndex(d => d.id === id);
-            if (at < 0 || !confirm(`Delete “${list[at].title}”? This cannot be undone.`)) return;
+            if (at < 0) return;
+            if (whole) openDocument(activeId);
             docs.remove(id);
+            showNotification(`“${list[at].title}” moved to trash`, 'success');
             if (id !== activeId) return renderDocuments();
             activeId = null;
             const next = docs.list()[Math.min(at, list.length - 2)];
@@ -303,9 +313,184 @@
             renderDocuments();
         });
 
+        // ── History and trash ────────────────────────────────────────────
+        const size = (text) => `${(new TextEncoder().encode(text).length / 1024).toFixed(1)} kB`;
+        function renderBoxes() {
+            const snaps = activeId && !whole ? docs.history(activeId).reverse() : [];
+            document.getElementById('history-box').hidden = !snaps.length;
+            document.querySelector('#history-box summary').textContent = `History of this document (${snaps.length})`;
+            document.getElementById('history-list').innerHTML = snaps.map(s => `<li>
+                <span>${s.manual ? 'Before a restore,' : 'Start of'} ${s.day} · ${size(s.text)}</span>
+                <button type="button" class="sheet-btn" data-revert="${s.at}">Restore</button></li>`).join('');
+            const trash = docs.trash();
+            document.getElementById('trash-box').hidden = !trash.length;
+            document.querySelector('#trash-box summary').textContent = `Trash (${trash.length})`;
+            document.getElementById('trash-list').innerHTML = trash.map(d => `<li>
+                <span>${escapeHtml(d.title)}</span>
+                <button type="button" class="sheet-btn" data-untrash="${escapeHtml(d.id)}">Restore</button>
+                <button type="button" class="sheet-btn" data-purge="${escapeHtml(d.id)}" aria-label="Delete ${escapeHtml(d.title)} forever">✕</button></li>`).join('');
+        }
+        // A second tap confirms, in the page: browsers may block confirm() silently
+        let armed = null;
+        function confirmed(button) {
+            if (armed === button) { disarm(); return true; }
+            disarm();
+            armed = button;
+            button.dataset.label = button.textContent;
+            button.textContent = 'Delete forever?';
+            button.timer = setTimeout(disarm, 4000);
+            return false;
+        }
+        function disarm() {
+            if (!armed) return;
+            clearTimeout(armed.timer);
+            armed.textContent = armed.dataset.label;
+            armed = null;
+        }
+        document.getElementById('documents').addEventListener('click', (event) => {
+            const { revert, untrash, purge } = event.target.closest('button')?.dataset ?? {};
+            if (revert) {
+                const text = docs.revert(activeId, Number(revert));
+                if (text !== null) { showDocument(text); renderDocuments(); }
+            } else if (untrash) {
+                docs.untrash(untrash);
+                if (whole) enterWhole(); else renderDocuments();
+            } else if (purge && confirmed(event.target.closest('button'))) {
+                docs.purge(purge);
+                renderDocuments();
+            }
+        });
+        document.getElementById('empty-trash-btn').addEventListener('click', (event) => {
+            if (!confirmed(event.currentTarget)) return;
+            docs.purge();
+            renderDocuments();
+        });
+
+        // ── Import and export ────────────────────────────────────────────
+        for (const button of document.querySelectorAll('[data-import]')) {
+            const input = document.getElementById(button.dataset.import);
+            button.addEventListener('click', () => input.click());
+            input.addEventListener('change', async () => {
+                const files = [...input.files].filter(f => /\.(md|markdown|mdld|txt)$/i.test(f.name)
+                    && !(f.webkitRelativePath || f.name).split('/').some(part => part.startsWith('.')));
+                const have = new Set(docs.list().map(d => docs.read(d.id)));
+                const added = [];
+                let skipped = 0, unsaved = 0;
+                for (const file of files.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name))) {
+                    const text = (await file.text()).replace(/\r\n?/g, '\n');
+                    if (have.has(text)) { skipped++; continue; }
+                    have.add(text);
+                    // the chosen folder's own name is not part of the path
+                    const id = docs.add(text, { path: file.webkitRelativePath.split('/').slice(1).join('/') || file.name });
+                    added.push(id);
+                    if (!docs.stored(id)) unsaved++;
+                }
+                input.value = '';
+                if (added.length) openDocument(added[0]);
+                showNotification(!files.length ? 'No Markdown files there'
+                    : `Imported ${added.length}${skipped ? `, ${skipped} already here` : ''}${unsaved ? `. Storage is full: ${unsaved} will be lost on reload` : ''}`,
+                    unsaved || !files.length ? 'error' : 'success');
+            });
+        }
+        document.getElementById('export-btn').addEventListener('click', () => {
+            const list = docs.list();
+            const names = fileNames(list);
+            const url = URL.createObjectURL(zip(list.map((d, i) => ({ name: names[i], text: docs.read(d.id) ?? '' }))));
+            const link = Object.assign(document.createElement('a'), { href: url, download: `mdld-documents-${new Date().toISOString().slice(0, 10)}.zip` });
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        // ── All documents as one graph ───────────────────────────────────
+        let whole = null;           // { ids, titles, texts } while it is shown
+        let previewBefore = false;
+        const wholeButton = document.getElementById('whole-btn');
+        function enterWhole() {
+            if (!whole) {
+                previewBefore = previewVisible;
+                if (!previewVisible) togglePreview();
+            }
+            const list = docs.list();
+            whole = { ids: list.map(d => d.id), titles: list.map(d => d.title), texts: list.map(d => docs.read(d.id) ?? '') };
+            clearTimeout(window.parseTimeout);
+            nodeSheet.close();
+            document.body.classList.add('whole');
+            wholeButton.setAttribute('aria-pressed', 'true');
+            lastGraphText = null;
+            parseMDLD();
+            renderDocuments();
+            filterWhole();
+            scrollTo(0, 0);
+        }
+        function leaveWhole() {
+            whole = null;
+            document.body.classList.remove('whole');
+            wholeButton.setAttribute('aria-pressed', 'false');
+            lastGraphText = null;
+            if (!previewBefore) togglePreview();
+        }
+        // each document keeps its own prefixes; a broken one is left out, not fatal
+        function mergeAll() {
+            whole.parsed = whole.texts.map(text => { try { return parse({ text }); } catch { return parse({ text: '' }); } });
+            return merge(whole.parsed);
+        }
+        wholeButton.addEventListener('click', () => {
+            if (whole) openDocument(activeId); else enterWhole();
+            if (!wide.matches) librarySheet.close();
+        });
+
+        // ── Search every document ────────────────────────────────────────
+        const searchBox = document.getElementById('doc-search');
+        let hits = [];
+        function search() {
+            const needle = searchBox.value.trim().toLowerCase();
+            const results = document.getElementById('search-results');
+            results.hidden = !needle;
+            document.getElementById('doc-list').hidden = !!needle;
+            hits = [];
+            let total = 0;
+            if (needle) for (const doc of docs.list()) {
+                let at = 0, line = 1;
+                for (const row of (docs.read(doc.id) ?? '').split('\n')) {
+                    const found = row.toLowerCase().indexOf(needle);
+                    if (found >= 0 && ++total <= 60) hits.push({ id: doc.id, title: doc.title, line, row, found, start: at + found, end: at + found + needle.length });
+                    at += row.length + 1;
+                    line++;
+                }
+            }
+            results.innerHTML = hits.map((h, i) => {
+                const from = Math.max(0, h.found - 30);
+                return `<li><button type="button" data-hit="${i}"><b>${escapeHtml(h.title)}</b> <i>line ${h.line}</i>
+                    <span>${from ? '…' : ''}${escapeHtml(h.row.slice(from, h.found))}<mark>${escapeHtml(h.row.slice(h.found, h.found + needle.length))}</mark>${escapeHtml(h.row.slice(h.found + needle.length, h.found + 70))}</span></button></li>`;
+            }).join('') + (total > 60 ? `<li class="more">${total - 60} more lines. Type more to narrow.</li>` : '')
+                || '<li class="more">Nothing found</li>';
+            filterWhole();
+        }
+        function filterWhole() {
+            if (!whole) return;
+            const needle = searchBox.value.trim().toLowerCase();
+            for (const section of document.querySelectorAll('#preview > section')) {
+                section.hidden = !!needle && !whole.texts[Number(section.dataset.index)].toLowerCase().includes(needle);
+            }
+        }
+        searchBox.addEventListener('input', search);
+        document.getElementById('search-results').addEventListener('click', (event) => {
+            const button = event.target.closest('[data-hit]');
+            if (!button) return;
+            const hit = hits[Number(button.dataset.hit)];
+            if (whole || hit.id !== activeId) openDocument(hit.id);
+            if (previewVisible) togglePreview();
+            if (!wide.matches) librarySheet.close();
+            setTimeout(() => document.getElementById('editor').revealRange(hit.start, hit.end), 60);
+        });
+        document.getElementById('preview').addEventListener('click', (event) => {
+            const open = event.target.closest('[data-open-doc]');
+            if (open) openDocument(open.dataset.openDoc);
+        });
+
         // Another browser tab changed the documents: follow, don't overwrite
         addEventListener('storage', (event) => {
-            if (!activeId) return;
+            if (!activeId || whole) return;
             if (event.key === docs.index) {
                 if (docs.list().some(d => d.id === activeId)) renderDocuments();
                 else if (docs.list()[0]) openDocument(docs.list()[0].id);
@@ -562,7 +747,7 @@
         function markFlags() {
             const editor = document.getElementById('editor');
             if (!editor) return;
-            const { input = '', result } = lastParse || {};
+            const { input = '', result } = (!whole && lastParse) || {};
             const places = new Map();
             if (result && messageViolations.length) {
                 const spans = semanticSpans(input, { context: result.context });
@@ -854,6 +1039,7 @@
             sources: () => recordSources,
             text: () => lastParse?.input || '',
             origin: () => lastParse?.result?.origin,
+            readonly: () => !!whole,
             context: () => lastParse?.result?.context || {},
             names: () => names,
             notify: showNotification,
@@ -976,7 +1162,7 @@
 
         // Parse MD-LD
         window.parseMDLD = function () {
-            const input = jar ? jar.toString() : '';
+            const input = whole ? whole.texts.join('\n\n') : jar ? jar.toString() : '';
             const output = document.getElementById('output');
             const stats = document.getElementById('parse-stats');
             setDocSize(input);
@@ -1011,7 +1197,7 @@
 
             try {
                 const startTime = performance.now();
-                const result = parse({ text: input });
+                const result = whole ? mergeAll() : parse({ text: input });
                 const duration = Math.round(performance.now() - startTime);
 
                 lastParse = { input, result };
@@ -1075,6 +1261,12 @@
                 if (graphChanged) updateGraphPanels(result, context, quads);
                 // offsets move with every edit, even when the graph does not
                 markFlags();
+                if (whole) {
+                    stats.textContent = `${result.quads.length} quads • ${duration}ms`;
+                    updatePreview();
+                    refreshSheets();
+                    return;
+                }
                 const counts = {};
                 for (const v of messageViolations) counts[severityOf(v)] = (counts[severityOf(v)] || 0) + 1;
                 if (activeId && docs.describe(activeId, describe(input, result, counts))) renderDocuments();
@@ -1096,6 +1288,7 @@
         // payload (data-annotation, data-iri, typed classes) for live use.
         let previewVisible = false;
         window.togglePreview = function () {
+            if (whole) return;
             previewVisible = !previewVisible;
             const editor = document.getElementById('editor');
             const preview = document.getElementById('preview');
@@ -1118,7 +1311,9 @@
                 return;
             }
             try {
-                preview.innerHTML = render(input);
+                preview.innerHTML = !whole ? render(input) : whole.texts.map((text, i) => `<section data-index="${i}">
+                    <button type="button" class="sheet-btn" data-open-doc="${escapeHtml(whole.ids[i])}">${escapeHtml(whole.titles[i])} ↗</button>
+                    ${render(text)}</section>`).join('');
                 // IRI-colored underlines on every annotated element — same
                 // color source as the editor highlight layer.
                 for (const el of preview.querySelectorAll('[data-iri]')) {
@@ -1375,6 +1570,12 @@
                 const jumpToSource = (quad) => {
                     const origin = lastParse?.result?.origin;
                     const loc = quad && origin ? locate(quad, origin) : null;
+                    if (whole) {    // open the document that says it, then go there
+                        const at = whole.parsed.findIndex(doc => locate(quad, doc.origin));
+                        if (at < 0) return;
+                        openDocument(whole.ids[at]);
+                        return jumpToSource(quad);
+                    }
                     const range = loc ? sourceRangeFor(quad, loc) : null;
                     if (!range) return;
                     // A docked sheet would cover the editor; a floating one stays
@@ -1525,8 +1726,8 @@
         document.getElementById('view-document').addEventListener('click', async (event) => {
             const btn = event.target.closest('[data-doc-action]');
             if (!btn) return;
-            const text = document.getElementById('editor').value;
-            const title = docs.list().find(d => d.id === activeId)?.title || 'document';
+            const text = whole ? whole.texts.join('\n\n') : document.getElementById('editor').value;
+            const title = whole ? 'All documents' : docs.list().find(d => d.id === activeId)?.title || 'document';
             const action = btn.dataset.docAction;
             if (action === 'copy') {
                 await copyText(text, 'Document');
@@ -1758,7 +1959,24 @@
                 <button type="button" id="new-doc-btn" class="button primary">＋ New</button>
             </div>
             <p class="doc-where">Kept in this browser</p>
+
+            <input type="search" id="doc-search" placeholder="Search all documents" aria-label="Search all documents" autocomplete="off">
+            <ul id="search-results" hidden></ul>
+            <button type="button" id="whole-btn" class="button" aria-pressed="false"
+                title="Every document merged into one graph, read-only">◎ All documents as one graph</button>
+
             <ul id="doc-list"></ul>
+
+            <details id="history-box" class="doc-box"><summary></summary><ul id="history-list"></ul></details>
+            <details id="trash-box" class="doc-box"><summary></summary><ul id="trash-list"></ul>
+                <button type="button" id="empty-trash-btn" class="button">Empty trash</button></details>
+            <div class="doc-bar doc-transfer">
+                <button type="button" class="button" data-import="folder-input">Import folder</button>
+                <button type="button" class="button" data-import="files-input">Import files</button>
+                <button type="button" id="export-btn" class="button">Export all (.zip)</button>
+                <input type="file" id="folder-input" webkitdirectory multiple hidden>
+                <input type="file" id="files-input" accept=".md,.markdown,.mdld,text/markdown,text/plain" multiple hidden>
+            </div>
         </nav>
 
         <section id="playground" class="section">

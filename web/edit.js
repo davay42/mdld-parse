@@ -55,6 +55,7 @@ export function bindCellEditing(root, api) {
 
     const start = (el, quad) => {
         session?.cleanup();
+        if (api.readonly?.()) return;
         const term = quad.object;
         const kind = term.termType === 'Literal' ? 'literal'
             : term.termType === 'NamedNode' ? 'object' : null;
