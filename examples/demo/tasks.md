@@ -117,7 +117,7 @@ Datatype: [string] {+xsd:string ?sh:datatype}
 **Email Constraint** {=my:UserShape-email .sh:PropertyShape ?sh:property}
 Path: [email] {+my:email ?sh:path}
 Required: [1] {sh:minCount ^^xsd:integer}
-Pattern: [.*@.*] {sh:pattern}
+Pattern: [@] {sh:pattern}
 
 > User must have valid email address. {sh:message}
 

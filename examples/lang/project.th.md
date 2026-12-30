@@ -81,7 +81,7 @@
 ตรวจสอบทุก [prov:Person] {+prov:Person ?sh:targetClass} ในโครงการนี้ว่าต้องมี[email] {+#email ?sh:property sh:name} และ[role] {+#role ?sh:property sh:name} ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### อีเมลเป็นสิ่งจำเป็น {=#email .sh:PropertyShape sh:message}
-[โปรเจกต์:อีเมล] {+โปรเจกต์:อีเมล ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดีและตรงกับรูปแบบ [^.+@.+$] {sh:pattern} ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+[โปรเจกต์:อีเมล] {+โปรเจกต์:อีเมล ?sh:path} ต้องปรากฏ [1] {sh:minCount sh:maxCount ^^xsd:integer} ครั้งพอดีและตรงกับรูปแบบ [@] {sh:pattern} ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [“อีเมล”] {=โปรเจกต์:อีเมล} ภาษาอังกฤษคือ [“Email”] {+proj:email ?rdfs:seeAlso}
 {=โปรเจกต์:รูปแบบบุคคล}

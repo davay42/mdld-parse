@@ -81,7 +81,7 @@
 يتحقق من كل [prov:Person] {+prov:Person ?sh:targetClass} في هذا المشروع ليكون لديه [email] {+#email ?sh:property sh:name} و[role] {+#role ?sh:property sh:name}. ([English: PersonShape] {+proj:PersonShape ?rdfs:seeAlso})
 
 #### البريد الإلكتروني مطلوب {=#email .sh:PropertyShape sh:message}
-يجب أن يظهر [مشروع:البريد-الإلكتروني] {+مشروع:البريد-الإلكتروني ?sh:path} بالضبط [1] {sh:minCount sh:maxCount ^^xsd:integer} مرة وأن يطابق النمط [^.+@.+$] {sh:pattern}. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
+يجب أن يظهر [مشروع:البريد-الإلكتروني] {+مشروع:البريد-الإلكتروني ?sh:path} بالضبط [1] {sh:minCount sh:maxCount ^^xsd:integer} مرة وأن يطابق النمط [@] {sh:pattern}. ([English: PersonShape#email] {+proj:PersonShape#email ?rdfs:seeAlso})
 
 [«البريد الإلكتروني»] {=مشروع:البريد-الإلكتروني} يعني بالإنجليزية [«Email»] {+proj:email ?rdfs:seeAlso}.
 {=مشروع:شكل-الشخص}

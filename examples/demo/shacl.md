@@ -25,7 +25,7 @@ Datatype: [string] {+xsd:string ?sh:datatype}
 Path: [email] {+my:email ?sh:path}
 Required: [1] {sh:minCount ^^xsd:integer}
 Datatype: [string] {+xsd:string ?sh:datatype}
-Pattern: [.*@.*] {sh:pattern}
+Pattern: [@] {sh:pattern}
 
 > Email must be a valid email address. {sh:message}
 
