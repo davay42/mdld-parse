@@ -150,7 +150,7 @@ export function createSheet({ id, title, edge = 'bottom', base = false, peek = f
         if (e.button !== 0 || e.target.closest('.sheet-btn') || mode === 'side') return;
         const box = root.getBoundingClientRect();
         const peeking = peek && !sheet.isOpen && mode === 'bottom';
-        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: box.left, top: box.top, dx: 0, dy: 0, from: peeking ? box.height - head.offsetHeight : 0 };
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: box.left, top: box.top, dx: 0, dy: 0, from: peeking ? box.top - (innerHeight - box.height) : 0 };
         // a quick mouse leaves the head before the drag is recognised
         addEventListener('pointermove', move);
         addEventListener('pointerup', drop);

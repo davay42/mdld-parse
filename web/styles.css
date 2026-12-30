@@ -3187,3 +3187,116 @@ quad-graph {
     .lock-breach { outline: 1.5px solid var(--error); outline-offset: 2px; }
 .severity-badge.severity-success { background-color: var(--success); }
 .records .flag-success { --flag: var(--success); }
+
+/* ── Phone edges ── clear of the rounded corners and the home indicator.
+   The fallback keeps breathing room where the browser reports no inset. */
+body { --safe: env(safe-area-inset-bottom, 0px); --top: env(safe-area-inset-top, 0px); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+@media (pointer: coarse) { body { --safe: max(env(safe-area-inset-bottom, 0px), .75rem); } }
+body { --dock: calc(3.5rem + var(--safe)); --bar: calc(3rem + var(--top)); }
+.topbar { box-sizing: border-box; padding: var(--top) max(.5rem, env(safe-area-inset-right)) 0 max(.5rem, env(safe-area-inset-left)); }
+.sheet.base { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.sheet-body { padding-bottom: var(--safe); }
+#sheet-eval .sheet-head { padding-inline: .75rem; }
+/* closed, only the tabs show: no half-cut content in the indicator zone */
+.sheet.base.peek:not(.open):not(.side):not(.floating):not(.dragging) .sheet-body { visibility: hidden; }
+
+/* ── The writing bar ── a quiet strip that arrives with the caret. */
+body { --write: 2.5rem; --write-gap: .4rem; }
+#writing-bar {
+    position: fixed;
+    left: var(--write-gap);
+    right: var(--write-gap);
+    bottom: calc(var(--keyboard, 0px) + var(--safe) + var(--write-gap));
+    width: min(40rem, 100% - 2 * var(--write-gap));
+    margin-inline: auto;
+    box-sizing: border-box;
+    z-index: 900;                 /* under the sheets */
+    height: var(--write);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--bg-raised) 95%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid var(--border-secondary);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / .08);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 .75rem;
+    transition: opacity .16s, translate .16s, visibility .16s;
+}
+#writing-bar.on { visibility: visible; opacity: 1; translate: 0 0; transition: opacity .24s, translate .32s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+#writing-bar.on.moving { opacity: 0; transition: none; }   /* the keyboard is travelling */
+#writing-bar[hidden] { display: none; }
+#writing-bar button {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    height: 1.875rem;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color .15s, color .15s, scale .12s;
+}
+#writing-bar button::after { content: ""; position: absolute; inset: -.3rem -.15rem; }   /* a finger-sized target */
+#writing-bar button:active { scale: .92; background: var(--bg-tertiary); color: var(--text-primary); }
+#writing-bar button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+@media (hover: hover) { #writing-bar button:hover { background: var(--bg-tertiary); color: var(--text-primary); } }
+
+/* who you are describing: fixed width, so nothing beside it ever shifts */
+#writing-bar .wb-subject { width: min(9rem, 30vw); margin-left: .3rem; color: var(--color-primary); }
+.wb-subject::before { content: "="; flex: none; font-family: ui-monospace, monospace; opacity: .5; }
+.wb-subject span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+#writing-bar .wb-subject.none { color: var(--text-tertiary); cursor: default; }
+
+.wb-row {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    margin-left: .2rem;
+    padding: 0 .35rem;
+    border-left: 1px solid var(--border-secondary);
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+}
+.wb-row::-webkit-scrollbar { display: none; }
+#writing-bar .wb-mark { min-width: 2.5rem; justify-content: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .95rem; }
+#writing-bar .wb-term { background: color-mix(in srgb, var(--bg-tertiary) 70%, transparent); color: var(--text-primary); }
+#writing-bar small { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .68rem; color: var(--text-tertiary); }
+
+.eval-peek #writing-bar { bottom: calc(var(--dock) + var(--keyboard, 0px) + var(--write-gap)); }
+.eval-side #writing-bar { right: calc(var(--side) + var(--write-gap)); width: min(40rem, 100% - var(--side) - 2 * var(--write-gap)); }
+@media (min-width: 1100px) and (pointer: fine) {
+    .library-open #writing-bar { left: calc(var(--library) + var(--write-gap)); width: min(40rem, 100% - var(--library) - 2 * var(--write-gap)); }
+    .library-open.eval-side #writing-bar { width: min(40rem, 100% - var(--library) - var(--side) - 2 * var(--write-gap)); }
+}
+/* a phone keyboard is up: the bar rides it and takes the tabs' place */
+@media (pointer: coarse) {
+    body.typing .sheet.base.peek:not(.open) { visibility: hidden; }
+    body.typing #writing-bar { bottom: calc(var(--keyboard, 0px) + var(--write-gap)); }
+}
+.editor-pane > mdld-editor { padding-bottom: calc(40svh + var(--write)); }
+.eval-peek .editor-pane > mdld-editor { padding-bottom: calc(40svh + var(--dock) + var(--write)); }
+@media (prefers-reduced-motion: reduce) { #writing-bar, #writing-bar.on, #writing-bar button { transition: none; translate: none; scale: none; } }
+@media print { #writing-bar { display: none; } body { padding: 0; } }
+/* a prefix or '#' opens a list: it looks like a beginning, not a finished term */
+#writing-bar .wb-part { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-secondary); }

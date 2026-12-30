@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>MD-LD - Markdown Linked Data Parser</title>
     <meta name="description"
         content="MD-LD: Human-friendly RDF authoring format. Write semantic data in natural Markdown. Parse to RDF triples. Zero dependencies.">
@@ -188,6 +188,7 @@
         import { createSheet, desktop } from './web/sheet.js';
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
+        import { writingBar } from './web/complete.js';
         import { nodeCard, nodeLink, ref, escapeHtml } from './web/cards.js';
         import { recordTable, recordRows, toggleSort, illAsViolations } from './web/records.js';
         // Import crawl functionality
@@ -423,6 +424,14 @@
             const link = Object.assign(document.createElement('a'), { href: url, download: `mdld-documents-${new Date().toISOString().slice(0, 10)}.zip` });
             link.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        // ── The writing bar under the text ───────────────────────────────
+        const bar = writingBar({
+            editor: document.getElementById('editor'),
+            names: () => names,
+            open: (iri) => openNodeDialog(iri),
+            enabled: () => !whole && !previewVisible,
         });
 
         // ── All documents as one graph ───────────────────────────────────
@@ -1334,6 +1343,7 @@
                 lastGraphText = null;
                 currentMD = currentMDLD = '';
                 markFlags();
+                bar.update();
                 if (activeId && docs.describe(activeId, describe(input))) renderDocuments();
                 refreshSheets();
                 return;
@@ -1407,6 +1417,7 @@
                 if (graphChanged) updateGraphPanels(result, context, quads);
                 // offsets move with every edit, even when the graph does not
                 markFlags();
+                bar.update();
                 if (whole) {
                     stats.textContent = `${result.quads.length} quads • ${duration}ms`;
                     updatePreview();
@@ -1451,6 +1462,7 @@
             if (preview) preview.style.display = previewVisible ? 'block' : 'none';
             if (btn) btn.classList.toggle('active', previewVisible);
             if (previewVisible) updatePreview();
+            bar.update();
         };
         function updatePreview() {
             const preview = document.getElementById('preview');
