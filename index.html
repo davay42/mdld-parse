@@ -1475,11 +1475,18 @@
         // reads as clean markdown while every element carries its semantic
         // payload (data-annotation, data-iri, typed classes) for live use.
         let previewVisible = false;
+        // The panes don't scroll — the window does, and the two modes have
+        // different heights, so each mode remembers its own position.
+        const modeScroll = { edit: null, preview: null };
         window.togglePreview = function () {
             if (whole) return;
-            previewVisible = !previewVisible;
+            const keepX = scrollX;
+            modeScroll[previewVisible ? 'preview' : 'edit'] = scrollY;
+            const targetY = modeScroll[previewVisible ? 'edit' : 'preview'] ?? scrollY;
+            const restore = () => { if (targetY != null) scrollTo(keepX, targetY); };
             const editor = document.getElementById('editor');
             const preview = document.getElementById('preview');
+            previewVisible = !previewVisible;
             const overlay = editor && editor.parentElement
                 ? editor.parentElement.querySelector('svg.mdld-overlay')
                 : null;
@@ -1489,6 +1496,10 @@
             if (preview) preview.style.display = previewVisible ? 'block' : 'none';
             if (btn) btn.classList.toggle('active', previewVisible);
             if (previewVisible) updatePreview();
+            requestAnimationFrame(() => {
+                restore();
+                requestAnimationFrame(() => { restore(); setTimeout(restore, 120); });
+            });
             bar.update();
         };
         function updatePreview() {
