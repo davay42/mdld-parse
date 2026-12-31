@@ -3324,3 +3324,17 @@ body { --write: 2.5rem; --write-gap: .4rem; }
 #restore-review { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border-secondary); }
 #restore-review ul { max-height: 8rem; overflow: auto; margin: 0 0 .5rem; padding-left: 1.1rem; }
 #restore-review small { display: block; margin-top: .4rem; color: var(--text-secondary); }
+
+/* ── History ── */
+.group { margin: .2rem 0 .4rem; font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
+#view-document .group { margin-top: .9rem; }
+#history-list { list-style: none; margin: 0 0 .5rem; padding: 0; }
+#history-list button { width: 100%; display: flex; justify-content: space-between; gap: .5rem; padding: .45rem .5rem; border: 0; border-radius: 8px; background: none; color: var(--text-primary); font: inherit; font-size: .85rem; cursor: pointer; }
+#history-list button:hover, #history-list [aria-current] { background: var(--bg-tertiary); }
+#history-list small { color: var(--text-secondary); }
+#frozen-bar { position: sticky; top: var(--bar); z-index: 100; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .4rem .75rem; background: var(--bg-raised); border-bottom: 2px solid var(--color-primary); font-size: .85rem; }
+#frozen-bar[hidden] { display: none; }
+/* never under a docked panel */
+.eval-side #frozen-bar { margin-right: var(--side); }
+@media (min-width: 1100px) and (pointer: fine) { .library-open #frozen-bar { margin-left: var(--library); } }
+body.frozen mdld-editor { opacity: .85; }

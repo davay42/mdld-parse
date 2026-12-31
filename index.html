@@ -200,6 +200,8 @@
         import { tearableTabs } from './web/tear.js';
         import { createNames, T } from './web/names.js';
         import { bindCellEditing } from './web/edit.js';
+        import { history as versions } from './web/history.js';
+        import { zip, fileNames } from './web/zip.js';
         import { writingBar } from './web/complete.js';
         import { nodeCard, nodeLink, ref, escapeHtml } from './web/cards.js';
         import { recordTable, recordRows, toggleSort, illAsViolations } from './web/records.js';
@@ -216,16 +218,28 @@
         let storageWarned = false;
 
         function saveDocument(text) {
-            if (!activeId) return;
+            if (!activeId || frozen) return;     // the past is read-only
             const saved = docs.write(activeId, text);
-            // the day's first edit creates a history entry: show it
-            if (document.getElementById('history-box').hidden) renderBoxes();
+            // a snapshot once the writing pauses
+            clearTimeout(snapshotTimer);
+            snapshotTimer = setTimeout(snapshot, 15000);
             clearTimeout(renderBackup.timer);
             renderBackup.timer = setTimeout(renderBackup, 600);
             if (saved || storageWarned) return;
             storageWarned = true;
             showNotification('Browser storage is unavailable or full: edits are not being saved', 'error');
         }
+
+        // ── Snapshots ────────────────────────────────────────────────────
+        let frozen = null;          // the time of the snapshot being looked at
+        let snapshotTimer;
+        async function snapshot(id = activeId, text = docs.read(id), at) {
+            if (!id || text === null) return;
+            try { if (await versions.add(id, text, at)) renderHistory(); }
+            catch (error) { console.warn('history', error); }
+        }
+        docs.keep = (id, text) => snapshot(id, text);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) snapshot(); });
 
         const FLAG_LEVELS = ['violation', 'warning', 'info', 'ill-typed'];
         function renderDocuments() {
@@ -306,8 +320,12 @@
             const text = docs.read(id);
             if (text === null) return;
             if (whole) leaveWhole();
+            if (frozen) thaw(false);
+            if (activeId && activeId !== id) snapshot();   // leaving: keep where it got to
             activeId = docs.last = id;
             showDocument(text);
+            snapshot(id, text);                           // and where the session found this one
+            renderHistory();
             renderDocuments();
             revealActiveDocument();
         }
@@ -356,12 +374,6 @@
         // ── History and trash ────────────────────────────────────────────
         const size = (text) => `${(new TextEncoder().encode(text).length / 1024).toFixed(1)} kB`;
         function renderBoxes() {
-            const snaps = activeId && !whole ? docs.history(activeId).reverse() : [];
-            document.getElementById('history-box').hidden = !snaps.length;
-            document.querySelector('#history-box summary').textContent = `History of this document (${snaps.length})`;
-            document.getElementById('history-list').innerHTML = snaps.map(s => `<li>
-                <span>${s.manual ? 'Before a restore,' : 'Start of'} ${s.day} · ${size(s.text)}</span>
-                <button type="button" class="sheet-btn" data-revert="${s.at}">Restore</button></li>`).join('');
             const trash = docs.trash();
             document.getElementById('trash-box').hidden = !trash.length;
             document.querySelector('#trash-box summary').textContent = `Trash (${trash.length})`;
@@ -388,23 +400,140 @@
             armed = null;
         }
         document.getElementById('documents').addEventListener('click', (event) => {
-            const { revert, untrash, purge } = event.target.closest('button')?.dataset ?? {};
-            if (revert) {
-                const text = docs.revert(activeId, Number(revert));
-                if (text !== null) { showDocument(text); renderDocuments(); }
-            } else if (untrash) {
+            const { untrash, purge } = event.target.closest('button')?.dataset ?? {};
+            if (untrash) {
                 docs.untrash(untrash);
                 if (whole) enterWhole(); else renderDocuments();
             } else if (purge && confirmed(event.target.closest('button'))) {
                 docs.purge(purge);
+                versions.drop(purge);
                 renderDocuments();
             }
         });
         document.getElementById('empty-trash-btn').addEventListener('click', (event) => {
             if (!confirmed(event.currentTarget)) return;
+            versions.drop(...docs.trash().map(d => d.id));
             docs.purge();
             renderDocuments();
         });
+
+        // ── History of this document (right), of all of them (left) ──────
+        const when = (at) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
+        async function renderHistory() {
+            const id = activeId;
+            let list = [];
+            try { list = id ? await versions.list(id) : []; } catch { /* no IndexedDB */ }
+            if (id !== activeId) return;
+            document.getElementById('history-count').textContent = list.length || '';
+            document.getElementById('history-actions').hidden = !list.length;
+            const row = (at, label, note, current) => {
+                const button = Object.assign(document.createElement('button'), { type: 'button' });
+                button.dataset.at = at;
+                if (current) button.setAttribute('aria-current', 'true');
+                button.append(Object.assign(document.createElement('span'), { textContent: label }),
+                    Object.assign(document.createElement('small'), { textContent: note }));
+                const item = document.createElement('li');
+                item.append(button);
+                return item;
+            };
+            // the way back is always the first row
+            const now = row('', frozen ? '← Back to now' : 'Now', frozen ? '' : 'editing', !frozen);
+            document.getElementById('history-list').replaceChildren(...(list.length ? [now] : []), ...list.map((s, i) => {
+                const change = i ? s.size - list[i - 1].size : 0;
+                return row(s.at, when(s.at), `${kb(s.size)}${change ? ` · ${change > 0 ? '+' : '−'}${Math.abs(change)} B` : ''}`, s.at === frozen);
+            }).reverse());
+        }
+        function show(text) {
+            showDocument(text);
+            renderHistory();
+        }
+        async function freeze(at) {
+            if (whole) return;
+            const id = activeId;
+            try {
+                if (!frozen) await versions.add(id, docs.read(id));    // the present is kept first
+                const text = await versions.read(id, at);
+                if (id !== activeId) return;
+                frozen = at;
+                document.getElementById('editor').setAttribute('readonly', '');
+                document.getElementById('frozen-when').textContent = when(at);
+                document.getElementById('frozen-bar').hidden = false;
+                document.body.classList.add('frozen');
+                show(text);
+            } catch (error) { showNotification(error.message, 'error'); }
+        }
+        function thaw(restore = true) {
+            frozen = null;
+            document.getElementById('editor').removeAttribute('readonly');
+            document.getElementById('frozen-bar').hidden = true;
+            document.body.classList.remove('frozen');
+            if (restore) show(docs.read(activeId) ?? '');
+        }
+        document.getElementById('history-list').addEventListener('click', (event) => {
+            const at = event.target.closest('[data-at]')?.dataset.at;
+            if (at === undefined) return;
+            if (at && at !== frozen) freeze(at);
+            else if (frozen) thaw();
+        });
+        addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !frozen || event.defaultPrevented) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();   // one Esc, one thing: the panel stays
+            thaw();
+        }, true);
+        document.getElementById('frozen-bar').addEventListener('click', (event) => {
+            const act = event.target.closest('[data-act]')?.dataset.act;
+            if (act === 'now') return thaw();
+            const text = document.getElementById('editor').value;
+            if (act === 'copy') { thaw(false); createDocument(text); }
+            if (act === 'restore') {
+                thaw(false);
+                docs.replace(activeId, text);     // the present was kept when we froze
+                openDocument(activeId);
+            }
+        });
+        const save = (blob, name) => deliver(blob, name).catch(error => showNotification(error.message, 'error'));
+        const stem = (names) => names.map(n => n.replace(/\.[^./]*$/, '').replaceAll('/', ' '));
+        async function exportHistory(all) {
+            const list = [...docs.list(), ...docs.trash()].filter(d => all || d.id === activeId);
+            const names = stem(fileNames(list));
+            const files = [];
+            for (const [i, d] of list.entries()) {
+                for (const file of await versions.files(d.id, names[i])) {
+                    files.push(all ? { ...file, name: `${names[i]}.history/${file.name}` } : file);
+                }
+            }
+            if (!files.length) return showNotification('There is no history yet', 'error');
+            await save(zip(files), all ? 'mdld-histories.zip' : `${names[0]}.history.zip`);
+        }
+        const report = (error) => showNotification(error.message, 'error');
+        document.getElementById('history-export').addEventListener('click', () => exportHistory(false).catch(report));
+        document.getElementById('histories-export').addEventListener('click', () => exportHistory(true).catch(report));
+        document.getElementById('history-clear').addEventListener('click', async (event) => {
+            if (!confirmed(event.currentTarget)) return;
+            if (frozen) thaw();
+            await versions.drop(activeId).catch(report);
+            renderHistory();
+        });
+        document.getElementById('histories-clear').addEventListener('click', async (event) => {
+            if (!confirmed(event.currentTarget)) return;
+            if (frozen) thaw();
+            await versions.ids().then(ids => versions.drop(...ids)).catch(report);
+            renderHistory();
+        });
+        // finish deletions a closed tab interrupted, then bring old daily snapshots over
+        (async () => {
+            await versions.finish();
+            for (const d of [...docs.list(), ...docs.trash()]) {
+                const { snaps, done } = docs.legacy(d.id);
+                if (!snaps.length) continue;
+                for (const s of snaps) await versions.add(d.id, s.text, new Date(s.at));
+                done();
+            }
+            await snapshot();
+            renderHistory();
+        })().catch(error => console.warn('history', error));
 
         // ── Import and export ────────────────────────────────────────────
         for (const button of document.querySelectorAll('[data-import]')) {
@@ -499,7 +628,7 @@
             editor: document.getElementById('editor'),
             names: () => names,
             open: (iri) => openNodeDialog(iri),
-            enabled: () => !whole && !previewVisible,
+            enabled: () => !whole && !frozen && !previewVisible,
         });
 
         // ── All documents as one graph ───────────────────────────────────
@@ -507,6 +636,7 @@
         let previewBefore = false;
         const wholeButton = document.getElementById('whole-btn');
         function enterWhole() {
+            if (frozen) thaw();
             if (!whole) {
                 previewBefore = previewVisible;
                 if (!previewVisible) togglePreview();
@@ -591,7 +721,7 @@
 
         // Another browser tab changed the documents: follow, don't overwrite
         addEventListener('storage', (event) => {
-            if (!activeId || whole) return;
+            if (!activeId || whole || frozen) return;
             if (event.key === docs.index) {
                 if (docs.list().some(d => d.id === activeId)) renderDocuments();
                 else if (docs.list()[0]) openDocument(docs.list()[0].id);
@@ -1275,7 +1405,7 @@
             sources: () => recordSources,
             text: () => lastParse?.input || '',
             origin: () => lastParse?.result?.origin,
-            readonly: () => !!whole,
+            readonly: () => !!whole || !!frozen,
             context: () => lastParse?.result?.context || {},
             names: () => names,
             notify: showNotification,
@@ -1817,7 +1947,6 @@
             });
 
             window.addEventListener('hashchange', openNodeFromHash);
-            openNodeFromHash();
 
             // "Jump to source": press-and-hold (~500 ms, ≤8 px drift) on any
             // dialog line resolves its quad through locate() and reveals the
@@ -1894,6 +2023,7 @@
             openDocument(first);
             scrollTo(0, 0);
             restoreLayout();
+            openNodeFromHash();   // last: loading a document closes it, panels would cover it
             revealActiveDocument();
             measureDocuments();
 
@@ -2199,6 +2329,13 @@
             aria-controls="sheet-eval"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><path d="M12 12v9"/></svg></button>
     </div>
 
+    <div id="frozen-bar" role="region" aria-label="Viewing a snapshot" hidden>
+        <span>Read-only: <strong id="frozen-when"></strong></span>
+        <button type="button" class="button" data-act="now">Back to now</button>
+        <button type="button" class="button" data-act="restore">Restore</button>
+        <button type="button" class="button" data-act="copy">Copy</button>
+    </div>
+
     <main class="app">
 
         <header class="header">
@@ -2236,7 +2373,8 @@
             <button type="button" id="whole-btn" class="button" aria-pressed="false"
                 title="Every document merged into one graph, read-only">◎ All documents as one graph</button>
 
-            <section class="backup" aria-label="Backup">
+            <section class="backup" aria-label="Preserve">
+                <h3 class="group">Preserve</h3>
                 <p id="backup-status" role="status"></p>
                 <div class="doc-bar">
                     <button type="button" id="export-btn" class="button">Back up (.zip)</button>
@@ -2251,11 +2389,14 @@
                     <small>Using the backup’s keeps your version in each document’s History.</small>
                 </div>
                 <input type="file" id="zip-input" accept=".zip,application/zip" hidden>
+                <div class="doc-bar">
+                    <button type="button" id="histories-export" class="button">All histories (.zip)</button>
+                    <button type="button" id="histories-clear" class="button">Clear histories</button>
+                </div>
             </section>
 
             <ul id="doc-list"></ul>
 
-            <details id="history-box" class="doc-box"><summary></summary><ul id="history-list"></ul></details>
             <details id="trash-box" class="doc-box"><summary></summary><ul id="trash-list"></ul>
                 <button type="button" id="empty-trash-btn" class="button">Empty trash</button></details>
             <div class="doc-bar doc-transfer">
@@ -2329,6 +2470,7 @@
 
                     <div class="view" role="tabpanel" id="view-document" aria-labelledby="tab-document" tabindex="0">
                         <div id="doc-stats" class="doc-stats"></div>
+                        <h3 class="group">Publish and import</h3>
                         <div class="transform-list">
                             <button id="open-ttl-btn" class="transform">
                                 <strong>Turtle</strong><span>View, copy or save as .ttl</span>
@@ -2344,6 +2486,12 @@
                                 <input type="file" accept=".ttl" style="display:none">
                             </label>
                         </div>
+                        <h3 class="group">History <span id="history-count"></span></h3>
+                        <div id="history-actions" class="doc-bar" hidden>
+                            <button type="button" id="history-export" class="button">Export (.zip)</button>
+                            <button type="button" id="history-clear" class="button">Clear history</button>
+                        </div>
+                        <ul id="history-list"></ul>
                     </div>
                 </div>
             </div>

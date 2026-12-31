@@ -7,8 +7,6 @@ const INDEX = 'mdld-docs';          // [{ id, title, comment, example? }]
 const LAST = 'mdld-doc-last';
 const LEGACY = 'mdld-playground-code';
 const TRASH = 'mdld-trash';         // deleted slots, text kept until purged
-const SNAPSHOTS = 5;                // daily history kept per document
-const snapKey = (id) => `mdld-snap:${id}`;
 const key = (id) => `mdld-doc:${id}`;
 
 // Falls back to memory when storage is blocked; `persistent` says which
@@ -21,34 +19,8 @@ const put = (k, v) => {
 const drop = (k) => { memory.delete(k); try { localStorage.removeItem(k); } catch { /* unavailable */ } };
 
 const json = (k) => { try { return JSON.parse(get(k)) || []; } catch { return []; } };
-const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-/** Store, giving up the oldest history first when the browser is full. */
-function store(k, v) {
-    while (!put(k, v)) {
-        const oldest = [...json(INDEX), ...json(TRASH)]
-            .map(d => ({ id: d.id, snaps: json(snapKey(d.id)) })).filter(x => x.snaps.length)
-            .sort((a, b) => a.snaps[0].at - b.snaps[0].at)[0];
-        if (!oldest) return false;
-        oldest.snaps.shift();
-        if (!oldest.snaps.length) drop(snapKey(oldest.id));
-        else if (!put(snapKey(oldest.id), JSON.stringify(oldest.snaps))) drop(snapKey(oldest.id));
-    }
-    return true;
-}
-
-const seen = new Map(); // id → day already snapshotted, so typing stays cheap
-function snapshot(id, text, { force = false } = {}) {
-    const day = today();
-    if (!force && seen.get(id) === day) return;
-    seen.set(id, day);
-    const old = get(key(id));
-    if (old === null || old === text) { if (old === text) seen.delete(id); return; }
-    const snaps = json(snapKey(id));
-    if (!force && snaps.some(s => s.day === day && !s.manual)) return;
-    snaps.push({ day, at: Date.now(), text: old, ...(force && { manual: true }) });
-    put(snapKey(id), JSON.stringify(snaps.slice(-SNAPSHOTS)));
-}
+/** Store a value; false when the browser is full or closed to us. */
+const store = put;
 
 /** How many flags of each severity a parse result carries. */
 export function countFlags({ quads, context }) {
@@ -98,19 +70,12 @@ export const docs = {
     },
     read: (id) => get(key(id)),
     /** @returns false when the text could not be stored durably */
-    write(id, text) {
-        snapshot(id, text);   // what the day started with
-        return store(key(id), text);
-    },
+    write: (id, text) => store(key(id), text),
     stored: (id) => !memory.has(key(id)),
-    history: (id) => json(snapKey(id)),
-    /** Put a snapshot back; the text it replaces joins the history. */
-    revert(id, at) {
-        const snap = json(snapKey(id)).find(s => s.at === at);
-        if (!snap) return null;
-        snapshot(id, snap.text, { force: true });
-        store(key(id), snap.text);
-        return snap.text;
+    /** Daily snapshots kept by earlier versions, handed over once. */
+    legacy(id) {
+        const snaps = json(`mdld-snap:${id}`);
+        return { snaps, done: () => drop(`mdld-snap:${id}`) };
     },
     key,
     index: INDEX,
@@ -124,9 +89,12 @@ export const docs = {
         put(INDEX, JSON.stringify(list));
         return true;
     },
-    /** Take another text over, keeping the present one in history. */
+    /** Called with the text a replacement is about to overwrite. */
+    keep: null,
+    /** Take another text over. */
     replace(id, text) {
-        snapshot(id, text, { force: true });
+        const old = get(key(id));
+        if (old !== null) docs.keep?.(id, old);
         store(key(id), text);
         docs.describe(id, describe(text));
     },
@@ -159,7 +127,7 @@ export const docs = {
     /** Gone for good: one trashed document, or all of them. */
     purge(id) {
         const trash = json(TRASH);
-        for (const d of trash) if (!id || d.id === id) { drop(key(d.id)); drop(snapKey(d.id)); }
+        for (const d of trash) if (!id || d.id === id) { drop(key(d.id));  }
         put(TRASH, JSON.stringify(id ? trash.filter(d => d.id !== id) : []));
     },
     /** Examples whose slot has been deleted. */
