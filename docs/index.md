@@ -112,6 +112,9 @@ This guide distills the core patterns and practices for building scalable, agent
 ### [Quad[] as a Universal Semantic Runtime](./quad-runtime.md)
 The paradigm shift from databases and query languages to pure Text->Quads[]->Text loop with JS as the graph traversal and transformation language and its Array interface as a graph database substrate.
 
+### [Line Pool — history as a self-describing document](./line-pool.md)
+The playground's version history: every line stored once in a shared pool, each snapshot a list of pool indices, the whole past serialized as one MD-LD file that validates itself — gzipped in IndexedDB, zero dependencies, recoverable without the app.
+
 ---
 
 ## 📋 Real-World Applications
