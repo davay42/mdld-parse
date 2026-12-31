@@ -3,6 +3,7 @@
 ## v1.4.3 
 
 - Fixed paste new lines bug
+- Document version history as indexed line pool in a single MD document
 
 ## v1.4.2
 
