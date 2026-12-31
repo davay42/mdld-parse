@@ -122,10 +122,32 @@ pause-snapshot and a hide-snapshot can't interleave.
   storage is not synced (see the WebDAV notes for where that conversation
   goes next).
 
+## Why it was cheap — the kernel bet, paid off
+
+None of this lives in `src/`. The entire mechanism — pool, file format,
+chain, merge — is ~210 lines in `web/history.js`, and it got content
+addressing, self-validation, tamper evidence, streaming compression,
+cross-tab locking, and cross-device merge essentially for free. That is the
+measure of a good kernel: not how much it contains, but what it makes
+unnecessary.
+
+It worked because the kernel kept being honest. `parse()` read the history
+file; `evaluate()` validated its snapshots against the file's own SHACL
+shape; `generate()`/`encode()` wrote it back. No history-specific code paths,
+no special-casing — the archive is just quads and text, which is all MD-LD
+ever is.
+
+The recursion is the point: **a document format sophisticated enough to
+describe its own editing history using nothing but its own primitives.** The
+pool isn't a compression hack bolted on — lines and numbers are exactly what
+the format already knows how to carry, annotate, and validate. History is not
+a feature of the editor; it is a document the editor happens to keep.
+
 ## Code
 
-- `web/history.js` — format (`encode`/`decode`), storage, hashing, export
-  helpers. Imported as `versions` in `index.html` so it does not shadow
-  `window.history`.
-- `tests/history.mjs` — round-trip, chain-damage, and dedup tests.
-- `index.html` — snapshot triggers, freeze/thaw UI, history list, export.
+- `web/history.js` — format (`encode`/`decode`/`mergeHistory`), storage,
+  hashing, import/export. Imported as `versions` in `index.html` so it does
+  not shadow `window.history`.
+- `web/history.mjs` — round-trip, chain-damage, dedup, and merge tests.
+- `index.html` — snapshot triggers, freeze/thaw UI, history list, export,
+  import.
