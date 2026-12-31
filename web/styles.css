@@ -3315,3 +3315,12 @@ body { --write: 2.5rem; --write-gap: .4rem; }
 .sheet.torn .view { flex: 1 1 0; min-height: 0; }
 .sheet.torn .view-graph { position: relative; }
 .sheet.torn #quad-graph { display: block; height: 100%; min-height: 0; position: static; border-radius: 0; }
+
+/* ── Backup ── one card: where you stand, then what to do about it */
+.backup { margin-block: .75rem; padding: .6rem .7rem; border: 1px solid var(--border-secondary); border-radius: 12px; font-size: .85rem; }
+.backup p { margin: 0 0 .5rem; }
+#backup-status::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .45rem; border-radius: 50%; background: #5a8f5a; }
+#backup-status[data-state="due"]::before { background: var(--color-primary); }
+#restore-review { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border-secondary); }
+#restore-review ul { max-height: 8rem; overflow: auto; margin: 0 0 .5rem; padding-left: 1.1rem; }
+#restore-review small { display: block; margin-top: .4rem; color: var(--text-secondary); }

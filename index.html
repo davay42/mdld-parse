@@ -188,7 +188,7 @@
         import examples from './web/examples.js';
         import { docs, describe } from './web/docs.js';
         import { getIRIColor } from './src/highlight.js';
-        import { zip, fileNames } from './web/zip.js';
+        import { pack, deliver, plan, apply, recordBackup, backupStatus } from './web/backup.js';
         import { createSheet, desktop } from './web/sheet.js';
 
         // Installable and offline when served; a file opened from disk already is
@@ -220,6 +220,8 @@
             const saved = docs.write(activeId, text);
             // the day's first edit creates a history entry: show it
             if (document.getElementById('history-box').hidden) renderBoxes();
+            clearTimeout(renderBackup.timer);
+            renderBackup.timer = setTimeout(renderBackup, 600);
             if (saved || storageWarned) return;
             storageWarned = true;
             showNotification('Browser storage is unavailable or full: edits are not being saved', 'error');
@@ -256,6 +258,7 @@
             document.getElementById('doc-title').textContent = whole
                 ? `All documents (${whole.ids.length}) · read-only` : all.find(d => d.id === activeId)?.title ?? '';
             renderBoxes();
+            renderBackup();
             document.getElementById('restore-docs-btn').hidden = !docs.missing(seeds).length;
         }
 
@@ -407,6 +410,7 @@
         for (const button of document.querySelectorAll('[data-import]')) {
             const input = document.getElementById(button.dataset.import);
             button.addEventListener('click', () => input.click());
+            if (input.id === 'zip-input') continue;
             input.addEventListener('change', async () => {
                 const files = [...input.files].filter(f => /\.(md|markdown|mdld|txt)$/i.test(f.name)
                     && !(f.webkitRelativePath || f.name).split('/').some(part => part.startsWith('.')));
@@ -429,13 +433,65 @@
                     unsaved || !files.length ? 'error' : 'success');
             });
         }
-        document.getElementById('export-btn').addEventListener('click', () => {
-            const list = docs.list();
-            const names = fileNames(list);
-            const url = URL.createObjectURL(zip(list.map((d, i) => ({ name: names[i], text: docs.read(d.id) ?? '' }))));
-            const link = Object.assign(document.createElement('a'), { href: url, download: `mdld-documents-${new Date().toISOString().slice(0, 10)}.zip` });
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        // ── Backup and restore ───────────────────────────────────────────
+        const plural = (n) => `${n} document${n === 1 ? '' : 's'}`;
+        const ago = (at) => {
+            const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
+            return days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+        };
+        function renderBackup() {
+            const { at, how, changed, total } = backupStatus();
+            const line = document.getElementById('backup-status');
+            const verb = { saved: 'Saved', shared: 'Shared', downloaded: 'Downloaded' }[how];
+            line.dataset.state = !at || changed ? 'due' : 'ok';
+            line.textContent = !at ? `No backup yet of ${plural(total)}`
+                : changed ? `${plural(changed)} changed since the backup ${ago(at)}`
+                    : `All ${total} in the backup. ${verb} ${ago(at)}`;
+        }
+        document.getElementById('export-btn').addEventListener('click', async () => {
+            const { blob, name, marks } = pack();
+            const how = await deliver(blob, name);
+            if (!how) return;
+            recordBackup(how, marks);
+            renderBackup();
+            if (how === 'downloaded') showNotification(`${name} is in your downloads`, 'success');
+        });
+
+        const review = document.getElementById('restore-review');
+        let found = null;
+        function finishRestore(choice) {
+            const done = apply(found, choice);
+            found = null;
+            review.hidden = true;
+            if (whole) leaveWhole();
+            if (done.open || done.updated) openDocument(done.open ?? activeId);
+            else renderDocuments();
+            const said = [done.added && `added ${done.added}`, done.updated && `updated ${done.updated}`].filter(Boolean).join(', ');
+            showNotification(done.unsaved ? `Storage is full: ${plural(done.unsaved)} will be lost on reload`
+                : said ? `Restored: ${said}` : 'Everything in that backup is already here', done.unsaved ? 'error' : 'success');
+        }
+        async function openBackup(file) {
+            try { found = await plan(file, seeds); }
+            catch (error) { return showNotification(error.message, 'error'); }
+            const { add, update, differ, same, saved } = found;
+            if (!differ.length) return finishRestore();     // nothing of yours is at stake
+            review.querySelector('p').textContent = `${file.name}${saved ? `, saved ${ago(saved)}` : ''}: `
+                + `${add.length} new, ${update.length + differ.length} changed, ${same.length} identical. These differ from yours:`;
+            review.querySelector('ul').replaceChildren(...differ.map(d => Object.assign(document.createElement('li'), { textContent: d.title })));
+            review.hidden = false;
+            review.scrollIntoView({ block: 'nearest' });
+        }
+        document.getElementById('zip-input').addEventListener('change', (event) => {
+            const [file] = event.target.files;
+            event.target.value = '';
+            if (file) openBackup(file);
+        });
+        review.addEventListener('click', (event) => {
+            const choice = event.target.closest('[data-choice]')?.dataset.choice;
+            if (!choice || !found) return;
+            if (choice !== 'cancel') return finishRestore(choice);
+            found = null;
+            review.hidden = true;
         });
 
         // ── The writing bar under the text ───────────────────────────────
@@ -2180,6 +2236,23 @@
             <button type="button" id="whole-btn" class="button" aria-pressed="false"
                 title="Every document merged into one graph, read-only">◎ All documents as one graph</button>
 
+            <section class="backup" aria-label="Backup">
+                <p id="backup-status" role="status"></p>
+                <div class="doc-bar">
+                    <button type="button" id="export-btn" class="button">Back up (.zip)</button>
+                    <button type="button" class="button" data-import="zip-input">Restore…</button>
+                </div>
+                <div id="restore-review" hidden>
+                    <p></p>
+                    <ul></ul>
+                    <button type="button" class="button" data-choice="both">Keep both</button>
+                    <button type="button" class="button" data-choice="backup">Use the backup’s</button>
+                    <button type="button" class="button" data-choice="cancel">Cancel</button>
+                    <small>Using the backup’s keeps your version in each document’s History.</small>
+                </div>
+                <input type="file" id="zip-input" accept=".zip,application/zip" hidden>
+            </section>
+
             <ul id="doc-list"></ul>
 
             <details id="history-box" class="doc-box"><summary></summary><ul id="history-list"></ul></details>
@@ -2188,7 +2261,6 @@
             <div class="doc-bar doc-transfer">
                 <button type="button" class="button" data-import="folder-input">Import folder</button>
                 <button type="button" class="button" data-import="files-input">Import files</button>
-                <button type="button" id="export-btn" class="button">Export all (.zip)</button>
                 <input type="file" id="folder-input" webkitdirectory multiple hidden>
                 <input type="file" id="files-input" accept=".md,.markdown,.mdld,text/markdown,text/plain" multiple hidden>
             </div>

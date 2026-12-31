@@ -124,8 +124,16 @@ export const docs = {
         put(INDEX, JSON.stringify(list));
         return true;
     },
-    add(text, { example, path, first = false } = {}) {
-        const doc = { id: newId(), ...describe(text), ...(example && { example }), ...(path && { path }) };
+    /** Take another text over, keeping the present one in history. */
+    replace(id, text) {
+        snapshot(id, text, { force: true });
+        store(key(id), text);
+        docs.describe(id, describe(text));
+    },
+    add(text, { id, example, path, first = false } = {}) {
+        // an id carried from another device is kept while it is free here
+        const free = id && ![...docs.list(), ...json(TRASH)].some(d => d.id === id);
+        const doc = { id: free ? id : newId(), ...describe(text), ...(example && { example }), ...(path && { path }) };
         store(key(doc.id), text);
         const list = docs.list();
         first ? list.unshift(doc) : list.push(doc);

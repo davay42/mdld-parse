@@ -53,3 +53,42 @@ export function fileNames(list) {
         return name;
     });
 }
+
+const LIMIT = 20 * 1024 * 1024;   // far beyond what browser storage holds
+
+/**
+ * Read a zip: ours (stored) or one repacked by any system (deflate).
+ * @param {Blob} blob  @returns {Promise<{name: string, text: string}[]>}
+ */
+export async function unzip(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    const u16 = (at) => view.getUint16(at, true), u32 = (at) => view.getUint32(at, true);
+    let end = bytes.length - 22;
+    while (end >= 0 && u32(end) !== 0x06054b50) end--;
+    if (end < 0) throw new Error('This is not a zip file');
+    const files = [];
+    let at = u32(end + 16), total = 0;
+    for (let left = u16(end + 10); left > 0; left--) {
+        if (at + 46 > bytes.length || u32(at) !== 0x02014b50) throw new Error('The zip is damaged');
+        const flags = u16(at + 8), method = u16(at + 10), crc = u32(at + 16), packed = u32(at + 20), size = u32(at + 24);
+        const local = u32(at + 42);
+        const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + u16(at + 28)));
+        at += 46 + u16(at + 28) + u16(at + 30) + u16(at + 32);
+        if (name.endsWith('/')) continue;
+        if (flags & 1 || (method !== 0 && method !== 8)) throw new Error('Encrypted or unusual zips cannot be read');
+        if ((total += size) > LIMIT) throw new Error('The zip is too large for browser storage');
+        const from = local + 30 + u16(local + 26) + u16(local + 28);
+        let data = bytes.subarray(from, from + packed);
+        if (method === 8) {
+            const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            data = new Uint8Array(await new Response(stream).arrayBuffer());
+        }
+        if (data.length !== size || crc32(data) !== crc) throw new Error(`“${name}” is damaged in the zip`);
+        files.push({ name, text: new TextDecoder().decode(data) });
+    }
+    return files;
+}
+
+/** A short fingerprint of a text, to tell whether it changed. */
+export const mark = (text) => `${text.length}:${crc32(new TextEncoder().encode(text))}`;
