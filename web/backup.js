@@ -25,16 +25,16 @@ export function pack(when = new Date()) {
  * Hand the zip over, preferring a way that confirms it arrived.
  * Must be called from a tap. @returns 'saved' | 'shared' | 'downloaded' | null (cancelled)
  */
-export async function deliver(blob, name) {
+export async function deliver(blob, name, type = 'application/zip', ext = '.zip') {
     try {
         if (window.showSaveFilePicker) {
-            const handle = await showSaveFilePicker({ suggestedName: name, types: [{ accept: { 'application/zip': ['.zip'] } }] });
+            const handle = await showSaveFilePicker({ suggestedName: name, types: [{ accept: { [type]: [ext] } }] });
             const out = await handle.createWritable();
             await out.write(blob);
             await out.close();
             return 'saved';
         }
-        const file = new File([blob], name, { type: 'application/zip' });
+        const file = new File([blob], name, { type });
         if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file] });
             return 'shared';

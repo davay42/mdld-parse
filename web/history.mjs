@@ -18,3 +18,21 @@ for (const s of back.snaps) assert.equal(s.sha, await sha(textOf(back, back.snap
 assert.equal(back.pool.filter(l => l === 'Keep it dry.').length, 1, 'each line once');
 assert.throws(() => decode(encode(h).replace(`[${h.snaps[0].sha}] {h:prev}`, '[0000] {h:prev}')), /chain/);
 console.log('history: ok');
+
+// ── Merge: a history file joins another document's record ────────────
+const a = { pool: [], snaps: [] }, b = { pool: [], snaps: [] };
+await append(a, 'one\nshared line\nthree', new Date(Date.UTC(2026, 11, 30, 10)));
+await append(a, 'one\nshared line\nthree edited', new Date(Date.UTC(2026, 11, 30, 11)));
+await append(b, 'zero\nshared line\nfour', new Date(Date.UTC(2026, 11, 30, 10, 30)));
+await append(b, 'one\nshared line\nthree', new Date(Date.UTC(2026, 11, 30, 12)));   // same text as a's first snap, later time
+// b travels as a file and back, then merges into a
+const { mergeHistory } = await import('../web/history.js');
+const foreign = decode(encode(b));
+const added = mergeHistory(a, foreign);
+assert.equal(added, 2, 'the shared-text snap at a new time still counts');
+assert.equal(a.snaps.length, 4);
+assert.deepEqual(a.snaps.map(s => s.at), [...a.snaps.map(s => s.at)].sort(), 'snaps stay time-ordered');
+const round = decode(encode(a));                                    // the merged chain must hold
+assert.deepEqual(round.snaps.map((_, i) => textOf(round, i)), a.snaps.map((_, i) => textOf(a, i)));
+assert.equal(mergeHistory(a, foreign), 0, 're-importing the same file adds nothing');
+console.log('history merge: ok');

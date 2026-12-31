@@ -426,7 +426,6 @@
             try { list = id ? await versions.list(id) : []; } catch { /* no IndexedDB */ }
             if (id !== activeId) return;
             document.getElementById('history-count').textContent = list.length || '';
-            document.getElementById('history-actions').hidden = !list.length;
             const row = (at, label, note, current) => {
                 const button = Object.assign(document.createElement('button'), { type: 'button' });
                 button.dataset.at = at;
@@ -509,6 +508,31 @@
         }
         const report = (error) => showNotification(error.message, 'error');
         document.getElementById('history-export').addEventListener('click', () => exportHistory(false).catch(report));
+        // The bare history file: pool + every snapshot + its own shape, as .md
+        document.getElementById('history-md').addEventListener('click', async () => {
+            if (!activeId || whole) return;
+            try {
+                const doc = docs.list().find(d => d.id === activeId);
+                const name = doc ? stem(fileNames([doc]))[0] : 'document';
+                const file = (await versions.files(activeId, name)).find(f => f.name === 'history.md');
+                if (!file) return showNotification('There is no history yet', 'error');
+                const out = await deliver(new Blob([file.text], { type: 'text/markdown' }), `${name}.history.md`, 'text/markdown', '.md');
+                if (out) showNotification(`History ${out}`, 'success');
+            } catch (error) { report(error); }
+        });
+        document.getElementById('history-import').addEventListener('click', () => {
+            if (activeId && !whole) document.getElementById('history-import-input').click();
+        });
+        document.getElementById('history-import-input').addEventListener('change', async (event) => {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file || !activeId || whole) return;
+            try {
+                const added = await versions.importFile(activeId, await file.text());
+                showNotification(added ? `${added} snapshot${added === 1 ? '' : 's'} merged` : 'Nothing new — already up to date', added ? 'success' : 'info');
+                renderHistory();
+            } catch (error) { report(error); }
+        });
         document.getElementById('histories-export').addEventListener('click', () => exportHistory(true).catch(report));
         document.getElementById('history-clear').addEventListener('click', async (event) => {
             if (!confirmed(event.currentTarget)) return;
@@ -2487,8 +2511,11 @@
                             </label>
                         </div>
                         <h3 class="group">History <span id="history-count"></span></h3>
-                        <div id="history-actions" class="doc-bar" hidden>
+                        <div id="history-actions" class="doc-bar">
                             <button type="button" id="history-export" class="button">Export (.zip)</button>
+                            <button type="button" id="history-md" class="button">History (.md)</button>
+                            <button type="button" id="history-import" class="button">Import…</button>
+                            <input type="file" id="history-import-input" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
                             <button type="button" id="history-clear" class="button">Clear history</button>
                         </div>
                         <ul id="history-list"></ul>

@@ -83,6 +83,23 @@ export async function append(history, text, at = new Date()) {
 
 export const textOf = (history, i) => history.snaps[i].ids.map(n => history.pool[n]).join('\n');
 
+/** Merge a decoded foreign history into state (mutated); returns snaps added.
+ *  Pools union — local lines keep their indices — and snapshots sort by time.
+ *  sha covers text, not storage, so foreign snaps re-chain cleanly on encode. */
+export function mergeHistory(state, foreign) {
+    if (!state.snaps.length) state.pool = [];
+    const where = new Map(state.pool.map((line, i) => [line, i]));
+    const remap = foreign.pool.map(line => where.get(line) ?? (where.set(line, state.pool.length), state.pool.push(line) - 1));
+    const seen = new Set(state.snaps.map(s => `${s.at} ${s.sha}`));
+    const merged = [...state.snaps, ...foreign.snaps
+        .filter(s => !seen.has(`${s.at} ${s.sha}`))
+        .map(s => ({ at: s.at, ids: s.ids.map(n => remap[n]), size: s.size, sha: s.sha }))]
+        .sort((a, b) => a.at.localeCompare(b.at) || a.sha.localeCompare(b.sha));
+    const added = merged.length - state.snaps.length;
+    if (added) state.snaps = merged;
+    return added;
+}
+
 const pipe = async (data, through) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(through)).arrayBuffer());
 export const pack = (history) => pipe(encode(history), new CompressionStream('gzip'));
 export const unpack = async (gz) => decode(new TextDecoder().decode(await pipe(gz, new DecompressionStream('gzip'))));
@@ -148,6 +165,22 @@ export const history = {
         if (await sha(text) !== state.snaps[i].sha) throw new Error('This snapshot is damaged: its hash does not match');
         return text;
     },
+    /** Merge a history file (as written by encode()) into this document's record.
+     *  Snapshot hashes cover text, not storage, so foreign snapshots join the
+     *  chain cleanly: pools union, snaps sort by time, identical moments dedupe. */
+    importFile: (id, md) => inTurn(id, async () => {
+        const foreign = decode(md);                    // throws on a damaged chain
+        const record = await run('readonly', s => s.get(id));
+        const state = record ? await unpack(record.gz) : { pool: [], snaps: [] };
+        const added = mergeHistory(state, foreign);
+        if (!added) return 0;
+        const gz = await pack(state);
+        const list = state.snaps.map(({ at, size }) => ({ at, size }));
+        const stamp = crypto.randomUUID();
+        await run('readwrite', s => s.put({ id, gz, list, stamp }));
+        cache = { id, stamp, state };
+        return added;
+    }),
     /** Every state as a plain file, and the history file itself. */
     async files(id, name) {
         const record = await run('readonly', s => s.get(id));
