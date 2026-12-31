@@ -137,8 +137,10 @@ const remember = (ids) => { try { localStorage.setItem(PURGE, JSON.stringify(ids
 let cache = null;
 
 export const history = {
-    /** Keep this state, unless it is the latest one already. */
-    add: (id, text, at) => inTurn(id, async () => {
+    /** Keep this state, unless it is the latest one already.
+     *  `sig` is optional app-level metadata (tier hashes) stored on the
+     *  snapshot's list entry — derived data, never part of the .md file. */
+    add: (id, text, at, sig) => inTurn(id, async () => {
         if (!text.trim()) return false;
         const record = await run('readonly', s => s.get(id));
         // a damaged record is never overwritten: it may still be recovered by hand
@@ -147,8 +149,9 @@ export const history = {
         cache = null;
         const stamp = record?.stamp ?? crypto.randomUUID();
         if (!await append(state, text, at)) { cache = { id, stamp, state }; return false; }
+        if (sig) state.snaps.at(-1).sig = sig;
         const gz = await pack(state);
-        const list = state.snaps.map(({ at, size }) => ({ at, size }));
+        const list = state.snaps.map(({ at, size, sig }) => ({ at, size, sig }));
         const next = crypto.randomUUID();
         await run('readwrite', s => s.put({ id, gz, list, stamp: next }));
         cache = { id, stamp: next, state };

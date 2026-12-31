@@ -3338,3 +3338,8 @@ body { --write: 2.5rem; --write-gap: .4rem; }
 .eval-side #frozen-bar { margin-right: var(--side); }
 @media (min-width: 1100px) and (pointer: fine) { .library-open #frozen-bar { margin-left: var(--library); } }
 body.frozen mdld-editor { opacity: .85; }
+
+    /* Per-snapshot tier dots in the history list: lit = layer changed */
+    .hist-sigs { display: inline-flex; gap: .3rem; margin-left: .45rem; vertical-align: -0.08rem; }
+    .hsig { width: .5rem; height: .5rem; border-radius: 50%; background: var(--sig); opacity: .3; }
+    .hsig.chg { opacity: 1; box-shadow: 0 0 0 1.5px var(--sig); }

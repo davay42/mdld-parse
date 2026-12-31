@@ -235,8 +235,14 @@
         let snapshotTimer;
         async function snapshot(id = activeId, text = docs.read(id), at) {
             if (!id || text === null) return;
-            try { if (await versions.add(id, text, at)) renderHistory(); }
-            catch (error) { console.warn('history', error); }
+            try {
+                // tier hashes ride along in the record's list entry — derived
+                // data like quads/flags, recomputable, never in the .md file
+                let sig;
+                try { sig = Object.fromEntries(signatureOfText(text).map(t => [t.name, { h: t.h, c: t.c }])); }
+                catch { /* unsignable text still snapshots */ }
+                if (await versions.add(id, text, at, sig)) renderHistory();
+            } catch (error) { console.warn('history', error); }
         }
         docs.keep = (id, text) => snapshot(id, text);
         document.addEventListener('visibilitychange', () => { if (document.hidden) snapshot(); });
@@ -292,9 +298,7 @@
             if (doc.quads === undefined) docs.describe(doc.id, describe(text));
             if (locked(doc)) {
                 try {
-                    const { quads, context, md, primarySubject } = parse({ text });
-                    const graph = generate({ quads, context, primarySubject }).text || '';
-                    docs.describe(doc.id, { sig: sigMeta(signatureTiers(text, md || '', graph, quads, context), doc.id) ?? {} });
+                    docs.describe(doc.id, { sig: sigMeta(signatureOfText(text), doc.id) ?? {} });
                 } catch { docs.describe(doc.id, { sig: {} }); }
             }
             renderDocuments();
@@ -426,10 +430,24 @@
             try { list = id ? await versions.list(id) : []; } catch { /* no IndexedDB */ }
             if (id !== activeId) return;
             document.getElementById('history-count').textContent = list.length || '';
-            const row = (at, label, note, current) => {
+            // four tier dots per snapshot: lit = that layer changed vs the
+            // previous version, dim = carried over unchanged
+            const SIG_TIERS = ['document', 'prose', 'graph', 'shapes'];
+            const sigDots = (s, prev) => {
+                if (!s.sig) return '';
+                return `<span class="hist-sigs">${SIG_TIERS.map(t => {
+                    const v = s.sig[t];
+                    if (!v) return '';
+                    const chg = prev?.sig?.[t] ? prev.sig[t].h !== v.h : true;
+                    return `<i class="hsig${chg ? ' chg' : ''}" style="--sig:${v.c}"
+                        title="${t}${chg ? ' — changed' : ' — unchanged'} ${v.h.slice(0, 10)}"></i>`;
+                }).join('')}</span>`;
+            };
+            const row = (at, label, note, current, extra = '') => {
                 const button = Object.assign(document.createElement('button'), { type: 'button' });
                 button.dataset.at = at;
                 if (current) button.setAttribute('aria-current', 'true');
+                button.insertAdjacentHTML('beforeend', extra);
                 button.append(Object.assign(document.createElement('span'), { textContent: label }),
                     Object.assign(document.createElement('small'), { textContent: note }));
                 const item = document.createElement('li');
@@ -440,7 +458,7 @@
             const now = row('', frozen ? '← Back to now' : 'Now', frozen ? '' : 'editing', !frozen);
             document.getElementById('history-list').replaceChildren(...(list.length ? [now] : []), ...list.map((s, i) => {
                 const change = i ? s.size - list[i - 1].size : 0;
-                return row(s.at, when(s.at), `${kb(s.size)}${change ? ` · ${change > 0 ? '+' : '−'}${Math.abs(change)} B` : ''}`, s.at === frozen);
+                return row(s.at, when(s.at), `${kb(s.size)}${change ? ` · ${change > 0 ? '+' : '−'}${Math.abs(change)} B` : ''}`, s.at === frozen, sigDots(s, list[i - 1]));
             }).reverse());
         }
         function show(text) {
@@ -1251,6 +1269,13 @@
             catch { /* shapes that can't serialize alone still hash the rest */ }
             return [['document', docText], ['prose', proseText], ['graph', graphText], ['shapes', shapeText]]
                 .map(([name, text]) => ({ name, text, h: hash(text || ''), c: getColorHash(text || '').lch }));
+        }
+        // Full four-tier signature for arbitrary text — shared by the lazy
+        // card measurer and snapshot metadata.
+        function signatureOfText(text) {
+            const { quads, context, md, primarySubject } = parse({ text });
+            const graph = generate({ quads, context, primarySubject }).text || '';
+            return signatureTiers(text, md || '', graph, quads, context);
         }
         // Per-doc lock status for library cards: only tiers with an oracle.
         function sigMeta(tiers, docId) {
