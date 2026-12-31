@@ -108,6 +108,29 @@ pause-snapshot and a hide-snapshot can't interleave.
   dedupe — so two devices' histories of the same document converge instead of
   conflicting.
 
+## As a sync protocol
+
+Read as a protocol rather than a feature, import/export is eventual
+consistency for versioned document state:
+
+- **Portable, self-describing log** — the `.md` file is the wire format;
+  `decode()` verifies chain integrity before anything merges.
+- **Content-addressed entries** — `sha` makes snapshots idempotent across
+  devices; re-importing the same file is a no-op.
+- **Union-merge semantics** — pools union, snapshots interleave by `at`,
+  identical moments dedupe. Two devices' histories converge instead of
+  conflicting.
+- **Verifiable ordering** — `prev` re-forms on encode, so a merged result is
+  itself a valid history file, exportable again.
+
+The scope is honest: this reconciles *history*, not live content. Two
+diverged devices end up with both timelines interleaved, and the human
+chooses which snapshot becomes the document — resolution is manual because
+the document is the user's truth and the history is the shared ledger.
+Ordering leans on wall-clock `at` (no vector clocks); fine for
+store-and-forward between your own devices, wrong for simultaneous
+collaborative editing.
+
 ## Honest limits
 
 - **Human diffing is the weak spot.** A machine reads `[4 1 5 1 6]` instantly;
@@ -121,6 +144,35 @@ pause-snapshot and a hide-snapshot can't interleave.
 - **Trust model.** IndexedDB is the store; the file format is portable, the
   storage is not synced (see the WebDAV notes for where that conversation
   goes next).
+
+## Lineage — transclusion, content addressing, and a chain
+
+The design did not appear from nothing; it stands on four ancestors, each
+contributing one mechanism:
+
+- **Ted Nelson's transclusion** — a version is a *view* over shared content,
+  not a copy. `snap.ids.map(n => pool[n])` is transclusion in its purest
+  form: the snapshot names lines, the pool owns them, and no version ever
+  duplicates a line it did not write.
+- **Marc Rochkind's SCCS weave** — the `sha`/`prev` chain. Every snapshot
+  cryptographically names its predecessor, so the timeline is a linked
+  ledger rather than a pile of blobs.
+- **Git's object store / IPFS** — content addressing. A line's identity is
+  its content, so dedup is not a feature that had to be built; it is the
+  default outcome of asking "have we seen this exact line before?"
+- **CRDT literature** — the union-merge on import. Two devices' histories
+  converge without coordination because entries are idempotent and
+  order-independent.
+
+What none of those had is the property that makes this architecture feel
+different in kind: **the archive is written in the language it archives.**
+SCCS wove C source files; git objects are zlib blobs behind a plumbing
+layer. Here the history is an MD-LD document, validated by MD-LD shapes,
+parsed by the same `parse()` it versions. The format is not merely *stored*
+by the system — it is *practiced* by it. That recursion is why ~210 lines of
+application code were sufficient: every hard problem (serialization,
+validation, integrity, portability) was already solved by the substrate, and
+the only genuinely new idea was pointing it at itself.
 
 ## Why it was cheap — the kernel bet, paid off
 
